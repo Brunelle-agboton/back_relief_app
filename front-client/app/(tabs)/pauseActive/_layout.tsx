@@ -1,19 +1,41 @@
-import React, { useState, useEffect } from 'react';
 import { Stack } from 'expo-router';
+import React from 'react';
+import { View } from 'react-native';
 
+import { makeStyles, useTheme } from '@/theme';
+
+const useStyles = makeStyles((theme) => ({
+  // Bandeau de la pile : surface du thème et liseré bas, comme `.pa-tabbar`.
+  headerBg: {
+    flex: 1,
+    backgroundColor: theme.colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.line,
+  },
+}));
+
+/**
+ * Les trois écrans portent leur propre titre dans le corps de la page, comme
+ * la maquette : le bandeau natif ne garde donc que la flèche de retour, et
+ * disparaît là où l'écran propose déjà son propre retour.
+ */
 export default function PauseActiveLayout() {
+  const styles = useStyles();
+  const theme = useTheme();
+
   return (
     <Stack
       screenOptions={{
-          headerTitleAlign: 'center',
-          headerStyle: { backgroundColor: '#CDFBE2' },
-      }}>
-      <Stack.Screen
-        name="index"
-        options={{ title: 'Exercices' }}
-      />
-      <Stack.Screen name="ProgramDetailScreen" options={{ title: 'Détails du programme' }}/>
-      <Stack.Screen name="ProgramLineScreen" options={{ title: 'Exercice en cours' }}/>
+        title: '',
+        headerTitleAlign: 'center',
+        headerBackground: () => <View style={styles.headerBg} />,
+        headerTintColor: theme.colors.ink,
+        headerShadowVisible: false,
+      }}
+    >
+      <Stack.Screen name="index" options={{ headerShown: false }} />
+      <Stack.Screen name="ProgramDetailScreen" />
+      <Stack.Screen name="ProgramLineScreen" options={{ headerShown: false }} />
     </Stack>
   );
 }

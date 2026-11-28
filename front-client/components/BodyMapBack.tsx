@@ -3,123 +3,145 @@ import Svg, { Path } from 'react-native-svg';
 type BodyMapProps = {
     onSelect: (zone: string) => void;
     pains?: Record<string, { level: number }>;
+    /** Remplissage au repos des zones principales. */
+    idleFill?: string;
+    /** Remplissage au repos des zones en retrait (jambes, fessiers). */
+    idleFillStrong?: string;
+    /** Couleur d'une zone douloureuse, selon la note. */
+    colorForLevel?: (level: number) => string;
   };
 
-export default function BodyMapBack({ onSelect, pains = {} }: BodyMapProps ) {  
-  // convertir niveau en couleur
-  const getColor = (v: number) => {
-    const g = Math.round((10 - v) * 25.5);
-    const r = Math.round(v * 25.5);
-    return `rgb(${r},${g},0)`;
-  };
+/** Teintes historiques de la silhouette, conservées comme valeurs par défaut. */
+const DEFAULT_IDLE_FILL = '#E2E2E2';
+const DEFAULT_IDLE_FILL_STRONG = '#B4B4B4';
+
+function defaultColorForLevel(level: number): string {
+  const green = Math.round((10 - level) * 25.5);
+  const red = Math.round(level * 25.5);
+  return `rgb(${red},${green},0)`;
+}
+
+export default function BodyMapBack({
+  onSelect,
+  pains = {},
+  idleFill = DEFAULT_IDLE_FILL,
+  idleFillStrong = DEFAULT_IDLE_FILL_STRONG,
+  colorForLevel,
+}: BodyMapProps) {
+  /**
+   * Les couleurs de la silhouette viennent désormais de l'appelant, qui les
+   * tire du thème. Les valeurs historiques restent les valeurs par défaut,
+   * de sorte qu'un appel sans ces props rend exactement comme avant.
+   */
+  const getColor = colorForLevel ?? defaultColorForLevel;
 
  const bodyPartProps: Record<string, { fill: string; onPress: () => void }> = {
     abdos: {
-      fill: pains['Abdos'] ? getColor(pains['Abdos'].level) : '#E2E2E2',
+      fill: pains['Abdos'] ? getColor(pains['Abdos'].level) : idleFill,
       onPress: () => onSelect('Abdos'),
     },
     'avant-bras': {
-      fill: pains['Avant-bras'] ? getColor(pains['Avant-bras'].level) : '#E2E2E2',
+      fill: pains['Avant-bras'] ? getColor(pains['Avant-bras'].level) : idleFill,
       onPress: () => onSelect('Avant-bras'),
     },
     biceps: {
-      fill: pains['Biceps'] ? getColor(pains['Biceps'].level) : '#E2E2E2',
+      fill: pains['Biceps'] ? getColor(pains['Biceps'].level) : idleFill,
       onPress: () => onSelect('Biceps'),
     },
     carpe: {
-      fill: pains['Carpe'] ? getColor(pains['Carpe'].level) : '#B4B4B4',
+      fill: pains['Carpe'] ? getColor(pains['Carpe'].level) : idleFillStrong,
       onPress: () => onSelect('Carpe'),
     },
     'deltoide-droit': {
-      fill: pains['Deltoïde Droit'] ? getColor(pains['Deltoïde Droit'].level) : '#B4B4B4',
+      fill: pains['Deltoïde Droit'] ? getColor(pains['Deltoïde Droit'].level) : idleFillStrong,
       onPress: () => onSelect('Deltoïde Droit'),
     },
     'fessier-gauche': {
-      fill: pains['Fessier Gauche'] ? getColor(pains['Fessier Gauche'].level) : '#B4B4B4',
+      fill: pains['Fessier Gauche'] ? getColor(pains['Fessier Gauche'].level) : idleFillStrong,
       onPress: () => onSelect('Fessier Gauche'),
     },
     'fessier-droit': {
-      fill: pains['Fessier-Droit'] ? getColor(pains['Fessier-Droit'].level) : '#B4B4B4',
+      fill: pains['Fessier-Droit'] ? getColor(pains['Fessier-Droit'].level) : idleFillStrong,
       onPress: () => onSelect('Fessier-Droit'),
     },
     'grand-dorsal-gauche': {
-      fill: pains['Grand Dorsal Gauche'] ? getColor(pains['Grand Dorsal Gauche'].level) : '#B4B4B4',
+      fill: pains['Grand Dorsal Gauche'] ? getColor(pains['Grand Dorsal Gauche'].level) : idleFillStrong,
       onPress: () => onSelect('Grand Dorsal Gauche'),
     },
     'grand-rond-droit': {
-      fill: pains['Grand Rond Droit'] ? getColor(pains['Grand Rond Droit'].level) : '#B4B4B4',
+      fill: pains['Grand Rond Droit'] ? getColor(pains['Grand Rond Droit'].level) : idleFillStrong,
       onPress: () => onSelect('Grand Rond Droit'),
     },
     'grand-rond-gauche': {
-      fill: pains['Grand Rond Gauche'] ? getColor(pains['Grand Rond Gauche'].level) : '#B4B4B4',
+      fill: pains['Grand Rond Gauche'] ? getColor(pains['Grand Rond Gauche'].level) : idleFillStrong,
       onPress: () => onSelect('Grand Rond Gauche'),
     },
     'grand-dorsal-droit': {
-      fill: pains['Grand Dorsal Droit'] ? getColor(pains['Grand Dorsal Droit'].level) : '#B4B4B4',
+      fill: pains['Grand Dorsal Droit'] ? getColor(pains['Grand Dorsal Droit'].level) : idleFillStrong,
       onPress: () => onSelect('Grand Dorsal Droit'),
     },
     'tete': {
-      fill: pains['Tête'] ? getColor(pains['Tête'].level) : '#E2E2E2',
+      fill: pains['Tête'] ? getColor(pains['Tête'].level) : idleFill,
       onPress: () => onSelect('Tête'),
     },
     'ischio-jambier': {
-      fill: pains['Ischio-jambier'] ? getColor(pains['Ischio-jambier'].level) : '#B4B4B4',
+      fill: pains['Ischio-jambier'] ? getColor(pains['Ischio-jambier'].level) : idleFillStrong,
       onPress: () => onSelect('Ischio-jambier'),
     },
     'long-extenseur': {
-      fill: pains['Long Extenseur'] ? getColor(pains['Long Extenseur'].level) : '#E2E2E2',
+      fill: pains['Long Extenseur'] ? getColor(pains['Long Extenseur'].level) : idleFill,
       onPress: () => onSelect('Long Extenseur'),
     },
     main: {
-      fill: pains['Main'] ? getColor(pains['Main'].level) : '#E2E2E2',
+      fill: pains['Main'] ? getColor(pains['Main'].level) : idleFill,
       onPress: () => onSelect('Main'),
     },
     'mollet-droit': {
-      fill: pains['Mollet Droit'] ? getColor(pains['Mollet Droit'].level) : '#B4B4B4',
+      fill: pains['Mollet Droit'] ? getColor(pains['Mollet Droit'].level) : idleFillStrong,
       onPress: () => onSelect('Mollet Droit'),
     },
     'mollet-gauche': {
-      fill: pains['Mollet Gauche'] ? getColor(pains['Mollet Gauche'].level) : '#B4B4B4',
+      fill: pains['Mollet Gauche'] ? getColor(pains['Mollet Gauche'].level) : idleFillStrong,
       onPress: () => onSelect('Mollet Gauche'),
     },
     oblique: {
-      fill: pains['Oblique'] ? getColor(pains['Oblique'].level) : '#E2E2E2',
+      fill: pains['Oblique'] ? getColor(pains['Oblique'].level) : idleFill,
       onPress: () => onSelect('Oblique'),
     },
     'pied-droit': {
-      fill: pains['Pied Droit'] ? getColor(pains['Pied Droit'].level) : '#B4B4B4',
+      fill: pains['Pied Droit'] ? getColor(pains['Pied Droit'].level) : idleFillStrong,
       onPress: () => onSelect('Pied Droit'),
     },
     'pied-gauche': {
-      fill: pains['Pied Gauche'] ? getColor(pains['Pied Gauche'].level) : '#B4B4B4',
+      fill: pains['Pied Gauche'] ? getColor(pains['Pied Gauche'].level) : idleFillStrong,
       onPress: () => onSelect('Pied Gauche'),
     },
     'quadriceps': {
-      fill: pains['Quadriceps'] ? getColor(pains['Quadriceps'].level) : '#E2E2E2',
+      fill: pains['Quadriceps'] ? getColor(pains['Quadriceps'].level) : idleFill,
       onPress: () => onSelect('Quadriceps'),
     },
     'tibiat-droit-1': {
-      fill: pains['Tibiat Droit-1'] ? getColor(pains['Tibiat Droit-1'].level) : '#E2E2E2',
+      fill: pains['Tibiat Droit-1'] ? getColor(pains['Tibiat Droit-1'].level) : idleFill,
       onPress: () => onSelect('Tibiat Droit-1'),
     },
     'tibiat-droit': {
-      fill: pains['Tibiat Droit'] ? getColor(pains['Tibiat Droit'].level) : '#E2E2E2',
+      fill: pains['Tibiat Droit'] ? getColor(pains['Tibiat Droit'].level) : idleFill,
       onPress: () => onSelect('Tibiat Droit'),
     },
     'tibiat-gauche-1': {
-      fill: pains['Tibiat Gauche-1'] ? getColor(pains['Tibiat Gauche-1'].level) : '#E2E2E2',
+      fill: pains['Tibiat Gauche-1'] ? getColor(pains['Tibiat Gauche-1'].level) : idleFill,
       onPress: () => onSelect('Tibiat Gauche-1'),
     },
     'tibiat-gauche': {
-      fill: pains['Tibiat Gauche'] ? getColor(pains['Tibiat Gauche'].level) : '#E2E2E2',
+      fill: pains['Tibiat Gauche'] ? getColor(pains['Tibiat Gauche'].level) : idleFill,
       onPress: () => onSelect('Tibiat Gauche'),
     },
     'trapeze': {
-      fill: pains['Trapèze'] ? getColor(pains['Trapèze'].level) : '#B4B4B4',
+      fill: pains['Trapèze'] ? getColor(pains['Trapèze'].level) : idleFillStrong,
       onPress: () => onSelect('Trapèze'),
     },
     'triceps': {
-      fill: pains['Triceps'] ? getColor(pains['Triceps'].level) : '#B4B4B4',
+      fill: pains['Triceps'] ? getColor(pains['Triceps'].level) : idleFillStrong,
       onPress: () => onSelect('Triceps'),
     },
   };
