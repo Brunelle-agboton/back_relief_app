@@ -18,6 +18,8 @@ import {
   StatTile,
   Text,
 } from '@/components/ui';
+import type { PainMoment } from '@/constants/painMoments';
+import { parsePainMoment } from '@/constants/painMoments';
 import type { DailyCounters } from '@/constants/dailyCounters';
 import {
   EMPTY_DAILY_COUNTERS,
@@ -37,7 +39,10 @@ type CompletedExercise = {
   image: string;
 };
 
-type PainByZone = Record<string, { level: number; desc: string }>;
+type PainByZone = Record<
+  string,
+  { level: number; desc: string; moment: PainMoment | null }
+>;
 
 const SIDES = [
   { value: 'back', label: 'Dos' },
@@ -91,6 +96,7 @@ export default function RegisterHealthScreen() {
   const [zone, setZone] = useState<string | null>(null);
   const [level, setLevel] = useState(5);
   const [description, setDescription] = useState('');
+  const [moment, setMoment] = useState<PainMoment | null>(null);
   const [savingPain, setSavingPain] = useState(false);
   const [error, setError] = useState('');
 
@@ -104,8 +110,31 @@ export default function RegisterHealthScreen() {
         api.get('/health/pains-latest'),
         api.get('/health/today'),
       ]);
-      setPainByZone(pains?.lastPainByLocation ?? {});
-      setExercises(Array.isArray(pains?.exercises) ? pains.exercises : []);
+      const zones: PainByZone = Object.fromEntries(
+        Object.entries(
+          (pains?.lastPainByLocation ?? {}) as Record<string, Record<string, unknown>>,
+        ).map(([key, value]) => [
+          key,
+          {
+            level: Number(value?.level ?? 0),
+            desc: typeof value?.desc === 'string' ? value.desc : '',
+            moment: parsePainMoment(value?.moment),
+          },
+        ]),
+      );
+      setPainByZone(zones);
+      /*
+       * La route renvoyait un `null` par activité dont l'exercice avait
+       * disparu du catalogue, et l'écran tombait en lisant `exercise.id`.
+       * C'est corrigé côté API ; le filtre reste ici pour qu'une version
+       * antérieure du serveur ne refasse pas tomber l'écran.
+       */
+      setExercises(
+        (Array.isArray(pains?.exercises) ? pains.exercises : []).filter(
+          (exercise: CompletedExercise | null): exercise is CompletedExercise =>
+            Boolean(exercise && exercise.id != null),
+        ),
+      );
       setDaily(parseDailyCounters(today));
       setError('');
     } catch (err) {
@@ -126,6 +155,7 @@ export default function RegisterHealthScreen() {
       const existing = painByZone[nextZone];
       setLevel(existing?.level ?? 5);
       setDescription(existing?.desc ?? '');
+      setMoment(existing?.moment ?? null);
       setZone(nextZone);
     },
     [painByZone],
@@ -144,8 +174,13 @@ export default function RegisterHealthScreen() {
         painLocation: zone,
         painLevel: level,
         description,
+        // Facultatif côté API : on n'envoie rien tant que rien n'est choisi.
+        ...(moment ? { painMoment: moment } : {}),
       });
-      setPainByZone((current) => ({ ...current, [zone]: { level, desc: description } }));
+      setPainByZone((current) => ({
+        ...current,
+        [zone]: { level, desc: description, moment },
+      }));
       setZone(null);
       setError('');
     } catch (err) {
@@ -154,7 +189,7 @@ export default function RegisterHealthScreen() {
     } finally {
       setSavingPain(false);
     }
-  }, [zone, level, description]);
+  }, [zone, level, description, moment]);
 
   const saveHydration = useCallback(async (glasses: number) => {
     setSavingHydration(true);
@@ -340,8 +375,10 @@ export default function RegisterHealthScreen() {
         SvgPreview={zone ? MuscleSVGs[zone] : undefined}
         level={level}
         description={description}
+        moment={moment}
         onChangeLevel={setLevel}
         onChangeDescription={setDescription}
+        onChangeMoment={setMoment}
         onClose={() => setZone(null)}
         onSave={savePain}
         saving={savingPain}

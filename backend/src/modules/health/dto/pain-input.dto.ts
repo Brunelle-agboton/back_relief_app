@@ -9,6 +9,7 @@ import {
   MaxLength,
 } from 'class-validator';
 import { painLocations } from '../../../utils/painLocations';
+import { PAIN_MOMENTS, PainMoment } from '../pain-moments';
 import { ToOptionalNumber } from '../../../common/transforms/coerce';
 
 /**
@@ -41,4 +42,9 @@ export class PainInputDto {
   @IsString()
   @MaxLength(255)
   painDescription?: string;
+
+  /** Facultatif : les relevés enregistrés avant ce champ n'en portent pas. */
+  @IsOptional()
+  @IsIn(PAIN_MOMENTS)
+  painMoment?: PainMoment;
 }

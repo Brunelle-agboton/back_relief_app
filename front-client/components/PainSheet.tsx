@@ -3,7 +3,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import { View } from 'react-native';
 
-import { BottomSheet, Text, TextField } from '@/components/ui';
+import { BottomSheet, Segmented, Text, TextField } from '@/components/ui';
+import { PAIN_MOMENT_OPTIONS } from '@/constants/painMoments';
+import type { PainMoment } from '@/constants/painMoments';
 import { makeStyles, px, useTheme } from '@/theme';
 import { painTone } from '@/utils/painScale';
 
@@ -11,6 +13,10 @@ const MIN_LEVEL = 1;
 const MAX_LEVEL = 10;
 
 const useStyles = makeStyles((theme) => ({
+  moment: {
+    gap: theme.spacing.xxs,
+    marginBottom: theme.spacing.sm,
+  },
   preview: {
     alignItems: 'center',
     marginBottom: theme.spacing.sm,
@@ -57,8 +63,11 @@ export interface PainSheetProps {
   SvgPreview?: React.FC<{ width?: number; height?: number; preserveAspectRatio?: string }>;
   level: number;
   description: string;
+  /** Moment de la douleur ; `null` tant qu'il n'a pas été choisi. */
+  moment: PainMoment | null;
   onChangeLevel: (level: number) => void;
   onChangeDescription: (description: string) => void;
+  onChangeMoment: (moment: PainMoment) => void;
   onClose: () => void;
   onSave: () => void;
   saving?: boolean;
@@ -78,8 +87,10 @@ export function PainSheet({
   SvgPreview,
   level,
   description,
+  moment,
   onChangeLevel,
   onChangeDescription,
+  onChangeMoment,
   onClose,
   onSave,
   saving = false,
@@ -97,6 +108,18 @@ export function PainSheet({
       saving={saving}
       testID="pain-sheet"
     >
+      <View style={styles.moment}>
+        <Text variant="meta" color="muted">
+          Quand ?
+        </Text>
+        <Segmented<PainMoment>
+          options={PAIN_MOMENT_OPTIONS}
+          value={moment}
+          onChange={onChangeMoment}
+          accessibilityLabel="Moment de la douleur"
+        />
+      </View>
+
       {SvgPreview ? (
         <View style={styles.preview}>
           <SvgPreview width={px(200)} height={px(150)} preserveAspectRatio="xMidYMid meet" />

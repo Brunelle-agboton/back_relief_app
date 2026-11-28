@@ -135,7 +135,9 @@ describe('HealthService', () => {
       expect(painRecordRepository.find).toHaveBeenCalled();
       expect(activityRepository.find).toHaveBeenCalled();
       expect(result.lastPainByLocation).toEqual({
-        head: { level: 5, desc: 'headache' },
+        // `moment` s'ajoute à la forme renvoyée ; il est nul tant que le
+        // relevé n'en porte pas, pour ne pas laisser croire à « avant ».
+        head: { level: 5, desc: 'headache', moment: null },
       });
     });
 
@@ -153,6 +155,26 @@ describe('HealthService', () => {
       expect(result.lastPainByLocation['épaule'].desc).toBe('');
     });
 
+    it('renvoie le moment enregistré, et nul si la valeur est inconnue', async () => {
+      const user = new User();
+      const withMoment = new PainRecord();
+      withMoment.painLocation = 'Lombaires';
+      withMoment.painLevel = 6;
+      withMoment.painMoment = 'apres';
+      const bogus = new PainRecord();
+      bogus.painLocation = 'Épaules';
+      bogus.painLevel = 2;
+      bogus.painMoment = 'n’importe quoi' as never;
+
+      mockPainRecordRepository.find.mockResolvedValue([withMoment, bogus]);
+      mockActivityRepository.find.mockResolvedValue([]);
+
+      const result = await service.getPainsLatest(user);
+
+      expect(result.lastPainByLocation['Lombaires'].moment).toBe('apres');
+      expect(result.lastPainByLocation['Épaules'].moment).toBeNull();
+    });
+
     it('retourne un objet vide quand aucune douleur enregistrée', async () => {
       const user = new User();
       mockPainRecordRepository.find.mockResolvedValue([]);
@@ -163,7 +185,10 @@ describe('HealthService', () => {
       expect(result.lastPainByLocation).toEqual({});
     });
 
-    it('should return null for exercise if not found', async () => {
+    it("écarte l'activité dont l'exercice n'existe plus", async () => {
+      // Cette assertion vérifiait auparavant que la route renvoyait `null`
+      // dans la liste. Le client lisait alors `exercise.id` sur ce `null` et
+      // l'écran de bilan tombait : la route ne renvoie plus de trou.
       const user = new User();
       const activity = new Activity();
       activity.metadata = JSON.stringify({ exerciceId: UUID_A });
@@ -174,7 +199,42 @@ describe('HealthService', () => {
 
       const result = await service.getPainsLatest(user);
 
-      expect(result.exercises).toEqual([null]);
+      expect(result.exercises).toEqual([]);
+    });
+
+    it("écarte une activité sans identifiant d'exercice", async () => {
+      const user = new User();
+      const activity = new Activity();
+      activity.metadata = JSON.stringify({ lineOrder: 1 });
+      mockPainRecordRepository.find.mockResolvedValue([]);
+      mockActivityRepository.find.mockResolvedValue([activity]);
+      mockExerciseRepository.find.mockResolvedValue([]);
+
+      const result = await service.getPainsLatest(user);
+
+      expect(result.exercises).toEqual([]);
+    });
+
+    it('ne garde que les activités dont l’exercice est retrouvé', async () => {
+      const user = new User();
+      const known = new Activity();
+      known.metadata = JSON.stringify({ exerciceId: UUID_A });
+      const orphan = new Activity();
+      orphan.metadata = JSON.stringify({ exerciceId: UUID_MISSING });
+      const exercise = new Exercise();
+      exercise.id = UUID_A;
+      exercise.title = 'Étirement cervical';
+      exercise.image = 'cervical.jpg';
+
+      mockPainRecordRepository.find.mockResolvedValue([]);
+      mockActivityRepository.find.mockResolvedValue([orphan, known]);
+      mockExerciseRepository.find.mockResolvedValue([exercise]);
+
+      const result = await service.getPainsLatest(user);
+
+      expect(result.exercises).toEqual([
+        { id: UUID_A, title: 'Étirement cervical', image: 'cervical.jpg' },
+      ]);
     });
 
     it('should return exercise details if found', async () => {
@@ -210,7 +270,7 @@ describe('HealthService', () => {
 
       const result = await service.getPainsLatest(user);
 
-      expect(result.exercises).toEqual([null]);
+      expect(result.exercises).toEqual([]);
       expect(mockExerciseRepository.find).not.toHaveBeenCalled();
     });
 
@@ -225,7 +285,7 @@ describe('HealthService', () => {
 
       const result = await service.getPainsLatest(user);
 
-      expect(result.exercises).toEqual([null]);
+      expect(result.exercises).toEqual([]);
       expect(mockExerciseRepository.find).not.toHaveBeenCalled();
     });
   });

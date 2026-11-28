@@ -42,7 +42,6 @@ describe('PauseDoneScreen', () => {
 
     expect(screen.getByText('Bravo !')).toBeTruthy();
     expect(screen.getByTestId('done-duration').props.children).toBe('1:15');
-    expect(screen.getByTestId('done-count').props.children).toBe('2');
     expect(screen.getByText('Étirement cervical')).toBeTruthy();
     expect(screen.getByText('Rotation du tronc')).toBeTruthy();
 
@@ -55,7 +54,18 @@ describe('PauseDoneScreen', () => {
   it('reste lisible quand aucun exercice n’a été validé', () => {
     render(<PauseDoneScreen />);
 
-    expect(screen.getByTestId('done-count').props.children).toBe('0');
+    expect(screen.getByTestId('done-duration').props.children).toBe('0:00');
     expect(screen.queryByText('Exercices effectués')).toBeNull();
+  });
+
+  it("n'affiche ni points ni partage, faute de les gérer", () => {
+    // Plutôt qu'un substitut inventé, l'écran ne montre que ce qu'il sait.
+    startPauseSession();
+    recordCompletedExercise({ id: 'a', title: 'Étirement cervical', seconds: 30 });
+
+    render(<PauseDoneScreen />);
+
+    expect(screen.queryByText(/points?/i)).toBeNull();
+    expect(screen.queryByText(/partager/i)).toBeNull();
   });
 });
