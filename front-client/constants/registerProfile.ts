@@ -17,6 +17,11 @@ export interface SitOption {
   /** Valeur transmise à l'API pour `hourSit`. */
   value: number;
   label: string;
+  /**
+   * Borne haute incluse de la tranche, pour relire une valeur enregistrée.
+   * Absente sur la dernière, qui est ouverte.
+   */
+  upperBound?: number;
 }
 
 /**
@@ -27,9 +32,9 @@ export interface SitOption {
  * pouvoir transmettre un intervalle à l'API.
  */
 export const SIT_OPTIONS: readonly SitOption[] = [
-  { value: 7, label: 'Moins de 8 h' },
-  { value: 9, label: '9 h' },
-  { value: 10, label: '10 h' },
+  { value: 7, label: 'Moins de 8 h', upperBound: 7 },
+  { value: 9, label: '9 h', upperBound: 9 },
+  { value: 10, label: '10 h', upperBound: 10 },
   { value: 12, label: 'Plus de 10 h' },
 ];
 
@@ -82,4 +87,47 @@ export function findSitOption(value: string): SitOption | undefined {
 
 export function findActivityLevel(id: string): ActivityLevel | undefined {
   return ACTIVITY_LEVELS.find((level) => level.id === id);
+}
+
+/**
+ * Tranche contenant un nombre d'heures enregistré.
+ *
+ * L'écran de modification relit des profils créés avant ces tranches, dont les
+ * valeurs — 8 h, 14 h — ne correspondent à aucune option. Les refuser
+ * afficherait un formulaire vide à un utilisateur qui a bien répondu.
+ *
+ * La correspondance se fait par intervalle et non par distance : 8 h tombe à
+ * égalité entre « Moins de 8 h » et « 9 h », alors que son sens ne laisse
+ * aucun doute.
+ */
+export function sitOptionFor(value: number | undefined): SitOption | undefined {
+  if (value === undefined || !Number.isFinite(value)) {
+    return undefined;
+  }
+  return (
+    SIT_OPTIONS.find((option) => option.upperBound !== undefined && value <= option.upperBound) ??
+    SIT_OPTIONS[SIT_OPTIONS.length - 1]
+  );
+}
+
+/**
+ * Niveau d'activité correspondant à un couple enregistré.
+ *
+ * Les profils antérieurs portent un nombre libre de séances : on retient le
+ * palier qui le contient, plutôt que de perdre la réponse.
+ */
+export function activityLevelFromApi(
+  isExercise: boolean | null | undefined,
+  numberTraining: number | undefined,
+): ActivityLevel | undefined {
+  if (isExercise === null || isExercise === undefined) {
+    return undefined;
+  }
+  if (!isExercise) {
+    return findActivityLevel('sedentaire');
+  }
+  const sessions = Number.isFinite(numberTraining) ? (numberTraining as number) : 0;
+  if (sessions <= 2) return findActivityLevel('leger');
+  if (sessions <= 4) return findActivityLevel('modere');
+  return findActivityLevel('actif');
 }
