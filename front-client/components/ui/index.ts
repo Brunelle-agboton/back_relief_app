@@ -22,6 +22,8 @@ export type { CheckboxProps } from './Checkbox';
 export { Chip } from './Chip';
 export type { ChipProps, ChipVariant } from './Chip';
 export { Divider } from './Divider';
+export { Dots } from './Dots';
+export type { DotsProps } from './Dots';
 export { FormMessage } from './FormMessage';
 export type { FormMessageProps, FormMessageTone } from './FormMessage';
 export { Header } from './Header';

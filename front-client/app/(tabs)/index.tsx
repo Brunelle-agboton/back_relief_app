@@ -1,13 +1,25 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect } from '@react-navigation/native';
 import { Redirect, useRouter } from 'expo-router';
 import React, { useCallback, useRef, useState } from 'react';
 import { Animated, Image, View } from 'react-native';
 
-import { Button, Card, ScrollScreen, StatTile, Streak, Text } from '@/components/ui';
+import {
+  Card,
+  Dots,
+  IconButton,
+  ScrollScreen,
+  StatTile,
+  Streak,
+  Text,
+} from '@/components/ui';
+import type { TextColor } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import api from '@/services/api';
-import { makeStyles, px } from '@/theme';
-import type { TextColor } from '@/components/ui';
+import NotificationService from '@/services/NotificationService';
+import type { ReminderSettings } from '@/constants/reminderSettings';
+import { makeStyles, px, useTheme } from '@/theme';
+import { formatCountdown, minutesUntilNextReminder } from '@/utils/nextReminder';
 
 const characters = {
   low: require('@/assets/images/char-8-10.png'),
@@ -16,7 +28,6 @@ const characters = {
   high: require('@/assets/images/char-1-3.png'),
 };
 
-/** Choix du personnage selon la douleur déclarée. */
 function pickCharacter(level: number) {
   if (level <= 3) return characters.low;
   if (level <= 5) return characters.midLow;
@@ -25,11 +36,8 @@ function pickCharacter(level: number) {
 }
 
 /**
- * Couleur du score de douleur.
- *
- * L'écran calculait jusqu'ici un dégradé rouge-vert continu, hors de toute
- * palette. Les trois paliers du thème disent la même chose et restent lisibles
- * dans les deux schémas — un vert vif sur fond clair ne l'était pas.
+ * Couleur du score de douleur : les trois paliers du thème, là où l'écran
+ * calculait un dégradé rouge-vert hors palette, illisible en schéma sombre.
  */
 function painColor(level: number): TextColor {
   if (level <= 3) return 'goodDeep';
@@ -41,33 +49,52 @@ const useStyles = makeStyles((theme) => ({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'flex-end',
+    justifyContent: 'space-between',
   },
-  // `.pa-card-soft` : l'aplat de marque porte la donnée principale.
+  logo: {
+    height: px(30),
+    width: px(72),
+    resizeMode: 'contain',
+  },
+  // `.pa-card-soft` : l'aplat de marque porte le prochain rendez-vous.
   hero: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.sm,
+    gap: px(2),
   },
-  heroText: {
-    flex: 1,
-  },
-  score: {
+  countdown: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    marginTop: px(2),
+    gap: px(6),
   },
-  scoreMax: {
-    marginBottom: px(6),
+  countdownUnit: {
+    marginBottom: px(7),
   },
-  character: {
-    width: px(84),
-    height: px(84),
-    resizeMode: 'contain',
+  heroFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: theme.spacing.xs,
+  },
+  heroAction: {
+    marginLeft: 'auto',
   },
   grid: {
     flexDirection: 'row',
     gap: theme.spacing.sm,
+  },
+  // Carte de note de douleur : teinte dédiée, sans ombre.
+  painCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+    backgroundColor: theme.colors.tints.t4,
+    borderColor: 'transparent',
+  },
+  painText: {
+    flex: 1,
+  },
+  character: {
+    width: px(52),
+    height: px(69),
+    resizeMode: 'contain',
   },
   loading: {
     flex: 1,
@@ -79,11 +106,13 @@ const useStyles = makeStyles((theme) => ({
 export default function ConnectedHome() {
   const router = useRouter();
   const styles = useStyles();
+  const theme = useTheme();
   const { authState, isLoading } = useAuth();
 
   const [painLevel, setPainLevel] = useState<number>();
   const [nbExercises, setNbExercises] = useState<number>();
   const [streakDays, setStreakDays] = useState<number>();
+  const [reminders, setReminders] = useState<ReminderSettings | null>(null);
 
   const scaleAnim = useRef(new Animated.Value(1)).current;
 
@@ -98,6 +127,10 @@ export default function ConnectedHome() {
     }
   }, []);
 
+  const loadReminders = useCallback(async () => {
+    setReminders(await NotificationService.loadSettings());
+  }, []);
+
   const animateScore = useCallback(() => {
     scaleAnim.setValue(1);
     Animated.sequence([
@@ -110,9 +143,10 @@ export default function ConnectedHome() {
     useCallback(() => {
       if (authState.isAuthenticated && !isLoading) {
         loadStats();
+        loadReminders();
         animateScore();
       }
-    }, [authState.isAuthenticated, isLoading, loadStats, animateScore]),
+    }, [authState.isAuthenticated, isLoading, loadStats, loadReminders, animateScore]),
   );
 
   if (isLoading) {
@@ -128,33 +162,65 @@ export default function ConnectedHome() {
   }
 
   const pain = painLevel ?? 0;
+  const minutes = minutesUntilNextReminder(reminders);
+  const countdown = minutes !== null ? formatCountdown(minutes) : null;
 
   return (
     <ScrollScreen>
       <View style={styles.header}>
+        <Image
+          source={require('@/assets/images/back-relief-logo.png')}
+          style={styles.logo}
+          accessibilityLabel="BackRelief"
+        />
         <Streak days={streakDays ?? 0} />
       </View>
 
       <Card variant="soft" style={styles.hero}>
-        <View style={styles.heroText}>
-          <Text variant="meta" color="accentDeep">
-            Votre douleur aujourd&apos;hui
-          </Text>
-          <Animated.View style={[styles.score, { transform: [{ scale: scaleAnim }] }]}>
-            <Text variant="num" color={painColor(pain)}>
-              {pain}
-            </Text>
-            <Text variant="h3" color="ink2" style={styles.scoreMax}>
-              {' '}
-              / 10
-            </Text>
-          </Animated.View>
-          <Text variant="sub">
-            {pain <= 3 ? 'Belle journée pour bouger.' : 'Une pause active peut vous soulager.'}
-          </Text>
-        </View>
+        <Text variant="meta" color="accentDeep">
+          {countdown ? 'Prochaine pause active dans' : 'Pause active'}
+        </Text>
 
-        <Image source={pickCharacter(pain)} style={styles.character} accessibilityRole="image" />
+        {countdown ? (
+          <View style={styles.countdown}>
+            <Text variant="num" color="accentDeep">
+              {countdown.value}
+            </Text>
+            {countdown.unit ? (
+              <Text variant="h2" color="accentDeep" style={styles.countdownUnit}>
+                {countdown.unit}
+              </Text>
+            ) : null}
+          </View>
+        ) : (
+          <Text variant="h2" color="accentDeep">
+            Quand vous voulez
+          </Text>
+        )}
+
+        <Text variant="sub">
+          {/*
+            Le design annonce ici le programme du jour — « Étirements du dos ·
+            5 exercices ». L'app ne planifie pas de séance : on renvoie au
+            catalogue plutôt que d'afficher un programme qui n'existe pas.
+          */}
+          {countdown
+            ? 'Préparez-vous, votre prochaine pause approche.'
+            : 'Lancez une pause quand cela vous arrange.'}
+        </Text>
+
+        <View style={styles.heroFooter}>
+          <Dots count={5} active={Math.min(nbExercises ?? 0, 5)} />
+          <View style={styles.heroAction}>
+            <IconButton
+              accessibilityLabel="Accéder aux exercices"
+              size={40}
+              onPress={() => router.push('/(tabs)/pauseActive')}
+            >
+              <Ionicons name="play" size={px(15)} color={theme.colors.onAccent} />
+            </IconButton>
+          </View>
+        </View>
       </Card>
 
       <View style={styles.grid}>
@@ -162,21 +228,42 @@ export default function ConnectedHome() {
           testID="stat-exercises"
           label="Exercices"
           value={String(nbExercises ?? 0)}
+          icon={
+            <Ionicons name="checkmark" size={px(16)} color={theme.colors.accent} />
+          }
         />
         <StatTile
           testID="stat-streak"
           label="Jours consécutifs"
           value={String(streakDays ?? 0)}
+          icon={<Ionicons name="time-outline" size={px(16)} color={theme.colors.accent} />}
         />
       </View>
 
-      <Button
-        accessibilityLabel="Accéder aux exercices"
-        title="Accéder aux exercices"
-        size="lg"
-        block
-        onPress={() => router.push('/(tabs)/pauseActive')}
-      />
+      <Card style={styles.painCard} testID="pain-card">
+        <Image source={pickCharacter(pain)} style={styles.character} />
+
+        <View style={styles.painText}>
+          <Text variant="h3">Votre douleur du jour</Text>
+          <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
+            <Text variant="bodySm" color={painColor(pain)}>
+              {painLevel === undefined ? 'Pas encore notée' : `${pain} / 10`}
+            </Text>
+          </Animated.View>
+        </View>
+
+        <IconButton
+          accessibilityLabel="Noter ma douleur"
+          size={38}
+          onPress={() => router.push('/(tabs)/RegisterHealthScreen')}
+        >
+          <Ionicons
+            name={painLevel === undefined ? 'add' : 'checkmark'}
+            size={px(18)}
+            color={theme.colors.onAccent}
+          />
+        </IconButton>
+      </Card>
     </ScrollScreen>
   );
 }
