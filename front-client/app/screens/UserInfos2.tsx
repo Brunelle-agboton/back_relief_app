@@ -1,303 +1,225 @@
-import React, { useState, useEffect } from 'react';
-import { View, TextInput, TouchableOpacity, Text, StyleSheet, ScrollView } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
-import { getUserId } from '../../context/AuthContext';
-import api from '../../services/api';
-import { NumberSpinner } from '../../components/NumberSpinner';
+import React, { useEffect, useState } from 'react';
+import { View } from 'react-native';
 
-const GENDER_OPTIONS = ['Homme','Femme','Non-binaire'];
-const SIT_HOURS      = [ '8','9','10','12','14' ];
-const TRAINING_FREQ  = ['1','2','3','Plus de 3'];
+import {
+  Button,
+  FormMessage,
+  OptionRow,
+  ScrollScreen,
+  Segmented,
+  Text,
+  TextField,
+} from '@/components/ui';
+import {
+  ACTIVITY_LEVELS,
+  SIT_OPTIONS,
+  activityLevelFromApi,
+  findActivityLevel,
+  sitOptionFor,
+  type ActivityLevelId,
+} from '@/constants/registerProfile';
+import { getUserId } from '@/context/AuthContext';
+import api from '@/services/api';
+import { makeStyles, px } from '@/theme';
+
+/** Mêmes libellés et mêmes valeurs qu'à l'inscription : l'API attend ceux-là. */
+const SEXE_OPTIONS = [
+  { label: 'Homme', value: 'Homme', testID: 'radio-homme' },
+  { label: 'Femme', value: 'Femme', testID: 'radio-femme' },
+  { label: 'Non-binaire', value: 'Non-binaire', testID: 'radio-nonbinaire' },
+] as const;
+
+const useStyles = makeStyles((theme) => ({
+  section: {
+    gap: theme.spacing.xs,
+  },
+  row: {
+    flexDirection: 'row',
+    gap: theme.spacing.sm,
+  },
+  rowItem: {
+    flex: 1,
+  },
+  fieldLabel: {
+    marginBottom: px(2),
+  },
+  actions: {
+    flexDirection: 'row',
+    gap: theme.spacing.sm,
+  },
+  actionItem: {
+    flex: 1,
+  },
+}));
+
 export default function UserInfos2() {
   const router = useRouter();
-  const [age, setAge] = useState('');
+  const styles = useStyles();
+
   const [sexe, setSexe] = useState('');
+  const [age, setAge] = useState('');
   const [taille, setTaille] = useState('');
   const [poids, setPoids] = useState('');
-  const [hourSit, setHourSit] = useState('');
-  const [isExercise, setIsExercise] = useState<boolean | null>(null);
-  const [numberTraining, setNumberTraining] = useState('');
-    const [freq, setFreq]             = useState<string>('');
-
+  const [hourSit, setHourSit] = useState<number | null>(null);
+  const [activity, setActivity] = useState<ActivityLevelId | null>(null);
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-   useEffect(() => {
+  useEffect(() => {
     (async () => {
-     const userId = await getUserId(); // Récupérez l'ID de l'utilisateur
-               if (!userId) {
-                 router.replace('/(auth)/login');
-                 return;
-               }
-      // L'identifiant est un UUID : il ne doit plus être converti en nombre.
-      const { data } = await api.get(`user/me/${userId}`);
-      setSexe(data.sexe);
-      setAge(String(data.age));
-      setTaille(String(data.taille));
-      setPoids(String(data.poids));
-      setHourSit(String(data.hourSit));
-      setIsExercise(data.isExercise);
-      setFreq(String(data.numberTraining));
+      const userId = await getUserId();
+      if (!userId) {
+        router.replace('/(auth)/login');
+        return;
+      }
+      try {
+        const { data } = await api.get(`user/me/${parseInt(userId, 10)}`);
+        setSexe(data.sexe ?? '');
+        setAge(data.age != null ? String(data.age) : '');
+        setTaille(data.taille != null ? String(data.taille) : '');
+        setPoids(data.poids != null ? String(data.poids) : '');
+        // Les profils créés avant les tranches portent des valeurs libres :
+        // on les rattache plutôt que de présenter un formulaire vide.
+        setHourSit(sitOptionFor(data.hourSit)?.value ?? null);
+        setActivity(activityLevelFromApi(data.isExercise, data.numberTraining)?.id ?? null);
+      } catch (e) {
+        console.error(e);
+        setError('Impossible de charger vos informations.');
+      }
     })();
-  }, []);
+  }, [router]);
+
+  const activityLevel = activity ? findActivityLevel(activity) : undefined;
+  const canSubmit =
+    !!sexe && !!age.trim() && !!taille.trim() && !!poids.trim() && hourSit !== null && !!activityLevel;
 
   const handleSubmit = async () => {
-    if (!age || !sexe || !taille || !poids || !hourSit || (isExercise && !freq)) {
-      setError('Tous les champs sont obligatoires.');
-      return;
-    }
+    setSubmitting(true);
     setError('');
-     await api.put('/user/me', {
-      sexe,
-      age: Number(age),
-      taille: Number(taille),
-      poids: Number(poids),
-      hourSit: Number(hourSit),
-      isExercise,
-      numberTraining: isExercise ? Number(freq) : 0,
-    });
-    router.back();
+    try {
+      await api.put('/user/me', {
+        sexe,
+        age: Number(age),
+        taille: Number(taille),
+        poids: Number(poids),
+        hourSit: Number(hourSit),
+        isExercise: activityLevel!.isExercise,
+        numberTraining: activityLevel!.numberTraining,
+      });
+      router.back();
+    } catch (e) {
+      console.error(e);
+      setError("L'enregistrement a échoué. Réessayez plus tard.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
-    <View style={styles.container}>
-      <View style={styles.titleContainer}>
-        <TouchableOpacity onPress={() => router.back()} >
-          <Ionicons name="chevron-back" size={34} color="black" />
+    <ScrollScreen>
+      <View>
+        <Text variant="h1">Mes informations</Text>
+        <Text variant="sub">Elles ajustent vos recommandations et vos pauses.</Text>
+      </View>
 
-        </TouchableOpacity>
-        <Text style={styles.title}>Modifier mes informations</Text>
-
+      <View style={styles.section}>
+        <Text variant="meta" style={styles.fieldLabel}>
+          Sexe
+        </Text>
+        <Segmented
+          accessibilityLabel="Sexe"
+          value={sexe || null}
+          onChange={setSexe}
+          options={SEXE_OPTIONS}
+        />
       </View>
 
       <View style={styles.row}>
-        <TouchableOpacity
-          testID="radio-homme"
-          style={[styles.radioButton, sexe === 'Homme' && styles.selectedRadioButton]}
-          onPress={() => setSexe('Homme')}
-        />
-        <Text style={styles.radioText}>Homme</Text>
-        <TouchableOpacity
-          testID="radio-femme"
-          style={[styles.radioButton, sexe === 'Femme' && styles.selectedRadioButton]}
-          onPress={() => setSexe('Femme')}
-        />
-        <Text style={styles.radioText}>Femme</Text>
-
-        <TouchableOpacity
-          testID="radio-nonbinaire"
-          style={[styles.radioButton, sexe === 'Non-binaire' && styles.selectedRadioButton]}
-          onPress={() => setSexe('Non-binaire')}
-        />
-        <Text style={styles.radioText}>Non-binaire</Text>
+        <View style={styles.rowItem}>
+          <TextField
+            label="Poids (kg)"
+            placeholder="Poids"
+            value={poids}
+            onChangeText={setPoids}
+            keyboardType="numeric"
+          />
+        </View>
+        <View style={styles.rowItem}>
+          <TextField
+            label="Âge (ans)"
+            placeholder="Âge"
+            value={age}
+            onChangeText={setAge}
+            keyboardType="numeric"
+          />
+        </View>
       </View>
 
-      <View style={styles.rrow}>
-        <Text style={styles.label}>Âge</Text>
-        <NumberSpinner
-        
-    value={parseInt(age,10)||0}
-    min={0}
-    max={120}
-    step={1}
-    onChange={v => setAge(String(v))}
-  />
-        <Text style={styles.unit}>ans</Text>
+      <TextField
+        label="Taille (m)"
+        placeholder="Taille"
+        value={taille}
+        onChangeText={setTaille}
+        keyboardType="numeric"
+      />
 
-      </View>
-
-      <View style={styles.rrow}>
-        <Text style={styles.label}>Taille</Text>
-         <NumberSpinner
-        
-    value={parseInt(taille,10)||0}
-    min={0}
-    max={200}
-    step={1}
-    onChange={v => setTaille(String(v))}
-  />
-        <Text style={styles.unit}>m</Text>
-      </View>
-
-      <View style={styles.rrow}>
-        <Text style={styles.label}>Poids</Text>
-          <NumberSpinner
-        
-    value={parseInt(poids,10)||0}
-    min={0}
-    max={200}
-    step={1}
-    onChange={v => setPoids(String(v))}
-  />
-        <Text style={styles.unit}>kg</Text>
-      </View>
-      <Text style={styles.input}>En moyenne, vous êtes assis :</Text>
-      <View style={styles.row}>
-        {[8, 9, 10, 12, 14].map((hours) => (
-          <TouchableOpacity
-            key={hours}
-            style={[styles.option, parseInt(hourSit, 10) === hours && styles.selectedOption]}
-            onPress={() => setHourSit(hours.toString())}
-          >
-            <Text style={styles.optionText}>{hours === 14 ? 'Plus de 12' : hours}</Text>
-          </TouchableOpacity>
+      <View style={styles.section}>
+        <Text variant="meta" style={styles.fieldLabel}>
+          En moyenne, vous êtes assis
+        </Text>
+        {SIT_OPTIONS.map((option) => (
+          <OptionRow
+            key={option.value}
+            testID={`sit-${option.value}`}
+            label={option.label}
+            selected={hourSit === option.value}
+            onPress={() => setHourSit(option.value)}
+          />
         ))}
-
       </View>
 
-      <Text style={styles.input}>Activité physique régulière ?</Text>
-      <View style={styles.row}>
-        <TouchableOpacity
-          testID="exercise-yes"
-          style={[styles.option, isExercise === true ? styles.selectedOption : null]}
-          onPress={() => setIsExercise(true)}
-        />
-        <Text >Oui</Text>
-        <TouchableOpacity
-          testID="exercise-no"
-          style={[styles.option, isExercise === false && styles.selectedOption]}
-          onPress={() => setIsExercise(false)}
-        />
-        <Text style={styles.radioText}>Non</Text>
+      <View style={styles.section}>
+        <Text variant="meta" style={styles.fieldLabel}>
+          Niveau d&apos;activité physique
+        </Text>
+        {ACTIVITY_LEVELS.map((level) => (
+          <OptionRow
+            key={level.id}
+            testID={`activity-${level.id}`}
+            label={level.label}
+            description={level.description}
+            selected={activity === level.id}
+            onPress={() => setActivity(level.id)}
+          />
+        ))}
       </View>
 
-      {isExercise && (
-        <>
-          <Text style={styles.input}>Si oui, combien de fois par semaine ?</Text>
-          <View style={styles.row}>
-            {[1, 2, 3, 4].map((times) => (
-              <TouchableOpacity
-                key={times}
-                testID={`training-${times}`}
-                style={[styles.option, parseInt(numberTraining, 10) === times && styles.selectedOption]}
-                onPress={() => setNumberTraining(times.toString())}
-              >
-                <Text style={styles.optionText}>{times === 4 ? 'Plus de 3' : times}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </>
-      )}
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      <TouchableOpacity style={styles.buttonSave}>
-        <Text style={styles.buttonText} onPress={handleSubmit}>Enregistrer</Text>
-      </TouchableOpacity>
-    </View>
+      <FormMessage message={error} testID="infos-error" />
+
+      <View style={styles.actions}>
+        <View style={styles.actionItem}>
+          <Button
+            accessibilityLabel="Annuler"
+            title="Annuler"
+            variant="secondary"
+            size="lg"
+            block
+            onPress={() => router.back()}
+          />
+        </View>
+        <View style={styles.actionItem}>
+          <Button
+            accessibilityLabel="Enregistrer"
+            title="Enregistrer"
+            size="lg"
+            block
+            disabled={!canSubmit}
+            loading={submitting}
+            onPress={handleSubmit}
+          />
+        </View>
+      </View>
+    </ScrollScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: 20,
-    backgroundColor: '#fff',
-  },
-  titleContainer: {
-    flexDirection: 'row',
-    width: '100%',
-    paddingHorizontal: 4,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    textAlign: 'center',
-    paddingHorizontal: 24,
-    marginBottom: 20,
-    color: '#333',
-  },
-
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 16,
-  },
-  rrow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-    elevation: 5,
-  },
-  radioButton: {
-    width: 20,
-    padding: 10,
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 20,
-    marginRight: 4,
-  },
-  selectedRadioButton: {
-    backgroundColor: '#CDFBE2',
-  },
-  radioText: {
-    color: '#000',
-  },
-  buttonContainer: {
-    flexDirection: 'row',
-    gap: 16,
-  },
-  input: {
-    flexDirection: 'row',
-    fontSize: 18,
-    fontWeight: 'bold',
-    marginBottom: 20,
-    color: '#333',
-  },
-  smallInput: {
-    width: '40%',
-  },
-  label: {
-    fontSize: 16,
-    color: '#000',
-    marginVertical: 4,
-    marginRight: 8,
-    width: 100
-  },
-  unit: {
-    fontSize: 16,
-    color: '#000',
-    marginLeft: 15,
-  },
-  buttonSave: {
-    margin: 60,
-    paddingHorizontal: 0,
-    paddingVertical: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 28,
-    backgroundColor: '#CDFBE2'
-  },
-  buttonText: { color: '#000', fontSize: 18 },
-
-  buttonRow: { flexDirection: 'row', marginTop: 32 },
-  button: { flex: 1, marginHorizontal: 10, padding: 16, borderRadius: 28, alignItems: 'center' },
-  option: {
-    padding: 10,
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 5,
-  },
-  selectedOption: {
-    backgroundColor: '#CDFBE2',
-  },
-  optionText: {
-    color: '#000',
-  },
-  radioGroup: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  radioOption: {
-    flexDirection: 'row', // Aligne le bouton radio et le texte horizontalement
-    alignItems: 'stretch', // Aligne le texte au centre verticalement
-    marginHorizontal: 0, // Espace entre les options "Oui" et "Non"
-  },
-  error: {
-    color: 'red',
-    marginTop: 10,
-  },
-});
