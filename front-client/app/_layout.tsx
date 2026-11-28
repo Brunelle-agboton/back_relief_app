@@ -128,8 +128,9 @@ function RootLayout() {
       }
 
       Notifications.setNotificationHandler({
+        // `shouldShowAlert` est déprécié par expo-notifications : il est
+        // remplacé par `shouldShowBanner` et `shouldShowList`, déjà fournis.
         handleNotification: async () => ({
-          shouldShowAlert: true,
           shouldPlaySound: false,
           shouldSetBadge: false,
           shouldShowBanner: true,

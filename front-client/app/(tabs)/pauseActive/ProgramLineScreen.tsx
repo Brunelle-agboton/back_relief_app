@@ -105,9 +105,6 @@ const useStyles = makeStyles((theme) => ({
     marginTop: theme.spacing.xs,
     marginBottom: theme.spacing.lg,
   },
-  endSession: {
-    marginTop: theme.spacing.sm,
-  },
 }));
 
 export default function ProgramLineScreen() {
@@ -135,7 +132,13 @@ export default function ProgramLineScreen() {
   const [duration, setDuration] = useState(line?.duration ?? 60);
   const [remaining, setRemaining] = useState(line?.duration ?? 60);
   const [running, setRunning] = useState(false);
-  const [finished, setFinished] = useState(false);
+  /**
+   * Étape dont le décompte est arrivé à zéro. Un simple booléen restait vrai
+   * le temps du rendu qui suit un changement d'exercice : l'exercice suivant
+   * était alors enregistré comme réalisé sans avoir été joué.
+   */
+  const [finishedStep, setFinishedStep] = useState<number | null>(null);
+  const finished = finishedStep === step;
   /** Nombre d'exercices déjà validés : il ouvre la sortie vers le bilan. */
   const [completedCount, setCompletedCount] = useState(0);
   const startedRef = useRef(false);
@@ -146,7 +149,7 @@ export default function ProgramLineScreen() {
     setDuration(next);
     setRemaining(next);
     setRunning(false);
-    setFinished(false);
+    setFinishedStep(null);
     startedRef.current = false;
   }, [line?.duration, step]);
 
@@ -178,14 +181,14 @@ export default function ProgramLineScreen() {
       setRemaining((current) => {
         if (current <= 1) {
           setRunning(false);
-          setFinished(true);
+          setFinishedStep(step);
           return 0;
         }
         return current - 1;
       });
     }, 1000);
     return () => clearInterval(id);
-  }, [running]);
+  }, [running, step]);
 
   const onToggleFavorite = useCallback(async () => {
     if (!exerciseId) return;
@@ -233,22 +236,26 @@ export default function ProgramLineScreen() {
     router.replace('/(tabs)/pauseActive/PauseDoneScreen');
   }, [router]);
 
-  /** Valide l'exercice et passe au suivant, ou clôt la séance sur le dernier. */
-  const completeStep = useCallback(async () => {
-    await logActivity('pause_completed');
+  /**
+   * Un exercice est réalisé quand son décompte arrive à zéro : il est alors
+   * enregistré sans autre geste. On le note une seule fois par étape, de
+   * sorte que revenir sur un exercice déjà fait ne gonfle pas le compteur
+   * du jour.
+   */
+  const recordedSteps = useRef(new Set<number>());
+
+  useEffect(() => {
+    if (!finished || !line || recordedSteps.current.has(step)) return;
+    recordedSteps.current.add(step);
+
+    logActivity('pause_completed');
     recordCompletedExercise({
-      id: String(line?.exercise?.id ?? step),
-      title: line?.exercise?.title ?? 'Exercice',
+      id: String(line.exercise?.id ?? step),
+      title: line.exercise?.title ?? 'Exercice',
       seconds: duration,
     });
     setCompletedCount(getPauseSession().length);
-
-    if (step < programLines.length - 1) {
-      setStep(step + 1);
-      return;
-    }
-    endSession();
-  }, [logActivity, endSession, step, programLines.length, line, duration]);
+  }, [finished, line, step, duration, logActivity]);
 
   /**
    * Réglage de la durée avant le départ. Les deux états sont mis à jour côte
@@ -418,34 +425,21 @@ export default function ProgramLineScreen() {
       </View>
 
       {/*
-        La validation reste explicite : c'est elle qui enregistre la pause
-        terminée, et le compteur de l'accueil s'appuie sur cet enregistrement.
-        Dès qu'un exercice est validé, on peut s'arrêter là sans dérouler
-        toute la liste.
+        On passe d'un exercice à l'autre avec les flèches ; dès qu'un exercice
+        est réalisé, on peut clore la pause sans dérouler toute la liste.
       */}
-      <View style={styles.footer}>
-        <Button
-          title={isLast ? 'Valider et terminer' : 'Exercice suivant'}
-          variant={finished ? 'success' : 'outlined'}
-          size="lg"
-          block
-          onPress={completeStep}
-          testID="timer-complete"
-        />
-
-        {completedCount > 0 && !isLast ? (
-          <View style={styles.endSession}>
-            <Button
-              title="Pause terminée"
-              variant="primary"
-              size="lg"
-              block
-              onPress={endSession}
-              testID="timer-end"
-            />
-          </View>
-        ) : null}
-      </View>
+      {completedCount > 0 ? (
+        <View style={styles.footer}>
+          <Button
+            title="Pause terminée"
+            variant="primary"
+            size="lg"
+            block
+            onPress={endSession}
+            testID="timer-end"
+          />
+        </View>
+      ) : null}
     </ScrollScreen>
   );
 }
