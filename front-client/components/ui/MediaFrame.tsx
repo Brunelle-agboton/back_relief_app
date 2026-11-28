@@ -64,8 +64,13 @@ export interface MediaFrameProps extends ViewProps {
   tint?: TintName;
   /** Illustration de l'exercice, quand le catalogue en fournit une. */
   source?: ImageSourcePropType;
-  /** Agrandit le repère de lecture — le minuteur emploie une pastille de 58 pt. */
-  playSize?: 'glyph' | 'badge';
+  /**
+   * Repère de lecture. `none` par défaut : tant que le catalogue ne sert que
+   * des illustrations, un bouton de lecture laisse croire à une vidéo. Les
+   * deux autres valeurs attendent les vidéos — `glyph` en filigrane sur une
+   * vignette, `badge` au centre d'un média plein écran.
+   */
+  play?: 'none' | 'glyph' | 'badge';
   /** Contenu posé en haut à gauche — l'étiquette de durée. */
   overlayTopLeft?: React.ReactNode;
   /** Contenu posé en haut à droite — le cœur favori. */
@@ -88,7 +93,7 @@ export function MediaFrame({
   height,
   tint = 't1',
   source,
-  playSize = 'glyph',
+  play = 'none',
   overlayTopLeft,
   overlayTopRight,
   overlayBottom,
@@ -112,21 +117,23 @@ export function MediaFrame({
     >
       {source ? <Image source={source} style={styles.image} resizeMode="contain" /> : null}
 
-      {playSize === 'badge' ? (
+      {play === 'badge' ? (
         <View
           style={[styles.playBadge, { width: badgeSize, height: badgeSize }]}
           pointerEvents="none"
         >
           <Ionicons name="play" size={px(22)} color={theme.colors.accentDeep} />
         </View>
-      ) : (
+      ) : null}
+
+      {play === 'glyph' ? (
         <Ionicons
           name="play"
           size={px(26)}
           color={theme.colors.ink2}
           style={styles.glyph}
         />
-      )}
+      ) : null}
 
       {overlayTopLeft ? <View style={styles.topLeft}>{overlayTopLeft}</View> : null}
       {overlayTopRight ? <View style={styles.topRight}>{overlayTopRight}</View> : null}

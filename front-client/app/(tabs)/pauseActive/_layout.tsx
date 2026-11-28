@@ -36,6 +36,8 @@ export default function PauseActiveLayout() {
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="ProgramDetailScreen" />
       <Stack.Screen name="ProgramLineScreen" options={{ headerShown: false }} />
+      {/* Fin de séance : pas de retour en arrière vers le minuteur. */}
+      <Stack.Screen name="PauseDoneScreen" options={{ headerShown: false }} />
     </Stack>
   );
 }

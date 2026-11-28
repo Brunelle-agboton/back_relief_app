@@ -121,7 +121,6 @@ export default function ProgramDetailScreen() {
             ? { uri: `${baseURL}images/pausesActives/${encodeURIComponent(program.image)}` }
             : undefined
         }
-        playSize="badge"
         overlayTopLeft={total ? <Tag label={total} /> : null}
         overlayTopRight={
           <Heart active={favorite} onPress={onToggleFavorite} label={program.title} />
