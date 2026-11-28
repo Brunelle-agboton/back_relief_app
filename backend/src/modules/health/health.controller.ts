@@ -1,9 +1,18 @@
-import { Controller, Get, Post, Body, UseGuards, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Post,
+  Put,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import { HealthService } from './health.service';
 import { JwtAuthGuard } from '../auth/jwt.guard';
 import { PainInputDto } from './dto/pain-input.dto';
 import { HydrationInputDto } from './dto/hydration-input.dto';
+import { HydrationDailyDto } from './dto/hydration-daily.dto';
 import { UserService } from '../user/user.service';
 import { AuthenticatedRequest } from '../../common/types/authenticated-request.interface';
 
@@ -60,5 +69,26 @@ export class HealthController {
   async latestHydratation(@Req() req: AuthenticatedRequest) {
     const user = await this.userService.findOne(req.user.userId);
     return this.healthService.latestHydratation(user);
+  }
+
+  /**
+   * Compteurs du jour de l'accueil patient : pauses terminées et verres bus.
+   * `GET /health` reste la sonde de disponibilité ; `GET /health/today` ne
+   * crée donc aucun conflit de route.
+   */
+  @Get('today')
+  async dailyCounters(@Req() req: AuthenticatedRequest) {
+    const user = await this.userService.findOne(req.user.userId);
+    return this.healthService.getDailyCounters(user);
+  }
+
+  /** Règle le total d'hydratation du jour (compteur absolu de la maquette). */
+  @Put('hydration/today')
+  async setDailyHydration(
+    @Req() req: AuthenticatedRequest,
+    @Body() dto: HydrationDailyDto,
+  ) {
+    const user = await this.userService.findOne(req.user.userId);
+    return this.healthService.setDailyHydration(dto.glasses, user);
   }
 }

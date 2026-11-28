@@ -180,6 +180,12 @@ export type ThemeShadows = Readonly<{
   pop: ViewStyle;
 }>;
 
+/** Contraintes de mise en page indépendantes de l'ambiance. */
+export interface ThemeLayout {
+  /** Largeur maximale de la colonne de contenu, en points d'appareil. */
+  maxContentWidth: number;
+}
+
 export interface Theme {
   /** Identifiant lisible, ex. `brume-light`. Utile en debug et en snapshot. */
   readonly name: string;
@@ -188,6 +194,7 @@ export interface Theme {
   readonly colors: ThemeColors;
   readonly spacing: Readonly<ThemeSpacing>;
   readonly radius: Readonly<ThemeRadius>;
+  readonly layout: Readonly<ThemeLayout>;
   readonly fonts: Readonly<ThemeFonts>;
   readonly typography: ThemeTypography;
   readonly shadows: ThemeShadows;

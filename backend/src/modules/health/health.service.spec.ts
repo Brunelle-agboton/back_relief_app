@@ -8,6 +8,11 @@ import { User } from '../user/entities/user.entity';
 import { Repository } from 'typeorm';
 import { PainInputDto } from './dto/pain-input.dto';
 import {
+  DAILY_HYDRATION_GOAL,
+  DAILY_PAUSE_GOAL,
+  GLASS_SIZE,
+} from './daily-goals';
+import {
   UUID_A,
   UUID_B,
   UUID_C,
@@ -31,10 +36,13 @@ describe('HealthService', () => {
   const mockHydrationRecordRepository = {
     save: jest.fn(),
     find: jest.fn(),
+    count: jest.fn(),
+    delete: jest.fn(),
   };
 
   const mockActivityRepository = {
     find: jest.fn(),
+    count: jest.fn(),
   };
 
   const mockExerciseRepository = {
@@ -281,6 +289,98 @@ describe('HealthService', () => {
       expect((service as any).findOne).toBeUndefined();
       expect((service as any).update).toBeUndefined();
       expect((service as any).remove).toBeUndefined();
+    });
+  });
+  describe('getDailyCounters', () => {
+    it('compte les pauses terminées et les verres de la journée en cours', async () => {
+      const user = { id: UUID_A } as User;
+      mockActivityRepository.count.mockResolvedValue(2);
+      mockHydrationRecordRepository.count.mockResolvedValue(3);
+
+      const result = await service.getDailyCounters(user);
+
+      expect(result).toEqual({
+        date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+        pauses: { done: 2, goal: DAILY_PAUSE_GOAL },
+        hydration: { done: 3, goal: DAILY_HYDRATION_GOAL },
+      });
+
+      const activityWhere = mockActivityRepository.count.mock.calls[0][0].where;
+      expect(activityWhere.user).toEqual({ id: UUID_A });
+      expect(activityWhere.type).toBe(ActivityType.PAUSE_COMPLETED);
+      expect(activityWhere.createdAt).toBeDefined();
+
+      const hydrationWhere =
+        mockHydrationRecordRepository.count.mock.calls[0][0].where;
+      expect(hydrationWhere.user).toEqual({ id: UUID_A });
+      expect(hydrationWhere.recordedAt).toBeDefined();
+    });
+
+    it("ne plafonne pas un historique antérieur supérieur à l'objectif", async () => {
+      mockActivityRepository.count.mockResolvedValue(0);
+      mockHydrationRecordRepository.count.mockResolvedValue(9);
+
+      const result = await service.getDailyCounters({ id: UUID_A } as User);
+
+      expect(result.hydration.done).toBe(9);
+    });
+  });
+
+  describe('setDailyHydration', () => {
+    const user = { id: UUID_A } as User;
+
+    it('ajoute les verres manquants sans toucher aux relevés existants', async () => {
+      mockHydrationRecordRepository.find.mockResolvedValue([
+        { id: UUID_B, bottleSize: GLASS_SIZE, recordedAt: new Date() },
+      ]);
+
+      const result = await service.setDailyHydration(3, user);
+
+      expect(result).toEqual({ done: 3, goal: DAILY_HYDRATION_GOAL });
+      expect(mockHydrationRecordRepository.delete).not.toHaveBeenCalled();
+      const saved = mockHydrationRecordRepository.save.mock.calls[0][0];
+      expect(saved).toHaveLength(2);
+      expect(saved[0]).toMatchObject({ bottleSize: GLASS_SIZE, user });
+    });
+
+    it('retire les relevés les plus récents en trop', async () => {
+      mockHydrationRecordRepository.find.mockResolvedValue([
+        { id: UUID_B, recordedAt: new Date('2026-01-01T08:00:00Z') },
+        { id: UUID_C, recordedAt: new Date('2026-01-01T10:00:00Z') },
+        { id: UUID_D, recordedAt: new Date('2026-01-01T12:00:00Z') },
+      ]);
+
+      const result = await service.setDailyHydration(1, user);
+
+      expect(result).toEqual({ done: 1, goal: DAILY_HYDRATION_GOAL });
+      expect(mockHydrationRecordRepository.save).not.toHaveBeenCalled();
+      expect(mockHydrationRecordRepository.delete).toHaveBeenCalledWith([
+        UUID_C,
+        UUID_D,
+      ]);
+    });
+
+    it("n'écrit rien quand le total demandé est déjà atteint", async () => {
+      mockHydrationRecordRepository.find.mockResolvedValue([
+        { id: UUID_B, recordedAt: new Date() },
+        { id: UUID_C, recordedAt: new Date() },
+      ]);
+
+      await service.setDailyHydration(2, user);
+
+      expect(mockHydrationRecordRepository.save).not.toHaveBeenCalled();
+      expect(mockHydrationRecordRepository.delete).not.toHaveBeenCalled();
+    });
+
+    it("borne la valeur reçue à l'objectif journalier", async () => {
+      mockHydrationRecordRepository.find.mockResolvedValue([]);
+
+      const result = await service.setDailyHydration(42, user);
+
+      expect(result.done).toBe(DAILY_HYDRATION_GOAL);
+      expect(mockHydrationRecordRepository.save.mock.calls[0][0]).toHaveLength(
+        DAILY_HYDRATION_GOAL,
+      );
     });
   });
 });

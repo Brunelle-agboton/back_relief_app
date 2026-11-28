@@ -4,10 +4,12 @@ import { Redirect, useRouter } from 'expo-router';
 import React, { useCallback, useRef, useState } from 'react';
 import { Animated, Image, View } from 'react-native';
 
+import { HydrationSheet } from '@/components/HydrationSheet';
 import {
   Card,
   Dots,
   IconButton,
+  ProgressBar,
   ScrollScreen,
   StatTile,
   Streak,
@@ -17,6 +19,13 @@ import type { TextColor } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import api from '@/services/api';
 import NotificationService from '@/services/NotificationService';
+import type { DailyCounters } from '@/constants/dailyCounters';
+import {
+  EMPTY_DAILY_COUNTERS,
+  counterDisplay,
+  counterRatio,
+  parseDailyCounters,
+} from '@/constants/dailyCounters';
 import type { ReminderSettings } from '@/constants/reminderSettings';
 import { makeStyles, px, useTheme } from '@/theme';
 import { formatCountdown, minutesUntilNextReminder } from '@/utils/nextReminder';
@@ -110,9 +119,11 @@ export default function ConnectedHome() {
   const { authState, isLoading } = useAuth();
 
   const [painLevel, setPainLevel] = useState<number>();
-  const [nbExercises, setNbExercises] = useState<number>();
   const [streakDays, setStreakDays] = useState<number>();
   const [reminders, setReminders] = useState<ReminderSettings | null>(null);
+  const [daily, setDaily] = useState<DailyCounters>(EMPTY_DAILY_COUNTERS);
+  const [hydrationOpen, setHydrationOpen] = useState(false);
+  const [savingHydration, setSavingHydration] = useState(false);
 
   const scaleAnim = useRef(new Animated.Value(1)).current;
 
@@ -120,8 +131,16 @@ export default function ConnectedHome() {
     try {
       const { data } = await api.get('/summary/details');
       setPainLevel(data.painLevel);
-      setNbExercises(data.nbExercises);
       setStreakDays(data.streakDays);
+    } catch (err) {
+      console.error(err);
+    }
+  }, []);
+
+  const loadDaily = useCallback(async () => {
+    try {
+      const { data } = await api.get('/health/today');
+      setDaily(parseDailyCounters(data));
     } catch (err) {
       console.error(err);
     }
@@ -129,6 +148,29 @@ export default function ConnectedHome() {
 
   const loadReminders = useCallback(async () => {
     setReminders(await NotificationService.loadSettings());
+  }, []);
+
+  /**
+   * La feuille règle un total journalier : l'API réconcilie les relevés du
+   * jour et renvoie le total retenu, qu'on affiche sans nouvel aller-retour.
+   */
+  const saveHydration = useCallback(async (glasses: number) => {
+    setSavingHydration(true);
+    try {
+      const { data } = await api.put('/health/hydration/today', { glasses });
+      setDaily((current) => ({
+        ...current,
+        hydration: {
+          done: Number(data?.done ?? glasses),
+          goal: Number(data?.goal ?? current.hydration.goal),
+        },
+      }));
+      setHydrationOpen(false);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setSavingHydration(false);
+    }
   }, []);
 
   const animateScore = useCallback(() => {
@@ -143,10 +185,18 @@ export default function ConnectedHome() {
     useCallback(() => {
       if (authState.isAuthenticated && !isLoading) {
         loadStats();
+        loadDaily();
         loadReminders();
         animateScore();
       }
-    }, [authState.isAuthenticated, isLoading, loadStats, loadReminders, animateScore]),
+    }, [
+      authState.isAuthenticated,
+      isLoading,
+      loadStats,
+      loadDaily,
+      loadReminders,
+      animateScore,
+    ]),
   );
 
   if (isLoading) {
@@ -210,7 +260,12 @@ export default function ConnectedHome() {
         </Text>
 
         <View style={styles.heroFooter}>
-          <Dots count={5} active={Math.min(nbExercises ?? 0, 5)} />
+          {/*
+            La maquette compte ici les exercices de la séance à venir ; faute
+            de séance planifiée, les points suivent les pauses du jour, ce qui
+            reste une progression lisible plutôt qu'un décor.
+          */}
+          <Dots count={daily.pauses.goal} active={counterDisplay(daily.pauses)} />
           <View style={styles.heroAction}>
             <IconButton
               accessibilityLabel="Accéder aux exercices"
@@ -223,20 +278,57 @@ export default function ConnectedHome() {
         </View>
       </Card>
 
+      {/*
+        Les deux compteurs du jour de la maquette. Le « + » de l'hydratation
+        ouvre la feuille de saisie ; celui des pauses renvoie à Pause Active,
+        où une pause se déroule et s'enregistre réellement.
+      */}
       <View style={styles.grid}>
         <StatTile
-          testID="stat-exercises"
-          label="Exercices"
-          value={String(nbExercises ?? 0)}
-          icon={
-            <Ionicons name="checkmark" size={px(16)} color={theme.colors.accent} />
+          testID="stat-pauses"
+          label="Pauses du jour"
+          value={String(counterDisplay(daily.pauses))}
+          unit={`/ ${daily.pauses.goal}`}
+          icon={<Ionicons name="checkmark" size={px(16)} color={theme.colors.accent} />}
+          action={
+            <IconButton
+              accessibilityLabel="Faire une pause"
+              variant="soft"
+              size={26}
+              onPress={() => router.push('/(tabs)/pauseActive')}
+            >
+              <Ionicons name="add" size={px(13)} color={theme.colors.accent} />
+            </IconButton>
+          }
+          footer={
+            <ProgressBar
+              value={counterRatio(daily.pauses)}
+              accessibilityLabel="Avancement des pauses du jour"
+            />
           }
         />
         <StatTile
-          testID="stat-streak"
-          label="Jours consécutifs"
-          value={String(streakDays ?? 0)}
-          icon={<Ionicons name="time-outline" size={px(16)} color={theme.colors.accent} />}
+          testID="stat-hydration"
+          label="Hydratation"
+          value={String(counterDisplay(daily.hydration))}
+          unit={`/ ${daily.hydration.goal}`}
+          icon={<Ionicons name="water-outline" size={px(16)} color={theme.colors.accent} />}
+          action={
+            <IconButton
+              accessibilityLabel="Enregistrer un verre"
+              variant="soft"
+              size={26}
+              onPress={() => setHydrationOpen(true)}
+            >
+              <Ionicons name="add" size={px(13)} color={theme.colors.accent} />
+            </IconButton>
+          }
+          footer={
+            <ProgressBar
+              value={counterRatio(daily.hydration)}
+              accessibilityLabel="Avancement de l'hydratation du jour"
+            />
+          }
         />
       </View>
 
@@ -264,6 +356,15 @@ export default function ConnectedHome() {
           />
         </IconButton>
       </Card>
+
+      <HydrationSheet
+        visible={hydrationOpen}
+        value={counterDisplay(daily.hydration)}
+        goal={daily.hydration.goal}
+        saving={savingHydration}
+        onClose={() => setHydrationOpen(false)}
+        onSave={saveHydration}
+      />
     </ScrollScreen>
   );
 }

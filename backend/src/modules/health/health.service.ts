@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { In, Repository } from 'typeorm';
+import { Between, In, Repository } from 'typeorm';
 import { PainInputDto } from './dto/pain-input.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { PainRecord, HydrationRecord } from './entities/health.entity';
@@ -8,6 +8,13 @@ import { User } from '../user/entities/user.entity';
 import { Activity, ActivityType } from '../activity/entities/activity.entity';
 import { Exercise } from '../exercise/entities/exercise.entity';
 import { parseActivityMetadata } from '../activity/activity-metadata';
+import {
+  DAILY_HYDRATION_GOAL,
+  DAILY_PAUSE_GOAL,
+  GLASS_SIZE,
+  dayKey,
+  dayRange,
+} from './daily-goals';
 
 @Injectable()
 export class HealthService {
@@ -131,5 +138,75 @@ export class HealthService {
     // Dernier niveau de d'ydrataion
     const lastBottle = healths.length > 0 ? healths[0].bottleSize : null;
     return lastBottle;
+  }
+
+  /**
+   * Compteurs du jour affichés sur l'accueil patient. Les deux valeurs sont
+   * de simples comptages de lignes existantes sur la journée en cours : aucune
+   * colonne ni table supplémentaire n'est nécessaire.
+   *
+   * `done` n'est pas plafonné : l'ancienne saisie d'hydratation pouvait
+   * enregistrer plus de cinq relevés dans la journée, et il vaut mieux que
+   * l'interface décide de l'affichage que de perdre l'information ici.
+   */
+  async getDailyCounters(user: User) {
+    const { start, end } = dayRange();
+
+    const [pauses, hydration] = await Promise.all([
+      this.actRepo.count({
+        where: {
+          user: { id: user.id },
+          type: ActivityType.PAUSE_COMPLETED,
+          createdAt: Between(start, end),
+        },
+      }),
+      this.hydrationRecordRepository.count({
+        where: {
+          user: { id: user.id },
+          recordedAt: Between(start, end),
+        },
+      }),
+    ]);
+
+    return {
+      date: dayKey(start),
+      pauses: { done: pauses, goal: DAILY_PAUSE_GOAL },
+      hydration: { done: hydration, goal: DAILY_HYDRATION_GOAL },
+    };
+  }
+
+  /**
+   * Règle le total d'hydratation du jour sur `glasses`. La maquette présente
+   * un compteur absolu (« 3 / 5 verres ») : on réconcilie donc les lignes de
+   * la journée, en ajoutant celles qui manquent ou en retirant les plus
+   * récentes en trop, ce qui permet de corriger une saisie accidentelle.
+   */
+  async setDailyHydration(glasses: number, user: User) {
+    const target = Math.max(
+      0,
+      Math.min(Math.trunc(glasses), DAILY_HYDRATION_GOAL),
+    );
+    const { start, end } = dayRange();
+
+    const todayRecords = await this.hydrationRecordRepository.find({
+      where: { user: { id: user.id }, recordedAt: Between(start, end) },
+      order: { recordedAt: 'ASC' },
+    });
+
+    if (target > todayRecords.length) {
+      const recordedAt = new Date();
+      await this.hydrationRecordRepository.save(
+        Array.from({ length: target - todayRecords.length }, () => ({
+          bottleSize: GLASS_SIZE,
+          user,
+          recordedAt,
+        })),
+      );
+    } else if (target < todayRecords.length) {
+      const surplus = todayRecords.slice(target).map((record) => record.id);
+      await this.hydrationRecordRepository.delete(surplus);
+    }
+
+    return { done: target, goal: DAILY_HYDRATION_GOAL };
   }
 }
