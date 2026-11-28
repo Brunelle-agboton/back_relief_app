@@ -1,4 +1,4 @@
-import type { ThemeRadius, ThemeSpacing } from '../types';
+import type { ThemeLayout, ThemeRadius, ThemeSpacing } from '../types';
 
 import { px } from './scale';
 
@@ -40,4 +40,20 @@ export const radius: Readonly<ThemeRadius> = Object.freeze({
   xl: px(24),
   /** `--radius-pill`. */
   pill: 999,
+});
+
+/**
+ * Mise en page : la maquette est dessinée pour un téléphone, et une colonne de
+ * texte qui s'étire sur toute la largeur d'une tablette devient illisible.
+ * `maxContentWidth` plafonne donc la colonne de contenu et la centre, le fond
+ * du thème occupant le reste de l'écran.
+ *
+ * 480 pt correspond à la largeur d'un grand téléphone : sur téléphone le
+ * plafond n'est jamais atteint et le rendu est strictement inchangé ; sur
+ * tablette on obtient une colonne centrée au lieu d'une mise en page étirée.
+ * Ce n'est pas une mise en page tablette à part entière — elle reste hors
+ * périmètre — mais un rendu acceptable sur grand écran.
+ */
+export const layout: Readonly<ThemeLayout> = Object.freeze({
+  maxContentWidth: 480,
 });

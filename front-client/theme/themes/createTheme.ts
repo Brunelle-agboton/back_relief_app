@@ -1,7 +1,7 @@
 import { ambiances, characterBase } from '../tokens/ambiances';
 import { createShadows } from '../tokens/shadows';
 import { fonts, typography } from '../tokens/typography';
-import { radius, spacing } from '../tokens/spacing';
+import { layout, radius, spacing } from '../tokens/spacing';
 import type { AmbianceName, ColorScheme, Theme } from '../types';
 
 /**
@@ -22,6 +22,7 @@ export function createTheme(ambiance: AmbianceName, scheme: ColorScheme): Theme 
     statusBarStyle: scheme === 'dark' ? 'light' : 'dark',
     spacing,
     radius,
+    layout,
     fonts,
     typography,
     shadows: createShadows(scheme),

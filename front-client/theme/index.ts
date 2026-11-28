@@ -21,6 +21,7 @@ export type {
   CharacterPart,
   ColorScheme,
   FontWeightToken,
+  ThemeLayout,
   Theme,
   ThemeColors,
   ThemeFonts,

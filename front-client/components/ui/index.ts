@@ -14,6 +14,8 @@
 export { Button, MIN_HIT_TARGET } from './Button';
 export type { ButtonProps, ButtonSize, ButtonVariant } from './Button';
 export { Avatar, initialsOf } from './Avatar';
+export { BottomSheet } from './BottomSheet';
+export type { BottomSheetProps } from './BottomSheet';
 export type { AvatarProps } from './Avatar';
 export { Card } from './Card';
 export type { CardProps, CardVariant } from './Card';
@@ -37,6 +39,8 @@ export type { RadioProps } from './Radio';
 export { ProgressBar } from './ProgressBar';
 export type { ProgressBarProps } from './ProgressBar';
 export { Screen, ScrollScreen } from './Screen';
+export { Stepper } from './Stepper';
+export type { StepperProps } from './Stepper';
 export type { ScreenProps, ScrollScreenProps } from './Screen';
 export { SettingRow } from './SettingRow';
 export type { SettingRowProps } from './SettingRow';

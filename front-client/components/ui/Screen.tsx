@@ -10,6 +10,18 @@ const useStyles = makeStyles((theme) => ({
     flex: 1,
     backgroundColor: theme.colors.bg,
   },
+  /**
+   * Colonne de contenu : plafonnée et centrée. Sur téléphone la largeur
+   * disponible est toujours inférieure au plafond, donc le rendu est
+   * inchangé ; sur grand écran le contenu se centre au lieu de s'étirer,
+   * et c'est le fond du thème qui occupe les côtés.
+   */
+  column: {
+    flex: 1,
+    width: '100%',
+    maxWidth: theme.layout.maxContentWidth,
+    alignSelf: 'center',
+  },
   padded: {
     paddingHorizontal: theme.spacing.lg,
     paddingTop: theme.spacing.xs,
@@ -26,6 +38,16 @@ const useStyles = makeStyles((theme) => ({
     paddingBottom: theme.spacing.xl,
     gap: theme.spacing.md,
   },
+  /**
+   * Même plafond pour la variante défilante, appliqué au conteneur de
+   * contenu : dans un `ScrollView` vertical, `alignSelf` joue sur l'axe
+   * horizontal, donc la colonne se centre sans casser le défilement.
+   */
+  scrollColumn: {
+    width: '100%',
+    maxWidth: theme.layout.maxContentWidth,
+    alignSelf: 'center',
+  },
 }));
 
 export interface ScreenProps extends ViewProps {
@@ -36,14 +58,23 @@ export interface ScreenProps extends ViewProps {
 }
 
 /** Conteneur d'écran : applique le fond et le rythme définis par `.pa-screen`. */
-export function Screen({ flush = false, centered = false, style, ...rest }: ScreenProps) {
+export function Screen({
+  flush = false,
+  centered = false,
+  style,
+  children,
+  ...rest
+}: ScreenProps) {
   const styles = useStyles();
 
   return (
-    <View
-      style={[styles.root, !flush && styles.padded, centered && styles.centered, style]}
-      {...rest}
-    />
+    <View style={styles.root} {...rest}>
+      <View
+        style={[styles.column, !flush && styles.padded, centered && styles.centered, style]}
+      >
+        {children}
+      </View>
+    </View>
   );
 }
 
@@ -58,7 +89,12 @@ export function ScrollScreen({ centered = false, contentContainerStyle, ...rest 
   return (
     <ScrollView
       style={styles.root}
-      contentContainerStyle={[styles.scrollContent, centered && styles.centered, contentContainerStyle]}
+      contentContainerStyle={[
+        styles.scrollContent,
+        styles.scrollColumn,
+        centered && styles.centered,
+        contentContainerStyle,
+      ]}
       keyboardShouldPersistTaps="handled"
       {...rest}
     />

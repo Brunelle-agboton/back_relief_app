@@ -33,6 +33,8 @@ describe('HealthController', () => {
     getPainsLatest: jest.fn(),
     setHydratation: jest.fn(),
     latestHydratation: jest.fn(),
+    getDailyCounters: jest.fn(),
+    setDailyHydration: jest.fn(),
   };
 
   const mockUserService = {
@@ -142,6 +144,41 @@ describe('HealthController', () => {
       mockUserService.findOne.mockResolvedValue(user);
       await controller.latestHydratation(asUser(UUID_A));
       expect(healthService.latestHydratation).toHaveBeenCalledWith(user);
+    });
+  });
+  describe('dailyCounters', () => {
+    it('résout le user du jeton puis délègue au service', async () => {
+      const user = { id: UUID_A } as User;
+      mockUserService.findOne.mockResolvedValue(user);
+      mockHealthService.getDailyCounters.mockResolvedValue({
+        date: '2026-11-28',
+        pauses: { done: 1, goal: 5 },
+        hydration: { done: 2, goal: 5 },
+      });
+
+      const result = await controller.dailyCounters(asUser(UUID_A));
+
+      expect(userService.findOne).toHaveBeenCalledWith(UUID_A);
+      expect(healthService.getDailyCounters).toHaveBeenCalledWith(user);
+      expect(result.hydration).toEqual({ done: 2, goal: 5 });
+    });
+  });
+
+  describe('setDailyHydration', () => {
+    it("transmet le total du corps de requête, jamais l'utilisateur", async () => {
+      const user = { id: UUID_A } as User;
+      mockUserService.findOne.mockResolvedValue(user);
+      mockHealthService.setDailyHydration.mockResolvedValue({
+        done: 4,
+        goal: 5,
+      });
+
+      const result = await controller.setDailyHydration(asUser(UUID_A), {
+        glasses: 4,
+      });
+
+      expect(healthService.setDailyHydration).toHaveBeenCalledWith(4, user);
+      expect(result).toEqual({ done: 4, goal: 5 });
     });
   });
 });
