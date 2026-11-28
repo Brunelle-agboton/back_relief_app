@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect } from '@react-navigation/native';
 import React, { useCallback, useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { HydrationSheet } from '@/components/HydrationSheet';
 import { PainSheet } from '@/components/PainSheet';
@@ -66,12 +66,6 @@ const useStyles = makeStyles((theme) => ({
     alignItems: 'center',
     justifyContent: 'center',
     gap: theme.spacing.xs,
-  },
-  arrow: {
-    padding: theme.spacing.sm,
-  },
-  pressed: {
-    opacity: 0.6,
   },
   legend: {
     flexDirection: 'row',
@@ -315,30 +309,17 @@ export default function RegisterHealthScreen() {
             accessibilityLabel="Face de la silhouette"
           />
 
-          <View style={styles.bodyMapRow}>
-            <Pressable
-              onPress={() => setSide(side === 'front' ? 'back' : 'front')}
-              accessibilityRole="button"
-              accessibilityLabel="Face précédente"
-              style={({ pressed }) => [styles.arrow, pressed && styles.pressed]}
-            >
-              <Ionicons name="chevron-back" size={px(28)} color={theme.colors.muted} />
-            </Pressable>
-
+          {/*
+            Les flèches de part et d'autre faisaient doublon avec le sélecteur
+            Dos/Face, et la rangée dépassait la carte sur un téléphone de
+            360 pt : elles sont retirées, la silhouette garde toute la place.
+          */}
+          <View style={styles.bodyMapRow} testID="body-map">
             {side === 'front' ? (
               <BodyMapFront {...bodyMapProps} />
             ) : (
               <BodyMapBack {...bodyMapProps} />
             )}
-
-            <Pressable
-              onPress={() => setSide(side === 'front' ? 'back' : 'front')}
-              accessibilityRole="button"
-              accessibilityLabel="Face suivante"
-              style={({ pressed }) => [styles.arrow, pressed && styles.pressed]}
-            >
-              <Ionicons name="chevron-forward" size={px(28)} color={theme.colors.muted} />
-            </Pressable>
           </View>
         </View>
       </Card>
