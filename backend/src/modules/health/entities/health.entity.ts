@@ -6,6 +6,7 @@ import {
   ManyToOne,
 } from 'typeorm';
 import { User } from '../../user/entities/user.entity';
+import type { PainMoment } from '../pain-moments';
 
 @Entity()
 export class PainRecord {
@@ -23,6 +24,14 @@ export class PainRecord {
 
   @Column({ type: 'varchar', length: 255, nullable: true, default: null })
   painDescription: string | null;
+
+  /**
+   * Moment de la douleur par rapport à la séance — « avant », « pendant »,
+   * « apres ». Nul pour tous les relevés antérieurs à ce champ : l'absence
+   * d'information est distincte d'un moment choisi.
+   */
+  @Column({ type: 'varchar', length: 16, nullable: true, default: null })
+  painMoment: PainMoment | null;
 
   @Column({ type: 'timestamptz', default: () => 'CURRENT_TIMESTAMP' })
   recordedAt: Date;

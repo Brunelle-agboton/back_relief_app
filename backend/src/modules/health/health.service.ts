@@ -8,6 +8,7 @@ import { User } from '../user/entities/user.entity';
 import { Activity, ActivityType } from '../activity/entities/activity.entity';
 import { Exercise } from '../exercise/entities/exercise.entity';
 import { parseActivityMetadata } from '../activity/activity-metadata';
+import { PainMoment, isPainMoment } from './pain-moments';
 import {
   DAILY_HYDRATION_GOAL,
   DAILY_PAUSE_GOAL,
@@ -55,8 +56,14 @@ export class HealthService {
       take: 10,
     });
 
-    let lastPainByLocation: Record<string, { level: number; desc: string }> =
-      {};
+    type LastPain = {
+      level: number;
+      desc: string;
+      /** Nul tant que le relevé ne porte pas de moment. */
+      moment: PainMoment | null;
+    };
+
+    let lastPainByLocation: Record<string, LastPain> = {};
 
     // Dernier niveau de douleur
     if (healths.length > 0) {
@@ -66,11 +73,12 @@ export class HealthService {
             acc[pain.painLocation] = {
               level: pain.painLevel,
               desc: pain.painDescription ?? '',
+              moment: isPainMoment(pain.painMoment) ? pain.painMoment : null,
             };
           }
           return acc;
         },
-        {} as Record<string, { level: number; desc: string }>,
+        {} as Record<string, LastPain>,
       );
     }
 
@@ -98,17 +106,25 @@ export class HealthService {
       : [];
     const exerciseById = new Map(foundExercises.map((e) => [e.id, e]));
 
-    const exercises = completed.map((act) => {
+    /**
+     * Une activité dont l'exercice a disparu du catalogue, ou dont la
+     * métadonnée ne porte pas d'identifiant, ne produit rien : ces trous
+     * étaient auparavant renvoyés tels quels sous forme de `null`, et le
+     * client tombait dessus en lisant `exercise.id`.
+     */
+    const exercises = completed.flatMap((act) => {
       const { exerciceId } = parseActivityMetadata(act.metadata);
       const exercise = exerciceId ? exerciseById.get(exerciceId) : undefined;
       if (!exercise) {
-        return null;
+        return [];
       }
-      return {
-        id: exercise.id,
-        title: exercise.title,
-        image: exercise.image,
-      };
+      return [
+        {
+          id: exercise.id,
+          title: exercise.title,
+          image: exercise.image,
+        },
+      ];
     });
     return {
       lastPainByLocation,

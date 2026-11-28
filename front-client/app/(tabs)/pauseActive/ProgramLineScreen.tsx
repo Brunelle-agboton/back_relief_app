@@ -20,6 +20,7 @@ import { formatSeconds, tintForIndex } from '@/utils/pauseActive';
 import { clearProgramLines, getProgramLines } from '@/utils/ProgramStore';
 import {
   formatClock,
+  getPauseSession,
   recordCompletedExercise,
   startPauseSession,
 } from '@/utils/pauseSession';
@@ -104,6 +105,9 @@ const useStyles = makeStyles((theme) => ({
     marginTop: theme.spacing.xs,
     marginBottom: theme.spacing.lg,
   },
+  endSession: {
+    marginTop: theme.spacing.sm,
+  },
 }));
 
 export default function ProgramLineScreen() {
@@ -132,6 +136,8 @@ export default function ProgramLineScreen() {
   const [remaining, setRemaining] = useState(line?.duration ?? 60);
   const [running, setRunning] = useState(false);
   const [finished, setFinished] = useState(false);
+  /** Nombre d'exercices déjà validés : il ouvre la sortie vers le bilan. */
+  const [completedCount, setCompletedCount] = useState(0);
   const startedRef = useRef(false);
 
   // Chaque exercice repart de sa propre durée, minuteur à l'arrêt.
@@ -159,6 +165,7 @@ export default function ProgramLineScreen() {
   // de départ choisi dans le catalogue.
   useEffect(() => {
     startPauseSession();
+    setCompletedCount(0);
   }, []);
 
   /**
@@ -221,7 +228,12 @@ export default function ProgramLineScreen() {
     [programLines.length],
   );
 
-  /** Valide l'exercice et passe au suivant, ou clôt la séance. */
+  const endSession = useCallback(() => {
+    clearProgramLines();
+    router.replace('/(tabs)/pauseActive/PauseDoneScreen');
+  }, [router]);
+
+  /** Valide l'exercice et passe au suivant, ou clôt la séance sur le dernier. */
   const completeStep = useCallback(async () => {
     await logActivity('pause_completed');
     recordCompletedExercise({
@@ -229,14 +241,14 @@ export default function ProgramLineScreen() {
       title: line?.exercise?.title ?? 'Exercice',
       seconds: duration,
     });
+    setCompletedCount(getPauseSession().length);
 
     if (step < programLines.length - 1) {
       setStep(step + 1);
       return;
     }
-    clearProgramLines();
-    router.replace('/(tabs)/pauseActive/PauseDoneScreen');
-  }, [logActivity, router, step, programLines.length, line, duration]);
+    endSession();
+  }, [logActivity, endSession, step, programLines.length, line, duration]);
 
   /**
    * Réglage de la durée avant le départ. Les deux états sont mis à jour côte
@@ -408,16 +420,31 @@ export default function ProgramLineScreen() {
       {/*
         La validation reste explicite : c'est elle qui enregistre la pause
         terminée, et le compteur de l'accueil s'appuie sur cet enregistrement.
+        Dès qu'un exercice est validé, on peut s'arrêter là sans dérouler
+        toute la liste.
       */}
       <View style={styles.footer}>
         <Button
-          title={isLast ? 'Terminer la pause' : 'Exercice suivant'}
+          title={isLast ? 'Valider et terminer' : 'Exercice suivant'}
           variant={finished ? 'success' : 'outlined'}
           size="lg"
           block
           onPress={completeStep}
           testID="timer-complete"
         />
+
+        {completedCount > 0 && !isLast ? (
+          <View style={styles.endSession}>
+            <Button
+              title="Pause terminée"
+              variant="primary"
+              size="lg"
+              block
+              onPress={endSession}
+              testID="timer-end"
+            />
+          </View>
+        ) : null}
       </View>
     </ScrollScreen>
   );

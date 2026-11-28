@@ -185,8 +185,10 @@ describe('PainSheet', () => {
         zone="Lombaires"
         level={7}
         description="Tire au réveil"
+        moment={null}
         onChangeLevel={jest.fn()}
         onChangeDescription={jest.fn()}
+        onChangeMoment={jest.fn()}
         onClose={jest.fn()}
         onSave={onSave}
         {...props}
@@ -209,6 +211,17 @@ describe('PainSheet', () => {
     expect(flatten(screen.getByTestId('pain-level').props.style).color).toBe(
       theme.colors.goodDeep,
     );
+  });
+
+  it('propose les trois moments sans en présélectionner', () => {
+    // Un relevé antérieur au champ ne porte pas de moment : le présélectionner
+    // inventerait une donnée de santé.
+    const onChangeMoment = jest.fn();
+    setup({ onChangeMoment });
+
+    expect(screen.getByText('Quand ?')).toBeTruthy();
+    fireEvent.press(screen.getByText('Après'));
+    expect(onChangeMoment).toHaveBeenCalledWith('apres');
   });
 
   it('enregistre depuis la feuille', () => {
