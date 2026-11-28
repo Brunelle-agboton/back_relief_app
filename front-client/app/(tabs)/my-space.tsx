@@ -84,6 +84,23 @@ export default function MySpace() {
         </View>
       ) : null}
 
+      {/*
+        La pastille de profil qui ouvrait cet écran depuis le bandeau de
+        l'accueil a disparu avec ce bandeau : c'est ici qu'on retrouve le
+        compte, les informations et les rappels.
+      */}
+      <View style={styles.section}>
+        <Text variant="h3">Mon profil</Text>
+        <Card style={styles.rows}>
+          <SettingRow
+            label="Mon compte et mes réglages"
+            testID="row-profile"
+            last
+            onPress={() => router.push('/screens/mine')}
+          />
+        </Card>
+      </View>
+
       <View style={styles.section}>
         <Text variant="h3">En savoir plus</Text>
         <Card style={styles.rows}>

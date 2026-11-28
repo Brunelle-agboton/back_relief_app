@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -10,7 +10,7 @@ import {
   Heart,
   MediaFrame,
   Ring,
-  Screen,
+  ScrollScreen,
   Text,
 } from '@/components/ui';
 import api, { baseURL } from '@/services/api';
@@ -18,6 +18,12 @@ import { makeStyles, px, useTheme } from '@/theme';
 import { FAV_EXERCISES_KEY, loadFavorites, toggleFavorite } from '@/utils/favorites';
 import { formatSeconds, tintForIndex } from '@/utils/pauseActive';
 import { clearProgramLines, getProgramLines } from '@/utils/ProgramStore';
+import {
+  formatClock,
+  recordCompletedExercise,
+  startPauseSession,
+} from '@/utils/pauseSession';
+import { toNumber } from '@/utils/searchParams';
 
 // Hauteur du média vertical de la maquette, et pas de réglage de la durée.
 const MEDIA_HEIGHT = 218;
@@ -95,24 +101,29 @@ const useStyles = makeStyles((theme) => ({
     opacity: 0.85,
   },
   footer: {
-    marginTop: 'auto',
-    paddingTop: theme.spacing.xs,
+    marginTop: theme.spacing.xs,
+    marginBottom: theme.spacing.lg,
   },
 }));
-
-/** `m:ss`, comme le décompte de la maquette. */
-function formatClock(seconds: number): string {
-  const safe = Math.max(0, Math.round(seconds));
-  return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, '0')}`;
-}
 
 export default function ProgramLineScreen() {
   const router = useRouter();
   const styles = useStyles();
   const theme = useTheme();
 
+  const params = useLocalSearchParams();
   const programLines = useMemo(() => getProgramLines(), []);
-  const [step, setStep] = useState(0);
+
+  /**
+   * L'écran précédent indique par quel exercice commencer : la liste du
+   * catalogue transmet l'ensemble des exercices visibles et l'index de celui
+   * qu'on a touché, de sorte que les flèches puissent parcourir le reste.
+   */
+  const initialStep = Math.min(
+    Math.max(0, toNumber(params.currentStep) ?? 0),
+    Math.max(0, programLines.length - 1),
+  );
+  const [step, setStep] = useState(initialStep);
   const line = programLines[step];
 
   const exerciseId = String(line?.exercise?.id ?? '');
@@ -143,6 +154,12 @@ export default function ProgramLineScreen() {
       cancelled = true;
     };
   }, [exerciseId]);
+
+  // Une seule séance par entrée dans le minuteur, quel que soit le point
+  // de départ choisi dans le catalogue.
+  useEffect(() => {
+    startPauseSession();
+  }, []);
 
   /**
    * Décompte à la seconde. L'intervalle n'existe que pendant la lecture :
@@ -204,16 +221,22 @@ export default function ProgramLineScreen() {
     [programLines.length],
   );
 
-  /** Valide l'exercice et passe au suivant, ou clôt la pause. */
+  /** Valide l'exercice et passe au suivant, ou clôt la séance. */
   const completeStep = useCallback(async () => {
     await logActivity('pause_completed');
+    recordCompletedExercise({
+      id: String(line?.exercise?.id ?? step),
+      title: line?.exercise?.title ?? 'Exercice',
+      seconds: duration,
+    });
+
     if (step < programLines.length - 1) {
       setStep(step + 1);
       return;
     }
     clearProgramLines();
-    router.replace('/(tabs)/RegisterHealthScreen');
-  }, [logActivity, router, step, programLines.length]);
+    router.replace('/(tabs)/pauseActive/PauseDoneScreen');
+  }, [logActivity, router, step, programLines.length, line, duration]);
 
   /**
    * Réglage de la durée avant le départ. Les deux états sont mis à jour côte
@@ -231,11 +254,11 @@ export default function ProgramLineScreen() {
 
   if (!line) {
     return (
-      <Screen>
+      <ScrollScreen>
         <Text variant="sub" color="muted">
           Aucun exercice à afficher.
         </Text>
-      </Screen>
+      </ScrollScreen>
     );
   }
 
@@ -249,7 +272,7 @@ export default function ProgramLineScreen() {
   ].filter((value): value is string => Boolean(value));
 
   return (
-    <Screen style={styles.root}>
+    <ScrollScreen contentContainerStyle={styles.root}>
       <View style={styles.header}>
         <Pressable
           onPress={() => router.back()}
@@ -280,7 +303,6 @@ export default function ProgramLineScreen() {
               }
             : undefined
         }
-        playSize="badge"
         overlayBottom={
           <View style={styles.mediaCaption}>
             <Text variant="h2">{line.exercise?.title ?? 'Exercice'}</Text>
@@ -397,6 +419,6 @@ export default function ProgramLineScreen() {
           testID="timer-complete"
         />
       </View>
-    </Screen>
+    </ScrollScreen>
   );
 }

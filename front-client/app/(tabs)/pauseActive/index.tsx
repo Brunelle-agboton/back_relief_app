@@ -174,12 +174,16 @@ export default function PauseActiveScreen() {
     setFavPrograms(await toggleFavorite(FAV_PROGRAMS_KEY, id));
   }, []);
 
+  /**
+   * Le minuteur reçoit toute la liste affichée, pas le seul exercice touché :
+   * ses flèches permettent alors d'enchaîner les exercices sans revenir ici.
+   */
   const startExercise = useCallback(
-    (line: ProgramLine) => {
-      setProgramLines([line]);
+    (lines: ProgramLine[], index: number) => {
+      setProgramLines(lines);
       router.push({
         pathname: '/(tabs)/pauseActive/ProgramLineScreen',
-        params: { currentStep: 0 },
+        params: { currentStep: index },
       });
     },
     [router],
@@ -209,7 +213,7 @@ export default function PauseActiveScreen() {
               source={mediaSource(line.exercise?.image)}
               favorite={favExercises.includes(id)}
               onToggleFavorite={() => toggleExercise(id)}
-              onPress={() => startExercise(line)}
+              onPress={() => startExercise(lines, index)}
               testID={`${keyPrefix}-${id}`}
             />
           </View>

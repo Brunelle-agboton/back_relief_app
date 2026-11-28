@@ -3,7 +3,6 @@ import React, { useState } from 'react';
 import { 
   Platform, 
   TouchableOpacity, 
-  Image, 
   Modal, 
   View, 
   Text, 
@@ -47,39 +46,21 @@ export default function TabLayout() {
             screenOptions={({ route }) => {
           const name = route.name as string;
 
-          // headerLeft: logo only on Accueil
-          const headerLeft = () =>
-            name === 'index'
-              ? (
-                  <Image
-                    source={require('../../assets/images/back-relief-logo.png')}
-                    style={styles.logo}
-                    resizeMode="contain"
-                    accessibilityLabel="BackRelief"
-                  />
-                )
-              : null;
-
           // headerTitle: per tab
           let headerTitle = '';
           switch (name) {
-            case 'index':             headerTitle = 'Votre état actuel'; break;
             case 'pauseActive':       headerTitle = 'Exercices';         break;
             case 'statsChart':        headerTitle = 'Progression';       break;
             case 'my-space':           headerTitle = 'Mon espace';           break;
             default:                  headerTitle = '';                 break;
           }
 
-          // headerRight: either profile icon or menu
+          /*
+           * headerRight : l'accueil n'a plus de bandeau natif — il porte son
+           * propre en-tête (logo et série). La pastille de profil qui s'y
+           * trouvait est désormais atteinte depuis « Mon espace ».
+           */
           const headerRight = () => {
-           if (name === 'index') {
-                return (
-                  <TouchableOpacity onPress={() => router.push('/screens/mine')} style={{ marginRight: 16 }}>
-                    <Ionicons name="person-circle-outline" size={34} color={theme.colors.ink} />
-                  </TouchableOpacity>
-                );
-              }
-
               if (name === 'my-space') {
                 if (!isEnabled('asyncConsultation')) return null;
                 return (
@@ -96,7 +77,6 @@ export default function TabLayout() {
               return null;
             };
           return {
-            headerLeft,
             headerTitle,
             headerTitleAlign: 'center',
             headerRight,
@@ -152,7 +132,10 @@ export default function TabLayout() {
                   return <Ionicons name={tab.icon} size={24} color={color} />;
                 }
               },
-              ...(tab.name === 'pauseActive' && { headerShown: false }),
+              // L'accueil et Pause Active portent leur propre en-tête.
+              ...((tab.name === 'pauseActive' || tab.name === 'index') && {
+                headerShown: false,
+              }),
             }}
           />
         ))}
@@ -203,11 +186,6 @@ export default function TabLayout() {
 }
 
 const useStyles = makeStyles((theme) => ({
-  logo: {
-    height: px(30),
-    width: px(72),
-    marginLeft: theme.spacing.md,
-  },
   // `.pa-tabbar` : surface, filet haut `--line`, 66 px de haut.
   tabBar: {
     backgroundColor: theme.colors.tabBar.bg,
