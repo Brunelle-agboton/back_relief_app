@@ -1,195 +1,168 @@
-import React, { useEffect, useState, useLayoutEffect, useCallback } from 'react';
-import { View, Image, StyleSheet, Dimensions, Text, Button, ScrollView, TouchableOpacity } from 'react-native';
-import { useNavigation, NavigationProp } from '@react-navigation/native';
-import Entypo from '@expo/vector-icons/Entypo';
-import api from '../../../services/api';
-import { Program } from '../../../interfaces/types';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { setProgramLines } from '../../../utils/ProgramStore';
-import { baseURL } from '../../../services/api';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import FontAwesome from '@expo/vector-icons/FontAwesome';
+import React, { useCallback, useEffect, useState } from 'react';
+import { View } from 'react-native';
 
-const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
-const FAV_PROGRAMS_KEY = '@fav_programs';
+import {
+  Button,
+  Card,
+  Divider,
+  ExStep,
+  FormMessage,
+  Heart,
+  MediaFrame,
+  ScrollScreen,
+  Tag,
+  Text,
+} from '@/components/ui';
+import type { Program } from '@/interfaces/types';
+import api, { baseURL } from '@/services/api';
+import { makeStyles, px } from '@/theme';
+import { FAV_PROGRAMS_KEY, loadFavorites, toggleFavorite } from '@/utils/favorites';
+import { formatSeconds, programMeta, programSeconds } from '@/utils/pauseActive';
+import { setProgramLines } from '@/utils/ProgramStore';
+import { toText } from '@/utils/searchParams';
+
+// Hauteur du média de tête, reprise du minuteur de la maquette.
+const HERO_HEIGHT = 218;
+
+const useStyles = makeStyles((theme) => ({
+  heading: {
+    gap: px(2),
+  },
+  steps: {
+    gap: px(9),
+  },
+  divider: {
+    marginVertical: px(11),
+  },
+  footer: {
+    marginTop: theme.spacing.xs,
+  },
+}));
 
 export default function ProgramDetailScreen() {
   const router = useRouter();
+  const styles = useStyles();
   const params = useLocalSearchParams();
-  const navigation = useNavigation<NavigationProp<any>>();
+  const programId = toText(params.programId);
+
   const [program, setProgram] = useState<Program | null>(null);
-  const [currentStep, setCurrentStep] = useState(0);
-  const [isFavProgram, setIsFavProgram] = useState(false);
-  const id = params.programId;
+  const [favorite, setFavorite] = useState(false);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    const fetchProgram = async () => {
-      try {
-        const response = await api.get(`/program/${id}`);
-        setProgram(response.data);
-      } catch (error) {
-        console.error('Erreur lors de la récupération de la pause:', error);
-      }
-    };
-    fetchProgram();
+    if (!programId) {
+      setError('Programme introuvable.');
+      return;
+    }
+    let cancelled = false;
 
     (async () => {
-      const raw = await AsyncStorage.getItem(FAV_PROGRAMS_KEY);
-      let list: number[] = [];
       try {
-        const parsed = raw ? JSON.parse(raw) : [];
-        list = Array.isArray(parsed) ? parsed : [];
-      } catch {
-        list = [];
+        const { data } = await api.get<Program>(`/program/${programId}`);
+        if (!cancelled) {
+          setProgram(data);
+          setError('');
+        }
+      } catch (err) {
+        console.error(err);
+        if (!cancelled) setError('Impossible de charger ce programme.');
       }
-      setIsFavProgram(list.includes(Number(params.programId)));
     })();
 
-  }, [params.programId]);
+    (async () => {
+      const favs = await loadFavorites(FAV_PROGRAMS_KEY);
+      if (!cancelled) setFavorite(favs.includes(programId));
+    })();
 
+    return () => {
+      cancelled = true;
+    };
+  }, [programId]);
 
-  const toggleFavProgram = useCallback(async () => {
+  const onToggleFavorite = useCallback(async () => {
+    if (!programId) return;
+    const favs = await toggleFavorite(FAV_PROGRAMS_KEY, programId);
+    setFavorite(favs.includes(programId));
+  }, [programId]);
+
+  const onStart = useCallback(() => {
     if (!program) return;
-    const raw = await AsyncStorage.getItem(FAV_PROGRAMS_KEY);
-    let list: number[] = [];
-    try {
-      const parsed = raw ? JSON.parse(raw) : [];
-      list = Array.isArray(parsed) ? parsed : [];
-    } catch {
-      list = [];
-    }
-
-    const idx = list.indexOf(program.id);
-    const next = idx < 0;
-    if (next) list.push(program.id);
-    else list.splice(idx, 1);
-
-    await AsyncStorage.setItem(FAV_PROGRAMS_KEY, JSON.stringify(list));
-    setIsFavProgram(next);
-  }, [program?.id]);
-
-  useLayoutEffect(() => {
-    navigation.setOptions({
-      headerRight: () => (
-        <TouchableOpacity onPress={toggleFavProgram} style={{ marginRight: 16 }}>
-          <FontAwesome
-            name={isFavProgram ? 'star' : 'star-o'}
-            size={26}
-            color={isFavProgram ? '#E53E3E' : '#333'}
-          />
-        </TouchableOpacity>
-      ),
-    });
-  }, [navigation, isFavProgram, toggleFavProgram]);
-
-
-  if (!program) {
-    return null; // ou un indicateur de chargement
-  }
-  const totalSec =
-    program.lines.reduce(
-      (sum: number, line: any) => sum + (line.duration || 0),
-      0
-    ) || 120;
-
-  // Format mm:ss
-  const mm = String(Math.floor(totalSec / 60)).padStart(2, '0');
-  const ss = String(totalSec % 60).padStart(2, '0');
-
-  const onStart = () => {
-    setProgramLines(program.lines);
+    setProgramLines(program.lines ?? []);
     router.push({
       pathname: '/(tabs)/pauseActive/ProgramLineScreen',
       params: { currentStep: 0 },
     });
-  };
+  }, [program, router]);
 
+  if (!program) {
+    return (
+      <ScrollScreen>
+        <FormMessage message={error} tone="error" />
+        {!error ? (
+          <Text variant="sub" color="muted">
+            Chargement…
+          </Text>
+        ) : null}
+      </ScrollScreen>
+    );
+  }
+
+  const lines = program.lines ?? [];
+  const total = formatSeconds(programSeconds(lines));
 
   return (
-    <ScrollView style={styles.container}>
-      <Image
-        source={{ uri: `${baseURL}images/pausesActives/${encodeURIComponent(program.image)}` }}
-        style={styles.fullImage}
-        resizeMode="contain"
+    <ScrollScreen>
+      <MediaFrame
+        height={HERO_HEIGHT}
+        tint="t1"
+        source={
+          program.image
+            ? { uri: `${baseURL}images/pausesActives/${encodeURIComponent(program.image)}` }
+            : undefined
+        }
+        playSize="badge"
+        overlayTopLeft={total ? <Tag label={total} /> : null}
+        overlayTopRight={
+          <Heart active={favorite} onPress={onToggleFavorite} label={program.title} />
+        }
       />
-      {/* Player bottom */}
-      <View style={styles.playerContainer}>
-        <TouchableOpacity
-          style={styles.playButton}
-          onPress={onStart}
-          activeOpacity={0.8}
-        >
-          <Entypo name="controller-play" size={24} color="#fff" />
-        </TouchableOpacity>
-        <View style={styles.timeTrack}>
-          <Text style={styles.timeLabel}>{`${mm}:${ss}`}</Text>
-          <View style={styles.trackBackground}>
-            <View
-              style={[
-                styles.trackFill,
-                // ici full puisque c'est l'écran avant start
-                { width: '100%' },
-              ]}
-            />
-          </View>
-        </View>
+
+      <View style={styles.heading}>
+        <Text variant="h1">{program.title}</Text>
+        <Text variant="sub" color="muted">
+          {programMeta(program)}
+        </Text>
       </View>
-    </ScrollView>
+
+      {program.description ? <Text variant="body">{program.description}</Text> : null}
+
+      <Card>
+        <Text variant="h3">Au programme</Text>
+        <Divider style={styles.divider} />
+        <View style={styles.steps}>
+          {lines.map((line, index) => (
+            <ExStep
+              key={`${line.exercise?.id ?? index}-${line.order}`}
+              index={index + 1}
+              title={line.exercise?.title ?? 'Exercice'}
+              duration={formatSeconds(line.duration)}
+              testID={`step-${index}`}
+            />
+          ))}
+        </View>
+      </Card>
+
+      <View style={styles.footer}>
+        <Button
+          title="Commencer la pause"
+          variant="primary"
+          size="lg"
+          block
+          onPress={onStart}
+          disabled={lines.length === 0}
+        />
+      </View>
+    </ScrollScreen>
   );
 }
-const BADGE_SIZE = 80;
-const PLAYER_HEIGHT = 78;
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff' },
-  fullImage: {
-    width: screenWidth,
-    height: screenWidth * 1.4,
-    marginBottom: 30, borderRadius: 9,
-    shadowColor: '#00000',
-    shadowOffset: {
-      width: 2,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    elevation: 8,
-  },
-
-  playerContainer: {
-    height: PLAYER_HEIGHT,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 10,
-  },
-  playButton: {
-    width: 54,
-    height: 54,
-    borderRadius: 32,
-    backgroundColor: '#FFAE00',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  timeTrack: {
-    flexDirection: 'row',
-    flex: 1,
-    marginLeft: 10,
-  },
-  timeLabel: {
-    fontSize: 20,
-    fontWeight: '600',
-    margin: 2,
-    color: '#333',
-  },
-  trackBackground: {
-    width: '80%',
-    height: 6,
-    margin: 10,
-    backgroundColor: '#eee',
-    borderRadius: 3,
-    overflow: 'hidden',
-  },
-  trackFill: {
-    height: 6,
-    backgroundColor: '#FFAE00',
-  },
-});

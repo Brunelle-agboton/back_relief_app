@@ -1,326 +1,360 @@
-import React, { useMemo, useState, useCallback } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect } from '@react-navigation/native';
-import { 
-  View, 
-  Text, 
-  Button, 
-  TextInput, 
-  StyleSheet, 
-  ScrollView,
-  TouchableOpacity,   
-  FlatList,
-  Image,
-  Platform,
-} from 'react-native';
-import { AntDesign } from '@expo/vector-icons';
-import BodyMapBack from '../../components/BodyMapBack';
-import BodyMapFront from '../../components/BodyMapFront';
-import { getUserId } from '../../context/AuthContext';
-import { useRouter } from 'expo-router';
-import api from '../../services/api';
-import { PainModal } from '@/components/PainModal';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { MuscleSVGs, MuscleNames } from '@/utils/musclesData';
-import { baseURL } from '../../services/api';
-import HydrationSelector from '@/components/HydrationBar';
+import React, { useCallback, useMemo, useState } from 'react';
+import { Pressable, View } from 'react-native';
+
+import { HydrationSheet } from '@/components/HydrationSheet';
+import { PainSheet } from '@/components/PainSheet';
+import BodyMapBack from '@/components/BodyMapBack';
+import BodyMapFront from '@/components/BodyMapFront';
+import {
+  Card,
+  ExTile,
+  FormMessage,
+  IconButton,
+  ProgressBar,
+  ScrollScreen,
+  Segmented,
+  StatTile,
+  Text,
+} from '@/components/ui';
+import type { DailyCounters } from '@/constants/dailyCounters';
+import {
+  EMPTY_DAILY_COUNTERS,
+  counterDisplay,
+  counterRatio,
+  parseDailyCounters,
+} from '@/constants/dailyCounters';
+import api, { baseURL } from '@/services/api';
+import { makeStyles, px, useTheme } from '@/theme';
+import { painTone } from '@/utils/painScale';
+import { tintForIndex } from '@/utils/pauseActive';
+import { MuscleSVGs } from '@/utils/musclesData';
 
 type CompletedExercise = {
-  id: number;
+  id: number | string;
   title: string;
   image: string;
 };
 
+type PainByZone = Record<string, { level: number; desc: string }>;
+
+const SIDES = [
+  { value: 'back', label: 'Dos' },
+  { value: 'front', label: 'Face' },
+] as const;
+
+const useStyles = makeStyles((theme) => ({
+  grid: {
+    flexDirection: 'row',
+    gap: theme.spacing.sm,
+  },
+  gridCell: {
+    width: '48%',
+  },
+  bodyMap: {
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+  },
+  bodyMapRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: theme.spacing.xs,
+  },
+  arrow: {
+    padding: theme.spacing.sm,
+  },
+  pressed: {
+    opacity: 0.6,
+  },
+  legend: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: theme.spacing.xs,
+    justifyContent: 'center',
+  },
+  exercises: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: theme.spacing.sm,
+  },
+}));
+
 export default function RegisterHealthScreen() {
-  const router = useRouter();
+  const styles = useStyles();
+  const theme = useTheme();
+
   const [exercises, setExercises] = useState<CompletedExercise[]>([]);
-  const [painLocation, setPainLocation] = useState<string | null>(null);
-  const [painLevel, setPainLevel] = useState(5);
+  const [painByZone, setPainByZone] = useState<PainByZone>({});
+  const [side, setSide] = useState<'front' | 'back'>('back');
+  const [zone, setZone] = useState<string | null>(null);
+  const [level, setLevel] = useState(5);
   const [description, setDescription] = useState('');
-  const [painByZone, setPainByZone] = useState<
-    Record<string, { level: number; desc: string }>
-  >({});
-  const [viewSide, setViewSide] = useState<'front'|'back'>('back');
-  const [selectedBottle, setSelectedBottle] = useState<string | null>(null);
-  const [hydrationHistory, setHydrationHistory] = useState<string>();
+  const [savingPain, setSavingPain] = useState(false);
+  const [error, setError] = useState('');
 
-  const swapSide = (direction: 'next'|'prev') => {
-    setViewSide(s =>
-      direction === 'next'
-        ? s === 'front' ? 'back'  : 'front'
-        : s === 'front' ? 'back'  : 'front'
-    );
-  };
+  const [daily, setDaily] = useState<DailyCounters>(EMPTY_DAILY_COUNTERS);
+  const [hydrationOpen, setHydrationOpen] = useState(false);
+  const [savingHydration, setSavingHydration] = useState(false);
 
- const loadHealthData = async () => {
+  const loadHealth = useCallback(async () => {
     try {
-      const [{ data: painData }, { data: hydraData }] = await Promise.all([
+      const [{ data: pains }, { data: today }] = await Promise.all([
         api.get('/health/pains-latest'),
-        api.get<{ history: string }>('/health/hydration-latest'),
+        api.get('/health/today'),
       ]);
-      setPainByZone(painData.lastPainByLocation);
-      setExercises(painData.exercises);
-      setHydrationHistory(hydraData.history);
+      setPainByZone(pains?.lastPainByLocation ?? {});
+      setExercises(Array.isArray(pains?.exercises) ? pains.exercises : []);
+      setDaily(parseDailyCounters(today));
+      setError('');
     } catch (err) {
       console.error(err);
+      setError('Impossible de charger votre bilan.');
     }
-  };
+  }, []);
 
-  // au focus de l'écran, relance le fetch
   useFocusEffect(
     useCallback(() => {
-      loadHealthData();
-    }, [])
+      loadHealth();
+    }, [loadHealth]),
   );
-  
-  // ouvre le modal au clic d’une zone
-  const handleSelect = (zone: string) => {
-    const existing = painByZone[zone] || { level: 5, desc: '' };
-    setPainLevel(existing.level);
-    setDescription(existing.desc);
-    setPainLocation(zone);
-  };
 
-   const handleSelectHydration = async (sizeId: string) => {
-    setSelectedBottle(sizeId);
-    // on stocke localement pour l'affichage
-    setHydrationHistory(sizeId);
+  /** Ouvre la feuille de saisie sur la zone touchée, pré-remplie si déjà notée. */
+  const openZone = useCallback(
+    (nextZone: string) => {
+      const existing = painByZone[nextZone];
+      setLevel(existing?.level ?? 5);
+      setDescription(existing?.desc ?? '');
+      setZone(nextZone);
+    },
+    [painByZone],
+  );
 
-    // on appelle l'API pour sauvegarde
+  const savePain = useCallback(async () => {
+    if (!zone) return;
+    setSavingPain(true);
     try {
-      await api.post('/health/hydration', { size: sizeId });
+      /**
+       * L'utilisateur n'est plus transmis dans le corps de requête : l'API le
+       * tire du jeton. L'envoyer ici ne servait à rien et laissait croire
+       * qu'on pouvait noter la douleur de quelqu'un d'autre.
+       */
+      await api.post('/health/pain', {
+        painLocation: zone,
+        painLevel: level,
+        description,
+      });
+      setPainByZone((current) => ({ ...current, [zone]: { level, desc: description } }));
+      setZone(null);
+      setError('');
     } catch (err) {
-      console.error('Erreur sauvegarde hydration', err);
+      console.error(err);
+      setError("L'enregistrement de la douleur a échoué.");
+    } finally {
+      setSavingPain(false);
     }
-  };
+  }, [zone, level, description]);
 
-  const saveZone =  async () => {
-    if (painLocation) {
-      setPainByZone(z => ({
-        ...z,
-        [painLocation]: { level: painLevel, desc: description },
+  const saveHydration = useCallback(async (glasses: number) => {
+    setSavingHydration(true);
+    try {
+      const { data } = await api.put('/health/hydration/today', { glasses });
+      setDaily((current) => ({
+        ...current,
+        hydration: {
+          done: Number(data?.done ?? glasses),
+          goal: Number(data?.goal ?? current.hydration.goal),
+        },
       }));
-
-      try {
-        const userId = await getUserId(); // Récupérez l'ID de l'utilisateur
-        if (!userId) {
-          alert('Utilisateur non connecté');
-          return;
-        }
-
-        const response = await api.post('/health/pain', { userId, painLocation, painLevel, description });
-        if (response.data) {
-          router.push('/(tabs)/pauseActive');
-        } else {
-          alert('Erreur lors de l\'envoi des données');
-        }
-        } catch(err) {
-            console.error(err);
-            alert('Erreur lors de l\'envoi des données');
-      }
-
-      setPainLocation(null);
+      setHydrationOpen(false);
+    } catch (err) {
+      console.error(err);
+      setError("L'enregistrement de l'hydratation a échoué.");
+    } finally {
+      setSavingHydration(false);
     }
-  };
+  }, []);
 
-    // Calculer une liste unique d’exercices par id
   const uniqueExercises = useMemo(() => {
-    const seen = new Set<number>();
-    return exercises.filter(ex => {
-      if (seen.has(ex.id)) return false;
-      seen.add(ex.id);
+    const seen = new Set<string>();
+    return exercises.filter((exercise) => {
+      const id = String(exercise.id);
+      if (seen.has(id)) return false;
+      seen.add(id);
       return true;
     });
   }, [exercises]);
 
+  /** Niveaux de douleur, pour colorer la silhouette. */
+  const painLevels = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(painByZone).map(([key, value]) => [key, { level: value.level }]),
+      ),
+    [painByZone],
+  );
+
+  // La silhouette reprend les trois paliers du thème, comme l'accueil.
+  const colorForLevel = useCallback(
+    (value: number) => {
+      const tone = painTone(value);
+      return theme.colors[tone];
+    },
+    [theme],
+  );
+
+  const bodyMapProps = {
+    onSelect: openZone,
+    pains: painLevels,
+    idleFill: theme.colors.line,
+    idleFillStrong: theme.colors.muted,
+    colorForLevel,
+  };
+
   return (
-  <ScrollView contentContainerStyle={styles.scrollContainer}>
-     {/* Hydratation */}
-<Text style={[styles.title, {marginBottom: 25}]}>Hydratation</Text>
-   <ScrollView 
-      horizontal
-      showsHorizontalScrollIndicator={false}
-       contentContainerStyle={styles.exList}
-      style={{ marginBottom: 12 }} >
-          <HydrationSelector 
-        selectedId={selectedBottle || undefined}
-        onSelect={handleSelectHydration} 
-    />
-    </ScrollView>
-      <Text style={styles.title}>Douleur</Text>      
-      <View style={styles.bodyMapContainer}>        
-        <MaterialCommunityIcons name="ellipse" size={79} color="#D9D9D9" style={styles.ellipse} />        
-        <TouchableOpacity
-          style={[{marginRight: 29}, styles.arrowButton]}
-          onPress={() => swapSide('prev')}
-        >
-          <AntDesign name="left" size={52} style={styles.arrowStyle} />
-        </TouchableOpacity>
+    <ScrollScreen>
+      <Text variant="h1">Votre bilan</Text>
 
-        {viewSide === 'front' ? (
-          <BodyMapFront onSelect={handleSelect} pains={painByZone} />
-        ) : (
-          <BodyMapBack  onSelect={handleSelect} pains={painByZone} />
-        )}
+      <FormMessage message={error} tone="error" />
 
-        <TouchableOpacity
-          style={styles.arrowButton}
-          onPress={() => swapSide('next')}
-        >
-          <AntDesign name="right" size={52} style={styles.arrowStyle}/>
-        </TouchableOpacity>
+      {/*
+        L'hydratation passe par le compteur de verres de la maquette. Le
+        sélecteur de bouteilles est retiré : il enregistrait une taille qui
+        comptait tout de même pour un verre dans le compteur du jour.
+      */}
+      <View style={styles.grid}>
+        <View style={styles.gridCell}>
+          <StatTile
+            testID="health-hydration"
+            label="Hydratation"
+            value={String(counterDisplay(daily.hydration))}
+            unit={`/ ${daily.hydration.goal}`}
+            icon={<Ionicons name="water-outline" size={px(16)} color={theme.colors.accent} />}
+            action={
+              <IconButton
+                accessibilityLabel="Enregistrer un verre"
+                variant="soft"
+                size={26}
+                onPress={() => setHydrationOpen(true)}
+              >
+                <Ionicons name="add" size={px(13)} color={theme.colors.accent} />
+              </IconButton>
+            }
+            footer={
+              <ProgressBar
+                value={counterRatio(daily.hydration)}
+                accessibilityLabel="Avancement de l'hydratation du jour"
+              />
+            }
+          />
+        </View>
+        <View style={styles.gridCell}>
+          <StatTile
+            testID="health-pauses"
+            label="Pauses du jour"
+            value={String(counterDisplay(daily.pauses))}
+            unit={`/ ${daily.pauses.goal}`}
+            icon={<Ionicons name="checkmark" size={px(16)} color={theme.colors.accent} />}
+            footer={
+              <ProgressBar
+                value={counterRatio(daily.pauses)}
+                accessibilityLabel="Avancement des pauses du jour"
+              />
+            }
+          />
+        </View>
       </View>
 
-      {/* Modal de saisie EVA + description */}
-      {painLocation && MuscleSVGs[painLocation] && (
-      <PainModal
-        visible={painLocation !== null}
-        zone={painLocation!}
-        SvgPreview={MuscleSVGs[painLocation!]}
-        level={painLevel}
-        desc={description}
-        onChangeLevel={setPainLevel}
-        onChangeDesc={setDescription}
-        onClose={() => setPainLocation(null)}
-        onSave={saveZone}
-      />
-     )}
+      <Text variant="h2">Douleur</Text>
+      <Text variant="sub" color="muted">
+        Touchez une zone de la silhouette pour la noter.
+      </Text>
 
-     <Text style={styles.sectionTitle}>Exercices réalisés</Text>
-      <FlatList
-        data={uniqueExercises}
-        keyExtractor={(item) => item.id.toString()}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.exList}
-        renderItem={({ item }) => (
-          <View style={styles.exCard}>
-            <Image
-              source={{ uri: `${baseURL}images/pausesActives/${encodeURIComponent(item.image)}` }}
-              style={styles.exImage}
-            />
+      <Card>
+        <View style={styles.bodyMap}>
+          <Segmented<'front' | 'back'>
+            options={SIDES}
+            value={side}
+            onChange={setSide}
+            accessibilityLabel="Face de la silhouette"
+          />
+
+          <View style={styles.bodyMapRow}>
+            <Pressable
+              onPress={() => setSide(side === 'front' ? 'back' : 'front')}
+              accessibilityRole="button"
+              accessibilityLabel="Face précédente"
+              style={({ pressed }) => [styles.arrow, pressed && styles.pressed]}
+            >
+              <Ionicons name="chevron-back" size={px(28)} color={theme.colors.muted} />
+            </Pressable>
+
+            {side === 'front' ? (
+              <BodyMapFront {...bodyMapProps} />
+            ) : (
+              <BodyMapBack {...bodyMapProps} />
+            )}
+
+            <Pressable
+              onPress={() => setSide(side === 'front' ? 'back' : 'front')}
+              accessibilityRole="button"
+              accessibilityLabel="Face suivante"
+              style={({ pressed }) => [styles.arrow, pressed && styles.pressed]}
+            >
+              <Ionicons name="chevron-forward" size={px(28)} color={theme.colors.muted} />
+            </Pressable>
           </View>
-        )}
+        </View>
+      </Card>
+
+      {uniqueExercises.length > 0 ? (
+        <>
+          <Text variant="h2">Exercices réalisés</Text>
+          <View style={styles.exercises}>
+            {uniqueExercises.map((exercise, index) => (
+              <View key={String(exercise.id)} style={styles.gridCell}>
+                <ExTile
+                  title={exercise.title}
+                  tint={tintForIndex(index)}
+                  source={
+                    exercise.image
+                      ? {
+                          uri: `${baseURL}images/pausesActives/${encodeURIComponent(
+                            exercise.image,
+                          )}`,
+                        }
+                      : undefined
+                  }
+                  testID={`done-${exercise.id}`}
+                />
+              </View>
+            ))}
+          </View>
+        </>
+      ) : null}
+
+      <PainSheet
+        visible={zone !== null}
+        zone={zone ?? ''}
+        SvgPreview={zone ? MuscleSVGs[zone] : undefined}
+        level={level}
+        description={description}
+        onChangeLevel={setLevel}
+        onChangeDescription={setDescription}
+        onClose={() => setZone(null)}
+        onSave={savePain}
+        saving={savingPain}
       />
-    </ScrollView>
+
+      <HydrationSheet
+        visible={hydrationOpen}
+        value={counterDisplay(daily.hydration)}
+        goal={daily.hydration.goal}
+        saving={savingHydration}
+        onClose={() => setHydrationOpen(false)}
+        onSave={saveHydration}
+      />
+    </ScrollScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  scrollContainer: {
-    backgroundColor: '#fff',
-    paddingBottom: 30,
-  },
-  bodyMapContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginVertical: 20,
-  },
-  arrowButton: {
-    padding: 16,
-  },
-  arrowStyle: {
-    width: 52,
-    color: '#abababff',
-    borderRadius: 30,
-
-  },
-   ellipse: {
-    position: 'absolute',
-    bottom: -8,                // décalé vers le bas
-    left: '48%',
-    width: 100,
-    height: 67,
-    transform: [{ scaleX: 4 }, { scaleY: 0.8 }],
-  },
-  title: {
-    fontFamily: 'Blod',
-    fontSize: 30,
-    paddingTop: 14,
-    paddingHorizontal: 12,
-  },
-  subtitle: {
-    fontFamily: 'Regular',
-    fontSize: 16,
-    textAlign: 'center',
-    paddingTop: 4,
-    paddingHorizontal: 16,
-  },
-  sliderContainer: {
-    marginBottom: 20,
-  },
-  slider: {
-    height: 30,
-  },
-  sliderLabels: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: 5,
-  },
-  sliderLabel: {
-    fontSize: 14,
-    color: '#666',
-  },
-  button: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 10,
-    borderRadius: 30,
-    backgroundColor: '#ED6A5E',
-  },
-  buttonText: {
-    color: '#fff',
-    fontWeight: 'bold',
-    fontSize: 15,
-  },
-  icon: {
-    marginLeft: 5,
-    width: 40,
-    color: '#fff',
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    marginBottom: 12,
-  },
-  exList: {
-    paddingLeft: 0,
-    paddingRight: 20,
-  },
-  exCard: {
-    width: 300,
-    height: 160,
-    marginRight: 12,
-    marginBottom: 8,
-    borderTopColor: '#fff',
-    borderRadius: 15,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: '#eee',
-    shadowColor: '#00000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    backgroundColor: '#fff',
-    elevation: 5,
-  },
-  exImage: {
-    width: '100%',
-    height: 150,
-    resizeMode: 'contain',
-  },
-  exName: {
-    fontSize: 14,
-    fontWeight: '600',
-    margin: 8,
-  },
-  exDetail: {
-    fontSize: 12,
-    color: '#555',
-    marginHorizontal: 8,
-    marginBottom: 8,
-  },
-});

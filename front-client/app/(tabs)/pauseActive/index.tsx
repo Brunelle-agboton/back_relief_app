@@ -1,446 +1,303 @@
-import React, { useEffect, useState } from 'react';
-import { View, TextInput, Button, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Platform } from 'react-native';
-import { useNavigation, NavigationProp, useRoute } from '@react-navigation/native';
-import api from '../../../services/api';
-import Foundation from '@expo/vector-icons/Foundation';
-import Feather from '@expo/vector-icons/Feather';
-import { ProgramLine, Program, CategorizedPrograms } from '../../../interfaces/types';
+import { useFocusEffect } from '@react-navigation/native';
 import { useRouter } from 'expo-router';
-import { setProgramLines } from '../../../utils/ProgramStore';
-import { baseURL } from '../../../services/api';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import React, { useCallback, useMemo, useState } from 'react';
+import { View } from 'react-native';
+
+import {
+  Chip,
+  ExTile,
+  FormMessage,
+  ProgramTile,
+  ScrollScreen,
+  SearchField,
+  Text,
+} from '@/components/ui';
+import type { CategorizedPrograms, Program, ProgramLine } from '@/interfaces/types';
+import api, { baseURL } from '@/services/api';
+import { makeStyles, px } from '@/theme';
+import {
+  FAV_EXERCISES_KEY,
+  FAV_PROGRAMS_KEY,
+  loadFavorites,
+  toggleFavorite,
+} from '@/utils/favorites';
+import {
+  formatSeconds,
+  matchesQuery,
+  programMeta,
+  tintForIndex,
+} from '@/utils/pauseActive';
+import { setProgramLines } from '@/utils/ProgramStore';
 
 export const options = {
   headerShown: false,
 };
-const FAV_KEY = '@fav_exercises';
-const FAV_PROGRAMS_KEY = '@fav_programs';
+
+/** Catégories du catalogue, telles que l'API les renvoie. */
+const CATEGORIES = [
+  { id: 'all', label: 'Tout' },
+  { id: 'mur', label: 'Mur' },
+  { id: 'assis', label: 'Assis' },
+  { id: 'debout', label: 'Debout' },
+] as const;
+
+const useStyles = makeStyles((theme) => ({
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: theme.spacing.xs,
+  },
+  categories: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: px(6),
+  },
+  // `.pa-grid2` : deux colonnes d'égale largeur.
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: theme.spacing.sm,
+  },
+  gridCell: {
+    // Deux colonnes : la moitié de la largeur, moins la moitié de la gouttière.
+    width: '48%',
+  },
+}));
+
+/** Image d'un exercice, quand le catalogue en fournit une. */
+function mediaSource(image: string | undefined) {
+  if (!image) return undefined;
+  return { uri: `${baseURL}images/pausesActives/${encodeURIComponent(image)}` };
+}
 
 export default function PauseActiveScreen() {
   const router = useRouter();
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const styles = useStyles();
+
   const [programsByCat, setProgramsByCat] = useState<CategorizedPrograms>({});
-  const [exercises, setExercises] = useState<{ [key: string]: ProgramLine[] }>({});
-  const [favIds, setFavIds] = useState<number[]>([]);
-  const [favExercises, setFavExercises] = useState<ProgramLine[]>([]);
-  const [isFavProgram, setIsFavProgram] = useState(false);
+  const [linesByCat, setLinesByCat] = useState<Record<string, ProgramLine[]>>({});
+  const [category, setCategory] = useState<string>('all');
+  const [query, setQuery] = useState('');
+  const [favExercises, setFavExercises] = useState<string[]>([]);
+  const [favPrograms, setFavPrograms] = useState<string[]>([]);
+  const [error, setError] = useState('');
 
-  const [error, setError] = useState<string>('');
+  /**
+   * Le catalogue était rechargé en boucle : l'effet dépendait de l'état qu'il
+   * écrivait lui-même. Il est désormais chargé une fois par mise au premier
+   * plan, indépendamment des favoris.
+   */
+  const loadCatalog = useCallback(async () => {
+    try {
+      const { data: programs } = await api.get<Program[]>('/program');
 
-  const [favProgramIds, setFavProgramIds] = useState<number[]>([]);
+      const categorized = programs.reduce<CategorizedPrograms>(
+        (acc, program) => {
+          const lines = program.lines ?? [];
+          const cat = lines[0]?.exercise?.category ?? 'all';
+          acc[cat] = [...(acc[cat] ?? []), program];
+          acc.all = [...(acc.all ?? []), program];
+          return acc;
+        },
+        { all: [] },
+      );
 
-  useEffect(() => {
-    (async () => {
-      const raw = await AsyncStorage.getItem(FAV_PROGRAMS_KEY);
-      const parsed = raw ? JSON.parse(raw) : [];
-      setFavProgramIds(Array.isArray(parsed) ? parsed : []);
-    })();
-  }, []);
+      const lines: Record<string, ProgramLine[]> = {};
+      Object.keys(categorized).forEach((cat) => {
+        const seen = new Set<string>();
+        lines[cat] = categorized[cat]
+          .flatMap((program) => program.lines ?? [])
+          .filter((line) => {
+            const id = String(line.exercise?.id ?? '');
+            if (!id || seen.has(id)) return false;
+            seen.add(id);
+            return true;
+          });
+      });
 
-
-  useEffect(() => {
-    (async () => {
-      // 1️⃣ charger les favoris (juste les IDs)
-      const raw = await AsyncStorage.getItem(FAV_KEY);
-      let list: number[] = [];
-      try {
-        const parsed = raw ? JSON.parse(raw) : [];
-        list = Array.isArray(parsed) ? parsed : [];
-      } catch {
-        list = [];
-      }
-      setFavIds(list);
-    })();
-
-  }, []);
-
-  useEffect(() => {
-    (async () => {
-      try {
-        const { data: programs } = await api.get<Program[]>('/program');
-        // Catégoriser les programmes
-        const categorized = programs.reduce<CategorizedPrograms>((acc, p) => {
-          const lines = p.lines ?? []
-          const cat = lines[0]?.exercise?.category ?? 'all'
-          if (!acc[cat]) acc[cat] = []
-          acc[cat].push(p)
-
-          if (!acc.all) acc.all = []
-          acc.all.push(p)
-          return acc
-        }, { all: [] } as CategorizedPrograms)
-
-        setProgramsByCat(categorized);
-        // Extraire les ProgramLines pour chaque catégorie
-        const linesByCat: { [key: string]: ProgramLine[] } = {};
-        Object.keys(categorized).forEach(cat => {
-          linesByCat[cat] = categorized[cat]
-            .flatMap(p => p.lines)
-            .filter((line, idx, arr) =>
-              arr.findIndex(l => l.exercise.id === line.exercise.id) === idx // éviter les doublons
-            );
-        });
-        setExercises(linesByCat);
-
-        // 3) extrait les ProgramLine favorites
-        const allLines = Object.values(exercises).flat();
-        const favLines = allLines.filter(line =>
-          favIds.includes(Number(line.exercise.id))
-        );
-        // Dédupliquer par exercise.id
-        const unique = Array.from(
-          favLines.reduce((map, line) => map.set(line.exercise.id, line), new Map())
-            .values()
-        );
-
-        setFavExercises(unique);
-      } catch (e) {
-        console.error(e);
-        setError("Impossible de charger les programmes");
-      }
-    })();
-  }, [favIds, exercises]);
-
-  const categories = [
-    { id: 'all', name: 'All' },
-    { id: 'mur', name: 'Mur' },
-    { id: 'assis', name: 'Assis' },
-    { id: 'debout', name: 'Debout' },
-  ];
-
-  const filteredPrograms = () => {
-    // console.log(programsByCat[selectedCategory]);
-    return programsByCat[selectedCategory] || [];
-  };
-  const favPrograms = filteredPrograms().filter(p => favProgramIds.includes(p.id));
-
-
-  const handleCategoryPress = (categoryId: string) => {
-    setSelectedCategory(categoryId);
-  };
-
-  const iconProps = Platform.select({
-    web: {},
-    default: {
-      onResponderTerminate: undefined,
-      onResponderRelease: undefined,
-      onStartShouldSetResponder: undefined
+      setProgramsByCat(categorized);
+      setLinesByCat(lines);
+      setError('');
+    } catch (err) {
+      console.error(err);
+      setError('Impossible de charger les programmes.');
     }
-  });
+  }, []);
+
+  const loadFavs = useCallback(async () => {
+    const [exercises, programs] = await Promise.all([
+      loadFavorites(FAV_EXERCISES_KEY),
+      loadFavorites(FAV_PROGRAMS_KEY),
+    ]);
+    setFavExercises(exercises);
+    setFavPrograms(programs);
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadCatalog();
+      loadFavs();
+    }, [loadCatalog, loadFavs]),
+  );
+
+  const exercises = useMemo(() => {
+    const list = linesByCat[category] ?? [];
+    return list.filter((line) =>
+      matchesQuery(query, line.exercise?.title, line.exercise?.category),
+    );
+  }, [linesByCat, category, query]);
+
+  const programs = useMemo(() => {
+    const list = programsByCat[category] ?? [];
+    return list.filter((program) => matchesQuery(query, program.title, program.description));
+  }, [programsByCat, category, query]);
+
+  const favoriteExercises = useMemo(
+    () =>
+      (linesByCat.all ?? []).filter((line) =>
+        favExercises.includes(String(line.exercise?.id ?? '')),
+      ),
+    [linesByCat, favExercises],
+  );
+
+  const favoritePrograms = useMemo(
+    () => (programsByCat.all ?? []).filter((program) => favPrograms.includes(String(program.id))),
+    [programsByCat, favPrograms],
+  );
+
+  const toggleExercise = useCallback(async (id: string) => {
+    setFavExercises(await toggleFavorite(FAV_EXERCISES_KEY, id));
+  }, []);
+
+  const toggleProgram = useCallback(async (id: string) => {
+    setFavPrograms(await toggleFavorite(FAV_PROGRAMS_KEY, id));
+  }, []);
+
+  const startExercise = useCallback(
+    (line: ProgramLine) => {
+      setProgramLines([line]);
+      router.push({
+        pathname: '/(tabs)/pauseActive/ProgramLineScreen',
+        params: { currentStep: 0 },
+      });
+    },
+    [router],
+  );
+
+  const openProgram = useCallback(
+    (program: Program) => {
+      router.push({
+        pathname: '/(tabs)/pauseActive/ProgramDetailScreen',
+        params: { programId: program.id },
+      });
+    },
+    [router],
+  );
+
+  const renderExercises = (lines: ProgramLine[], keyPrefix: string) => (
+    <View style={styles.grid}>
+      {lines.map((line, index) => {
+        const id = String(line.exercise?.id ?? index);
+        return (
+          <View key={`${keyPrefix}-${id}`} style={styles.gridCell}>
+            <ExTile
+              title={line.exercise?.title ?? 'Exercice'}
+              duration={formatSeconds(line.duration)}
+              category={line.exercise?.category}
+              tint={tintForIndex(index)}
+              source={mediaSource(line.exercise?.image)}
+              favorite={favExercises.includes(id)}
+              onToggleFavorite={() => toggleExercise(id)}
+              onPress={() => startExercise(line)}
+              testID={`${keyPrefix}-${id}`}
+            />
+          </View>
+        );
+      })}
+    </View>
+  );
+
+  const renderPrograms = (list: Program[], keyPrefix: string) => (
+    <View style={styles.grid}>
+      {list.map((program, index) => {
+        const id = String(program.id);
+        return (
+          <View key={`${keyPrefix}-${id}`} style={styles.gridCell}>
+            <ProgramTile
+              title={program.title}
+              meta={programMeta(program)}
+              tint={tintForIndex(index + 1)}
+              favorite={favPrograms.includes(id)}
+              onToggleFavorite={() => toggleProgram(id)}
+              onPress={() => openProgram(program)}
+              testID={`${keyPrefix}-${id}`}
+            />
+          </View>
+        );
+      })}
+    </View>
+  );
 
   return (
-    <ScrollView
-      style={styles.container}>
-      <Text style={styles.subtitle}>Soulage ton dos avec les exercices ci-dessous !</Text>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.categoriesContainer}
-        contentContainerStyle={styles.categoriesContent}
-      >
-        {categories.map((category) => (
-          <TouchableOpacity
-            key={category.id}
-            style={[
-              styles.categoryButton,
-              category.id === selectedCategory && styles.categoryButtonActive
-            ]}
-            onPress={() => handleCategoryPress(category.id)}
-          >
-            <Text style={[
-              styles.categoryText,
-              category.id === selectedCategory && styles.categoryTextActive
-            ]}>
-              {category.name}
-            </Text>
-          </TouchableOpacity>
+    <ScrollScreen>
+      <Text variant="h1">Pause Active</Text>
+
+      <SearchField value={query} onChangeText={setQuery} testID="pause-search" />
+
+      <View style={styles.categories}>
+        {CATEGORIES.map((entry) => (
+          <Chip
+            key={entry.id}
+            label={entry.label}
+            variant={entry.id === category ? 'on' : 'cat'}
+            selected={entry.id === category}
+            onPress={() => setCategory(entry.id)}
+          />
         ))}
-      </ScrollView>
-
-      <View style={styles.viewContainer}>
-        <Text style={styles.title}>Exercices</Text>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={{ marginBottom: 12 }} >
-          {(exercises[selectedCategory] || []).map((line) => (
-            <TouchableOpacity
-              key={line.exercise.id}
-              style={styles.exerciseCard}
-              onPress={() => {
-                setProgramLines([line]);
-                router.push({
-                  pathname: '/(tabs)/pauseActive/ProgramLineScreen',
-                  params: { currentStep: 0 }
-                })
-              }}
-            >
-              <Image source={{ uri: `${baseURL}images/pausesActives/${encodeURIComponent(line.exercise.image)}` }} style={styles.cardImage} />
-              <View style={styles.pausetats}>
-                <View style={styles.statItem}>
-                  <Foundation name="clock" size={16} color="#666" {...iconProps} />
-                  <Text style={styles.statText}>{line.duration} seconds</Text>
-                </View>
-                {line.calories && (
-                  <View style={styles.statItem}>
-                    <Feather name="zap" size={16} color="#666" {...iconProps} />
-                    <Text style={styles.statText}>{line.calories} kcal</Text>
-                  </View>
-                )}
-
-              </View>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
       </View>
 
-      <View style={styles.viewContainer}>
-        <Text style={styles.title}>Programmes</Text>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={[{ marginBottom: 6 }, styles.container]} >
-          {(programsByCat[selectedCategory] || []).map((program) => (
-            <TouchableOpacity
-              key={program.id}
-              style={styles.card}
-              onPress={() =>
-                router.push({
-                  pathname: '/(tabs)/pauseActive/ProgramDetailScreen',
-                  params: { programId: program.id }
-                })
-              }
-            >
-              <Image source={{ uri: `${baseURL}images/pausesActives/${encodeURIComponent(program.image)}` }} style={styles.programImage} />
+      <FormMessage message={error} tone="error" />
 
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
+      {favoriteExercises.length > 0 ? (
+        <>
+          <View style={styles.sectionHeader}>
+            <Text variant="h2">Favoris</Text>
+          </View>
+          {renderExercises(favoriteExercises, 'fav-ex')}
+        </>
+      ) : null}
+
+      <View style={styles.sectionHeader}>
+        <Text variant="h2">Programmes</Text>
       </View>
-
-      {favExercises.length > 0 && (
-        <View style={styles.viewContainer}>
-          <Text style={styles.title}>Exercices favoris</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            {favExercises.map(line => (
-              <TouchableOpacity
-                key={line.exercise.id}
-                style={styles.exerciseCard}
-                onPress={() => {
-                  setProgramLines([line]);
-                  router.push({
-                    pathname: '/(tabs)/pauseActive/ProgramLineScreen',
-                    params: { currentStep: 0 },
-                  });
-                }}
-              >
-                <Image
-                  source={{
-                    uri: `${baseURL}images/pausesActives/${encodeURIComponent(
-                      line.exercise.image
-                    )}`
-                  }}
-                  style={styles.cardImage}
-                />
-                <View style={styles.pausetats}>
-                  <View style={styles.statItem}>
-                    <Foundation name="clock" size={16} color="#666" {...iconProps} />
-                    <Text style={styles.statText}>{line.duration} seconds</Text>
-                  </View>
-                  {line.calories && (
-                    <View style={styles.statItem}>
-                      <Feather name="zap" size={16} color="#666" {...iconProps} />
-                      <Text style={styles.statText}>{line.calories} kcal</Text>
-                    </View>
-                  )}
-
-                </View>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-        </View>
+      {programs.length > 0 ? (
+        renderPrograms(programs, 'prog')
+      ) : (
+        <Text variant="bodySm" color="muted">
+          Aucun programme pour cette sélection.
+        </Text>
       )}
 
-      {favPrograms.length > 0 && (
-        <View style={styles.viewContainer}>
-          <Text style={styles.title}>Mes Programmes Favoris</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            {favPrograms.map(program => (
-              <TouchableOpacity
-                key={program.id.toString()}
-                style={styles.card}
-                onPress={() =>
-                  router.push({
-                    pathname: '/(tabs)/pauseActive/ProgramDetailScreen',
-                    params: { programId: program.id },
-                  })
-                }
-              >
-                <Image
-                  source={{
-                    uri: `${baseURL}images/pausesActives/${encodeURIComponent(
-                      program.image
-                    )}`,
-                  }}
-                  style={styles.programImage}
-                />
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-        </View>
-      )}
+      {favoritePrograms.length > 0 ? (
+        <>
+          <View style={styles.sectionHeader}>
+            <Text variant="h2">Mes programmes favoris</Text>
+          </View>
+          {renderPrograms(favoritePrograms, 'fav-prog')}
+        </>
+      ) : null}
 
-    </ScrollView>
+      <View style={styles.sectionHeader}>
+        <Text variant="h2">Exercices</Text>
+      </View>
+      {exercises.length > 0 ? (
+        renderExercises(exercises, 'ex')
+      ) : (
+        <Text variant="bodySm" color="muted">
+          Aucun exercice pour cette sélection.
+        </Text>
+      )}
+    </ScrollScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-  },
-  viewContainer: {
-    backgroundColor: '#fff',
-    padding: 10,
-  },
-  header: {
-    padding: 20,
-    paddingTop: 60,
-  },
-  title: {
-    fontFamily: 'Inter-Bold',
-    fontSize: 30,
-    color: '#000',
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontFamily: 'Regular',
-    fontSize: 16,
-    paddingTop: 8,
-  },
-  exerciseCard: {
-    width: 300,
-    height: 200,
-    marginRight: 12,
-    marginBottom: 8,
-    borderTopColor: '#fff',
-    borderRadius: 15,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: '#eee',
-    shadowColor: '#00000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    backgroundColor: '#fff',
-    elevation: 5,
-  },
-  cardImage: { width: '100%', height: 150, resizeMode: 'contain', },
-  programImage: { width: '100%', height: 172, resizeMode: 'contain' },
-  categoriesContainer: {
-    marginVertical: 20,
-  },
-  categoriesContent: {
-    paddingHorizontal: 20,
-    gap: 10,
-  },
-  categoryButton: {
-    flexDirection: 'row',
-    color: '#32CD32',
-    paddingHorizontal: 20,
-    paddingVertical: 0,
-  },
-  categoryButtonActive: {
-    color: '#32CD32',
-    borderBottomWidth: 2,
-    borderBottomColor: '#32CD32',
-  },
-  categoryText: {
-    fontFamily: 'Inter-SemiBold',
-    fontSize: 14,
-    color: '#32CD32',
-  },
-  categoryTextActive: {
-    color: '#32CD32',
-  },
-  card: {
-    width: 100,
-    height: 160,
-    borderRadius: 16,
-    marginTop: 1,
-    marginRight: 12,
-    marginBottom: 8,
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    backgroundColor: '#fff',
-    elevation: 6,
-  },
-  cardContent: {
-    padding: 6,
-    flex: 1,
-    justifyContent: 'center',
-  },
-  cardTitle: {
-    fontFamily: 'Inter-SemiBold',
-    fontSize: 18,
-    color: '#000',
-    marginBottom: 2,
-  },
-  pausetats: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 0,
-    justifyContent: 'center',
-  },
-  statItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginRight: 8,
-    marginLeft: 15,
-    padding: 2,
-  },
-  statText: {
-    fontFamily: 'Inter-Regular',
-    fontSize: 14,
-    color: '#32CD32',
-    paddingLeft: 6,
-  },
-  startButton: {
-    backgroundColor: '#ED6A5E',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 2,
-    borderRadius: 12,
-  },
-  startButtonText: {
-    fontFamily: 'Inter-SemiBold',
-    color: '#fff',
-    fontSize: 16,
-  },
-  activePauseSection: {
-    gap: 24,
-  },
-  sectionTitle: {
-    fontFamily: 'Bold',
-    fontSize: 20,
-    color: '#000',
-    marginBottom: 12,
-  },
-  playIcon: {
-    position: 'absolute',
-    bottom: 2,
-    right: 2,
-    backgroundColor: '#fff',
-    borderRadius: 16,
-    padding: 4,
-    elevation: 2
-  }
-});
