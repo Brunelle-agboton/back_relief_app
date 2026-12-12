@@ -298,28 +298,30 @@ Le détail des options et la décision de conception à prendre dès maintenant 
 
 ### 6.1 Architecture cible
 
+**Au lancement — une machine unique (configuration retenue, §6.3) :**
+
 ```
-                    ┌──────────────────┐
-   App mobile ──────▶   CDN / WAF      │◀───── Interface web (à venir)
-   (iOS/Android)    └────────┬─────────┘
-                             │ HTTPS + HSTS
-                    ┌────────▼─────────┐
-                    │  API NestJS      │   2 instances min., autoscaling
-                    │  (conteneur)     │   région : UE (Paris)
-                    └───┬────────┬─────┘
-                        │        │
-          ┌─────────────▼──┐  ┌──▼──────────────┐
-          │ PostgreSQL     │  │ Redis           │
-          │ managé + PITR  │  │ throttler +     │
-          │ chiffré au     │  │ socket.io       │
-          │ repos          │  │ adapter + cache │
-          └────────────────┘  └─────────────────┘
-                        │
-          ┌─────────────▼──────────────┐
-          │ Stockage objet (médias)    │
-          │ + CDN                       │
-          └────────────────────────────┘
+   App mobile iOS / Android
+            │ HTTPS (Let's Encrypt)
+            ▼
+   ┌─────────────────────────────────┐
+   │  Instance OVHcloud b2-7         │   Beauharnois (BHS5), Québec
+   │  Ubuntu 26.04 LTS               │
+   │                                 │
+   │   nginx  ──▶ API NestJS         │   reverse proxy + TLS
+   │              (systemd)          │
+   │                 │               │
+   │              PostgreSQL         │   local, 50 Go SSD
+   │              + médias (6 Mo)    │
+   └────────────────┬────────────────┘
+                    │ pg_dump quotidien chiffré
+                    ▼
+          ┌─────────────────────┐
+          │  OVH Object Storage │   sauvegardes hors machine
+          └─────────────────────┘
 ```
+
+**À la croissance — séparation des rôles**, sans changer d'hébergeur : une seconde instance pour la base (reliée par le réseau privé déjà provisionné), puis Redis pour le throttler et l'adaptateur Socket.IO, et un répartiteur de charge devant deux instances d'API.
 
 ### 6.2 Choix d'hébergement
 
@@ -338,13 +340,16 @@ Les deux marchés sont donc conciliables dans une seule région **tant que la t�
 
 Positionnement bien-être, `teleconsultation: false`, pas de praticien français en exercice. HDS n'est pas déclenché, l'adéquation couvre le transfert. **Héberger à Montréal**, ce qui apporte un bénéfice de conformité souvent ignoré : les données restant **physiquement au Québec**, l'obligation d'EFVP de la Loi 25 pour communication hors Québec disparaît.
 
-| Option | Région | Pourquoi |
+> **Décision prise (12/12/2026) : OVHcloud, région de Beauharnois (BHS5), Québec.**
+> Le détail de la configuration commandée et son budget figurent en §6.3.
+
+| Option | Région | Évaluation |
 |---|---|---|
-| **Google Cloud** — Cloud Run + Cloud SQL + Memorystore | `northamerica-northeast1` (Montréal) | **Recommandé.** Le moins d'exploitation pour une petite équipe, mise à l'échelle jusqu'à zéro, coût de lancement faible. `europe-west9` (Paris, certifié HDS) disponible pour la future cellule France, sans changer de fournisseur |
-| **AWS** — Fargate + RDS + ElastiCache | `ca-central-1` (Montréal) | Alternative si la téléconsultation arrive tôt : sockets longue durée plus conventionnels derrière un ALB, catalogue de services plus large. `eu-west-3` (Paris) certifié HDS |
-| **OVHcloud** | Beauharnois (Québec) | Option budget, entreprise française (DPA en français), HDS en France. Services managés moins riches |
-| **Azure** | Canada East (Québec) | Canada Central est en Ontario — choisir Canada East pour rester au Québec |
-| **Render** (actuel) | — | Aucune région canadienne, non certifié HDS. À conserver au plus pour une recette sans données réelles |
+| **OVHcloud** — instance Public Cloud | Beauharnois (Québec) | **Retenu.** Coût environ deux fois inférieur aux offres managées, entreprise française (contrat et DPA en français), **certifié HDS en France** — ce qui permettra d'ouvrir la cellule France sans changer de fournisseur. Contrepartie : base de données auto-hébergée, administration système à la charge de l'équipe |
+| **Google Cloud** — Cloud Run + Cloud SQL | `northamerica-northeast1` (Montréal) | Écarté sur le coût (≈ 89 $CA/mois) malgré une exploitation nettement plus légère. `europe-west9` certifié HDS |
+| **AWS** — Fargate + RDS | `ca-central-1` (Montréal) | Écarté : même logique de coût, configuration plus exigeante |
+| **Azure** | Canada East (Québec) | Non étudié. Canada Central est en Ontario — il faudrait Canada East pour rester au Québec |
+| **Render** (précédent) | — | Abandonné : aucune région canadienne, non certifié HDS |
 
 **Latence pour les utilisateurs français** : Montréal ↔ Paris représente environ 85 à 95 ms d'aller-retour, soit un round-trip supplémentaire par appel API. C'est acceptable pour cette charge de travail — et surtout, **les médias (illustrations d'exercices), qui constituent l'essentiel des octets transférés, passent par un CDN avec des points de présence dans les deux marchés**. L'écart perçu par un utilisateur français reste donc faible.
 
@@ -361,71 +366,76 @@ Le choix de région est réversible ; **le modèle de données ne l'est pas.** D
 
 Autrement dit : héberger à Montréal pour servir la priorité canadienne, mais concevoir dès maintenant le partitionnement qui permettra d'ouvrir une cellule française sans reprise de données.
 
-### 6.3 Budget d'hébergement
+### 6.3 Budget d'hébergement — configuration OVHcloud retenue
 
-Tarifs publics à la demande relevés en août 2026 pour Google Cloud, région `northamerica-northeast1` (Montréal). Ce sont des **ordres de grandeur pour cadrer un budget**, pas un devis : la majoration Montréal par rapport à `us-central1` est estimée à +10 %, et la facture réelle dépend de l'usage. À valider avec le [calculateur officiel](https://cloud.google.com/products/calculator) une fois la configuration figée.
+Montants hors taxes relevés sur le bon de commande OVHcloud le 12 décembre 2026, région BHS5.
 
-#### Le poste dominant n'est pas celui qu'on croit
+#### Configuration commandée
 
-| Poste | $US/mois | $CA/mois | €/mois |
-|---|---:|---:|---:|
-| **Cloud SQL** 1 vCPU / 3,75 Go / 20 Go SSD, sans HA, IP privée | 62 | 85 | 53 |
-| ↳ *avec engagement 1 an (−25 %)* | *46* | *64* | *40* |
-| **Cloud Run** — *une seule des trois lignes ci-dessous* | | | |
-| ↳ *option A :* scale-to-zero (reste dans le palier gratuit) | 0 | 0 | 0 |
-| ↳ *option B :* 0,5 vCPU chaud en permanence | 42 | 58 | 36 |
-| ↳ *option C :* 1 vCPU chaud en permanence | 86 | 119 | 74 |
-| Cloud Storage + egress médias | 1 | 1 | 1 |
-| Artifact Registry + Secret Manager + journaux | 2 | 3 | 2 |
+| Élément | Choix | Justification |
+|---|---|---|
+| Région | Beauharnois (BHS5), 1-AZ | Résidence québécoise — supprime l'obligation d'EFVP de la Loi 25 |
+| Instance | `b2-7` — 2 vCore, 7 Go RAM, 50 Go SSD local | Entrée de gamme B2 ; héberge API NestJS **et** PostgreSQL sur la même machine |
+| Image | Ubuntu 26.04 LTS (UEFI) | Support de sécurité 5 ans |
+| IP publique | **Activée** | Sans elle, l'instance n'a aucun accès réseau — ni SSH, ni API |
+| Snapshots locaux | Rotation 7 | Retour arrière après un déploiement défaillant |
+| Réseau privé | `10.1.0.0/16`, DHCP | Gratuit ; nécessaire à l'ajout d'une seconde instance |
+| Facturation | Mensuelle | 40,28 $ contre 82,86 $ en horaire pour un service permanent |
 
-> **Attention à la lecture du tableau.** Les trois lignes Cloud Run sont des **alternatives mutuellement exclusives**, pas des postes à cumuler. Le total combiné vaut donc :
->
-> | Option Cloud Run retenue | Cloud SQL à la demande | Cloud SQL engagé 1 an |
-> |---|---:|---:|
-> | A — scale-to-zero | **89 $CA/mois** | 68 $CA/mois |
-> | B — 0,5 vCPU chaud | 147 $CA/mois | 126 $CA/mois |
-> | C — 1 vCPU chaud | 208 $CA/mois | 186 $CA/mois |
->
-> L'écart entre l'option A et l'option C atteint **118 $CA par mois, soit 1 420 $CA par an** — pour la seule garantie d'éviter les démarrages à froid.
+#### Options écartées
 
-**Le constat qui pilote le budget : maintenir une instance Cloud Run chaude 24 h/24 coûte plus cher que la base de données** — 86 $US/mois d'astreinte pour 1 vCPU, avant même le premier appel API. C'est le principal levier d'arbitrage.
+| Option | Motif |
+|---|---|
+| **Gateway taille S** (0,004 $/h) | Redondante avec l'IP publique, qui assure déjà l'entrant et le sortant — **économie ≈ 2,92 $/mois** |
+| **Snapshot distant** | Remplacé par un `pg_dump` quotidien vers Object Storage : moins cher, et restaure une table plutôt que la machine entière |
+| **b2-15 et au-delà** | Double la facture pour une charge que le `b2-7` absorbe largement |
+| **Rotation 14** | 7 jours couvrent le besoin réel |
+| **Engagement de durée** | N'a de sens qu'une fois la charge mesurée — à réexaminer après trois mois |
+| **Script de post-installation** | Configuration faite et documentée à la main, vérifiable |
 
-À l'inverse, **les médias ne coûtent rien** : les actifs mesurés dans le dépôt représentent 6 Mo au total (139 fichiers, dont 3,4 Mo réellement servis par l'API pour les pauses actives). Même à 10 000 utilisateurs, l'egress reste sous la barre des 3 $US/mois.
+> **À vérifier avant validation : l'option « instance flexible ».** Si elle est neutre en prix, l'activer — elle seule autorise à **rétrograder** vers un modèle moins cher. Sans elle, les changements de gabarit ne se font qu'à la hausse.
 
-#### Scénarios au lancement (≈ 1 000 utilisateurs actifs mensuels)
+#### Coût
 
-| Configuration | $US/mois | $CA/mois | €/mois | $US/an |
-|---|---:|---:|---:|---:|
-| **Mini** — scale-to-zero + engagement 1 an | 49 | 68 | 42 | 590 |
-| **Sobre** — scale-to-zero, sans engagement | 65 | 89 | 55 | 775 |
-| **Confort** — 0,5 vCPU chaud + engagement 1 an | 91 | 125 | 78 | 1 093 |
-| **Confort +** — 1 vCPU chaud, sans engagement | 151 | 208 | 129 | 1 811 |
+| Poste | Par mois | Par an |
+|---|---:|---:|
+| Instance `b2-7`, facturation mensuelle | 40,28 $ | 483 $ |
+| IP publique | ≈ 3 $ | ≈ 36 $ |
+| Snapshots locaux (rotation 7) | 1 à 5 $ | 12 à 60 $ |
+| Object Storage (sauvegardes BD) | ≈ 1 $ | ≈ 12 $ |
+| **Total hébergement** | **≈ 45 à 50 $** | **≈ 545 à 590 $** |
 
-Le compromis entre « Mini » et « Confort » est un **arbitrage coût contre démarrage à froid** : en scale-to-zero, la première requête après une période d'inactivité subit 2 à 5 secondes de latence, le temps que NestJS et le pool TypeORM s'initialisent. Deux atténuations : une tâche Cloud Scheduler qui appelle `/health` toutes les 5 minutes garde une instance tiède pour quelques dollars par mois — sans garantie formelle, Cloud Run pouvant recycler l'instance ; ou passer à 0,5 vCPU chaud, qui divise l'astreinte par deux.
+Les postes « ≈ » ne figurent pas sur le bon de commande et seront confirmés sur la première facture. Le coût des snapshots dépend du mode de facturation d'OVHcloud — espace réellement consommé ou taille du disque — d'où la fourchette.
 
-**Recommandation pour le lancement : configuration « Sobre » (≈ 65 $US / 89 $CA par mois), sans engagement.** L'engagement 1 an n'a de sens qu'une fois la charge réelle observée — s'engager avant d'avoir mesuré revient à parier sur un dimensionnement non validé.
+À comparer aux ≈ 89 $CA/mois de l'option Google Cloud : **la facture d'hébergement est divisée par deux**, au prix d'une administration système assurée par l'équipe plutôt que par l'hébergeur.
 
-#### Paliers suivants
+#### Conséquences sur le plan d'action
 
-| Palier | $US/mois | $CA/mois | €/mois | $US/an |
-|---|---:|---:|---:|---:|
-| ≈ 10 000 MAU — 2 vCPU / 7,5 Go, Redis, 1 instance chaude | 261 | 359 | 224 | 3 133 |
-| ≈ 50 000 MAU — haute disponibilité, 2 instances | 549 | 755 | 470 | 6 586 |
+Le passage d'une base managée à une base auto-hébergée **ajoute des tâches au P0** :
 
-La haute disponibilité double le coût de calcul de la base et fait passer le stockage SSD de 0,222 à 0,34 $US/Go-mois. Elle n'est pas nécessaire au lancement : une instance mono-zone avec PITR et une restauration testée constitue une posture défendable pour une V1.
+- `pg_dump` quotidien chiffré vers Object Storage, **avec restauration testée** — obligation réglementaire pour des données de santé, pas seulement une bonne pratique ;
+- durcissement du serveur : pare-feu (groupe de sécurité OVH), SSH par clé uniquement, `unattended-upgrades`, `fail2ban` ;
+- reverse proxy (nginx ou Caddy) et certificat Let's Encrypt — **HTTPS obligatoire** pour l'App Transport Security d'Apple ;
+- supervision : la sonde `/health` ne suffit pas, il faut une alerte quand l'instance ne répond plus.
 
-#### Hors hébergement — à ne pas oublier dans le budget client
+Compter **2 à 3 jours** d'infrastructure en plus du P0 existant.
+
+> **Un instantané système n'est pas une sauvegarde de base.** Il photographie un disque en cours d'écriture et ne garantit pas une base exploitable à la restauration. Le `pg_dump` externe n'est pas optionnel.
+
+#### Simplification acquise
+
+Sur une machine unique, **DEP-04 devient trivial** : les 6 Mo d'illustrations se copient simplement sur le disque du serveur, et `ServeStaticModule` fonctionne. Le stockage objet + CDN pour les médias n'est plus nécessaire à ce volume — il reste pertinent le jour où la médiathèque grossit.
+
+#### Hors hébergement
 
 | Poste | Coût |
 |---|---|
 | Compte développeur Apple | 99 $US / an |
-| Compte développeur Google Play | 25 $US, paiement unique |
-| Sentry | Palier gratuit suffisant au lancement ; ≈ 26 $US/mois ensuite |
-| EAS Build (compilation des binaires) | Palier gratuit limité ; ≈ 99 $US/mois en usage soutenu, ou paiement à la compilation |
-| Serveur TURN (téléconsultation) | À prévoir uniquement à l'activation — compter 20 à 50 $US/mois pour un `coturn` auto-hébergé |
-| Certification HDS (cellule France) | Uniquement en scénario B — surcoût d'hébergement, non chiffré ici |
-
-Au total, un lancement en configuration « Sobre » représente de l'ordre de **65 à 70 $US par mois (≈ 90 à 95 $CA), soit environ 800 à 950 $US sur la première année**, comptes développeurs inclus.
+| Compte développeur Google Play | 25 $US, unique |
+| Nom de domaine (`api.backrelief.ca`) | 15 à 25 $ / an |
+| Certificat HTTPS (Let's Encrypt) | Gratuit |
+| Sentry | Palier gratuit au lancement |
+| Serveur TURN (téléconsultation) | 20 à 50 $/mois, à l'activation seulement |
 
 ### 6.4 Configuration de production à mettre en place
 
@@ -573,7 +583,7 @@ L'ajout du second backend ne doit pas précéder l'assainissement de l'existant 
 
 Les charges sont des ordres de grandeur en jours-homme, pour un développeur familier du code.
 
-### P0 — Avant toute mise en production *(≈ 13–19 j)*
+### P0 — Avant toute mise en production *(≈ 14–20 j)*
 
 | # | Action | Réf. | Charge |
 |---|---|---|---|
@@ -589,23 +599,26 @@ Les charges sont des ordres de grandeur en jours-homme, pour un développeur fam
 | 10 | Retirer le secret JWT de repli ; propager `role` dans la stratégie | SEC-08 | 0,5 j |
 | 11 | CORS en liste blanche, Swagger désactivé en prod, `helmet`, `trust proxy`, `enableShutdownHooks` | SEC-10→14 | 1 j |
 | 12 | Transaction + verrou sur la réservation de créneau | MET-01 | 1 j |
-| 13 | Provisionner l'hébergement cible (Montréal si priorité Canada) et migrer la base | §6.2 | 2–3 j |
-| 14 | Discriminant de résidence + passage des identifiants en UUID, avant tout partitionnement futur | §6.2 | 1–2 j |
+| 13 | Provisionner l'instance OVHcloud BHS5 et migrer la base | §6.3 | 1 j |
+| 14 | Durcissement serveur : pare-feu, SSH par clé, `unattended-upgrades`, `fail2ban` | §6.3 | 0,5 j |
+| 15 | nginx + Let's Encrypt sur le domaine de l'API (HTTPS obligatoire pour Apple ATS) | §6.3 | 0,5 j |
+| 16 | `pg_dump` quotidien chiffré vers Object Storage, **avec restauration testée** | §6.3 | 1 j |
+| 17 | Discriminant de résidence + passage des identifiants en UUID, avant tout partitionnement futur | §6.2 | 1–2 j |
 
 ### P1 — Avant soumission aux stores *(≈ 10–15 j)*
 
 | # | Action | Réf. | Charge |
 |---|---|---|---|
-| 15 | Suppression de compte in-app + route API + page web de suppression | §7.1, §7.2 | 2 j |
-| 16 | Écrans CGU et politique de confidentialité (et brancher les boutons inertes) | §7.1 | 1,5 j |
-| 17 | Refresh token + révocation à la déconnexion | SEC-08 | 2 j |
-| 18 | i18n FR/EN, y compris fiches store | §7.4 | 3–4 j |
-| 19 | Corriger `app.json` et `eas.json` (nom, scheme, permissions, URL, submit) | §7.3 | 1 j |
-| 20 | Déplacer les médias vers un stockage objet + CDN | DEP-04 | 1,5 j |
-| 21 | Corriger MET-02 (typo relation), MET-03 (hydratation), MET-05, MET-09, MET-10 | §3 | 1,5 j |
-| 22 | Sentry backend, logs structurés, `/ready` | DEP-07 | 1 j |
-| 23 | Déclarer l'API dans `render.yaml` ou son équivalent chez le nouvel hébergeur | DEP-05 | 0,5 j |
-| 24 | Formulaires Data safety, Health Apps, App Privacy ; comptes de démonstration | §7 | 1 j |
+| 18 | Suppression de compte in-app + route API + page web de suppression | §7.1, §7.2 | 2 j |
+| 19 | Écrans CGU et politique de confidentialité (et brancher les boutons inertes) | §7.1 | 1,5 j |
+| 20 | Refresh token + révocation à la déconnexion | SEC-08 | 2 j |
+| 21 | i18n FR/EN, y compris fiches store | §7.4 | 3–4 j |
+| 22 | Corriger `app.json` et `eas.json` (nom, scheme, permissions, URL, submit) | §7.3 | 1 j |
+| 23 | Déplacer les médias vers un stockage objet + CDN | DEP-04 | 1,5 j |
+| 24 | Corriger MET-02 (typo relation), MET-03 (hydratation), MET-05, MET-09, MET-10 | §3 | 1,5 j |
+| 25 | Sentry backend, logs structurés, `/ready` | DEP-07 | 1 j |
+| 26 | Déclarer l'API dans `render.yaml` ou son équivalent chez le nouvel hébergeur | DEP-05 | 0,5 j |
+| 27 | Formulaires Data safety, Health Apps, App Privacy ; comptes de démonstration | §7 | 1 j |
 
 ### P2 — Post-lancement / préparation de l'extension *(≈ 15–20 j)*
 
