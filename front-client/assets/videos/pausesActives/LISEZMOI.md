@@ -1,6 +1,6 @@
 # Pack vidéos des pauses actives (BackRelief Play)
 
-6 pauses, 3 exercices chacune, 18 vidéos d'1 minute.
+13 pauses (mur, chaise, bureau et mixtes), 3 exercices chacune, 39 vidéos d'1 minute.
 
 ## Contenu
 - `pauses.json` : la liste des pauses, l'ordre des exercices, les fichiers, les durées et les consignes.

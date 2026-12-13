@@ -1,0 +1,106 @@
+{
+ "pause": {
+  "nom": "Réveil express",
+  "theme": "Mixte",
+  "duree": "3 min",
+  "description": "3 exercices d'1 minute : mollets, tronc."
+ },
+ "exercices": [
+  {
+   "fichier": "1-Montee-sur-pointes.mp4",
+   "titre": "Montée sur pointes",
+   "zone": "Mollets",
+   "consignes": [
+    "Main au dossier",
+    "Monte sur pointes",
+    "Redescends lentement"
+   ],
+   "consignes_affichage_s": [
+    [
+     0,
+     4
+    ],
+    [
+     4,
+     8
+    ],
+    [
+     8,
+     12
+    ]
+   ],
+   "rappel_respiration": "Respire librement, ne bloque pas ta respiration.",
+   "rappel_respiration_affichage_s": [
+    [
+     12,
+     15.5
+    ]
+   ],
+   "texte_alternatif": "Debout, une main sur le dossier de la chaise, pieds écartés à largeur de hanches. Monte lentement sur la pointe des pieds, puis redescends en contrôlant. Le corps reste droit. 1 minute. Respire librement."
+  },
+  {
+   "fichier": "2-Rotation-du-buste.mp4",
+   "titre": "Rotation du buste",
+   "zone": "Tronc",
+   "consignes": [
+    "Dos droit",
+    "Bassin immobile",
+    "Tourne lentement"
+   ],
+   "consignes_affichage_s": [
+    [
+     0,
+     4
+    ],
+    [
+     4,
+     8
+    ],
+    [
+     8,
+     12
+    ]
+   ],
+   "rappel_respiration": "Respire librement, ne bloque pas ta respiration.",
+   "rappel_respiration_affichage_s": [
+    [
+     12,
+     15.5
+    ]
+   ],
+   "texte_alternatif": "Assis, dos droit, bras croisés sur la poitrine. Tourne le buste d'un côté puis de l'autre, le bassin reste immobile. 1 minute. Respire librement."
+  },
+  {
+   "fichier": "3-Pompes-au-mur.mp4",
+   "titre": "Pompes au mur",
+   "zone": "Tronc",
+   "consignes": [
+    "Corps aligné",
+    "Ventre serré",
+    "Coudes à 45°"
+   ],
+   "consignes_affichage_s": [
+    [
+     0,
+     4
+    ],
+    [
+     4,
+     8
+    ],
+    [
+     8,
+     12
+    ]
+   ],
+   "rappel_respiration": "Respire librement, ne bloque pas ta respiration.",
+   "rappel_respiration_affichage_s": [
+    [
+     12,
+     15.5
+    ]
+   ],
+   "texte_alternatif": "Face au mur, mains à plat à hauteur d'épaules, pieds reculés. Corps droit et ventre serré, plie les coudes pour approcher la poitrine du mur, puis repousse. Coudes à environ 45° du corps. 1 minute. Respire librement."
+  }
+ ]
+}
