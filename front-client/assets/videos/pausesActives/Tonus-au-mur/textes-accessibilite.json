@@ -1,0 +1,106 @@
+{
+ "pause": {
+  "nom": "Tonus au mur",
+  "theme": "Mur",
+  "duree": "3 min",
+  "description": "3 exercices d'1 minute : jambes, tronc, bras."
+ },
+ "exercices": [
+  {
+   "fichier": "1-Squat-au-mur.mp4",
+   "titre": "Squat au mur",
+   "zone": "Jambes",
+   "consignes": [
+    "Dos au mur",
+    "Genoux à 90°",
+    "Genoux dans l’axe"
+   ],
+   "consignes_affichage_s": [
+    [
+     0,
+     4
+    ],
+    [
+     4,
+     8
+    ],
+    [
+     8,
+     12
+    ]
+   ],
+   "rappel_respiration": "Respire librement, ne bloque pas ta respiration.",
+   "rappel_respiration_affichage_s": [
+    [
+     12,
+     15.5
+    ]
+   ],
+   "texte_alternatif": "Dos contre le mur, pieds avancés écartés à largeur de hanches, bras croisés sur la poitrine. Descends le long du mur jusqu'à ce que les genoux forment un angle droit, puis remonte. Genoux dans l'axe des pieds. 1 minute. Respire librement."
+  },
+  {
+   "fichier": "2-Bras-en-W.mp4",
+   "titre": "Bras en W",
+   "zone": "Dos",
+   "consignes": [
+    "Dos au mur",
+    "Coudes au mur",
+    "Glisse lentement"
+   ],
+   "consignes_affichage_s": [
+    [
+     0,
+     4
+    ],
+    [
+     4,
+     8
+    ],
+    [
+     8,
+     12
+    ]
+   ],
+   "rappel_respiration": "Respire librement, ne bloque pas ta respiration.",
+   "rappel_respiration_affichage_s": [
+    [
+     12,
+     15.5
+    ]
+   ],
+   "texte_alternatif": "Dos, tête et coudes contre le mur, bras pliés en W. Fais glisser les bras vers le haut le long du mur, puis redescends lentement. 1 minute. Respire librement."
+  },
+  {
+   "fichier": "3-Ouverture-des-bras.mp4",
+   "titre": "Ouverture des bras",
+   "zone": "Bras",
+   "consignes": [
+    "Bras tendus",
+    "Épaules basses",
+    "Mouvement ample"
+   ],
+   "consignes_affichage_s": [
+    [
+     0,
+     4
+    ],
+    [
+     4,
+     8
+    ],
+    [
+     8,
+     12
+    ]
+   ],
+   "rappel_respiration": "Respire librement, ne bloque pas ta respiration.",
+   "rappel_respiration_affichage_s": [
+    [
+     12,
+     15.5
+    ]
+   ],
+   "texte_alternatif": "Dos au mur, bras tendus, épaules basses. Monte les bras tendus sur les côtés jusqu'au-dessus de la tête, puis redescends. 1 minute. Respire librement."
+  }
+ ]
+}
