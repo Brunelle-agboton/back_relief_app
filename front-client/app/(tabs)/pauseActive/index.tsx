@@ -3,6 +3,8 @@ import { useRouter } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
+import { HealthDisclaimerNote } from '@/components/HealthDisclaimerNote';
+
 import {
   Chip,
   ExTile,
@@ -246,6 +248,9 @@ export default function PauseActiveScreen() {
   return (
     <ScrollScreen>
       <Text variant="h1">Pause Active</Text>
+
+      {/* CONF-04 : rappel de l'avertissement dans la bibliothèque d'exercices. */}
+      <HealthDisclaimerNote />
 
       <SearchField value={query} onChangeText={setQuery} testID="pause-search" />
 
