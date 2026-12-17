@@ -120,6 +120,20 @@ export class UserController {
     return { message: 'Mot de passe modifié, veuillez vous reconnecter' };
   }
 
+  /**
+   * CONF-02 : suppression du compte de l'appelant (Apple 5.1.1(v), RGPD
+   * art. 17). Les données de santé disparaissent avec lui par cascade en base,
+   * et les jetons déjà émis cessent d'être valides : JwtStrategy ne retrouve
+   * plus le compte.
+   */
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Delete('me')
+  removeMe(@Req() req: AuthenticatedRequest) {
+    return this.userService.remove(req.user.userId);
+  }
+
   /* --------------------------------------------------- Réservé à l'admin */
 
   /**
@@ -179,6 +193,7 @@ export class UserController {
   /** SEC-02 : n'importe qui pouvait supprimer n'importe quel compte. */
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
   @Delete(':id')
   remove(
     @Param('id', ParseUUIDPipe) id: string,

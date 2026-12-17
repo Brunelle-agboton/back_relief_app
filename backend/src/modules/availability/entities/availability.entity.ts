@@ -15,7 +15,10 @@ export class Availability {
   id: string;
 
   @Index()
-  @ManyToOne(() => PractitionerProfile, (profile) => profile.availabilities)
+  // Les créneaux d'un praticien supprimé n'ont plus d'objet.
+  @ManyToOne(() => PractitionerProfile, (profile) => profile.availabilities, {
+    onDelete: 'CASCADE',
+  })
   @JoinColumn({ name: 'practitioner_profile_id' })
   @Exclude({ toPlainOnly: true })
   practitionerProfile: PractitionerProfile;

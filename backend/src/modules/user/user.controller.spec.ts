@@ -194,6 +194,15 @@ describe('UserController', () => {
     });
   });
 
+  describe('removeMe', () => {
+    // CONF-02 : suppression du compte de l'appelant, sans identifiant d'URL.
+    it("supprime le compte de l'appelant", async () => {
+      mockUserService.remove.mockResolvedValue(undefined);
+      await controller.removeMe(asUser(UUID_C));
+      expect(userService.remove).toHaveBeenCalledWith(UUID_C);
+    });
+  });
+
   describe('remove', () => {
     it('should remove a user', () => {
       mockUserService.remove.mockResolvedValue(undefined);

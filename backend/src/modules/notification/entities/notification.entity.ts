@@ -21,7 +21,7 @@ export class Notification {
   @Column()
   date: Date;
 
-  @ManyToOne(() => User, (user) => user.notification)
+  @ManyToOne(() => User, (user) => user.notification, { onDelete: 'CASCADE' })
   user: User;
 
   @Column({ default: false })

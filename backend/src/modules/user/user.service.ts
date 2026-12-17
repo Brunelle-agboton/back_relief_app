@@ -164,6 +164,12 @@ export class UserService {
     await this.usersRepository.save(user);
   }
 
+  /**
+   * CONF-02 : les données rattachées au compte (douleurs, hydratation,
+   * activité, notifications, rendez-vous) sont supprimées par les règles
+   * `ON DELETE CASCADE` du schéma, pas par ce service : un autre chemin de
+   * suppression ne peut pas laisser de données de santé orphelines.
+   */
   async remove(id: string): Promise<void> {
     const user = await this.findOne(id);
     await this.usersRepository.remove(user);

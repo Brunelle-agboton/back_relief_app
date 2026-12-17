@@ -23,11 +23,16 @@ export class Appointment {
   id: string;
 
   @Index()
-  @ManyToOne(() => User)
+  // Le rendez-vous appartient au patient : il disparaît avec son compte.
+  @ManyToOne(() => User, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'patient_id' })
   patient: User;
 
-  @ManyToOne(() => PractitionerProfile, (profile) => profile.appointments)
+  // Le compte d'un praticien peut être supprimé sans effacer l'historique du
+  // patient : le rendez-vous reste, sans praticien rattaché.
+  @ManyToOne(() => PractitionerProfile, (profile) => profile.appointments, {
+    onDelete: 'SET NULL',
+  })
   @JoinColumn({ name: 'practitioner_id' })
   practitionerProfile: PractitionerProfile;
 
@@ -56,7 +61,9 @@ export class Appointment {
   @Column({ type: 'text', nullable: true })
   cancellation_reason: string;
 
-  @ManyToOne(() => User, { nullable: true })
+  // Simple trace de l'auteur de l'annulation : elle ne doit pas empêcher la
+  // suppression de ce compte.
+  @ManyToOne(() => User, { nullable: true, onDelete: 'SET NULL' })
   @JoinColumn({ name: 'cancelled_by' })
   cancelled_by: User;
 
