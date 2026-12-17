@@ -21,7 +21,7 @@ Le mode est déterminé par `MODE` :
 |---|---|---|
 | `MODE` | oui | `DEV` en dev/CI, `PROD` en production |
 | `PORT` | oui | port d'écoute HTTP |
-| `POSTGRES_HOST` | oui | hôte PostgreSQL (en prod : l'hôte pgbouncer) |
+| `POSTGRES_HOST` | oui | hôte PostgreSQL (ou celui du pooler, si un pooler est interposé) |
 | `POSTGRES_PORT` | oui | port PostgreSQL |
 | `POSTGRES_USER` | oui | utilisateur PostgreSQL |
 | `POSTGRES_PASSWORD` | oui | mot de passe PostgreSQL |
@@ -67,8 +67,10 @@ arbitrent entre confort de développement et sécurité.
 ## 2. Schéma de base de données
 
 Le schéma est créé et fait évoluer **par les migrations TypeORM**, jamais par
-`synchronize`. `render.yaml` exécute `npm run migration:run:prod` en
-`preDeployCommand`, c'est-à-dire avant la bascule du trafic.
+`synchronize`. `npm run migration:run:prod` doit être exécuté **en étape de
+déploiement distincte, avant la bascule du trafic** — jamais au démarrage de
+l'application. `typeorm` étant une dépendance de production, la commande reste
+exécutable depuis l'image finale.
 
 ```bash
 npm run migration:show          # état des migrations
@@ -98,15 +100,16 @@ l'extension `uuid-ossp` dont dépend `uuid_generate_v4()`.
 
 ## 3. Secrets
 
-`render.yaml` ne contient plus aucune valeur secrète : les identifiants de base
-proviennent de `fromDatabase`, les secrets applicatifs sont déclarés
-`sync: false` et saisis dans le dashboard Render.
+Aucune valeur secrète ne doit être versionnée. Les secrets applicatifs sont
+injectés par l'hébergeur au démarrage du conteneur ; sur une instance gérée en
+propre, par un fichier d'environnement lisible du seul utilisateur de service.
 
 > **Action obligatoire avant mise en production.** Le mot de passe PostgreSQL
-> qui figurait en clair dans `render.yaml` reste présent dans l'historique git
-> (commit `9830c53`). Il doit être considéré comme **compromis** :
+> qui figurait en clair dans le descripteur de déploiement reste présent dans
+> l'historique git (commit `9830c53`). Il doit être considéré comme
+> **compromis** :
 >
-> 1. roter le mot de passe de la base dans Render ;
+> 1. roter le mot de passe de la base ;
 > 2. générer de nouveaux `JWT_SECRET` et `JWT_REFRESH_SECRET` (la rotation de
 >    `JWT_SECRET` invalide toutes les sessions en cours, ce qui est l'effet
 >    recherché) ;
@@ -178,7 +181,7 @@ sessions ouvertes.
 ## 6. Checklist de déploiement
 
 - [ ] Mot de passe PostgreSQL roté (§3)
-- [ ] `JWT_SECRET` et `JWT_REFRESH_SECRET` générés et saisis dans Render
+- [ ] `JWT_SECRET` et `JWT_REFRESH_SECRET` générés et injectés par l'hébergeur
 - [ ] `MODE=PROD`, `DB_SYNCHRONIZE=false`, `SEED_ON_BOOT=false`, `SWAGGER_ENABLED=false`
 - [ ] `CORS_ORIGINS` renseignée si une interface web consomme l'API
 - [ ] `PUBLIC_PRACTITIONER_EMAILS` renseignée (§4)

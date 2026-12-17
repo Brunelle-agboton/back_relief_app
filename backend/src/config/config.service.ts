@@ -95,7 +95,8 @@ class ConfigService {
    * ThrottlerGuard applique alors un quota unique et partagé à l'ensemble des
    * utilisateurs. Avec une valeur trop haute, un client peut à l'inverse forger
    * `X-Forwarded-For` et se rendre indétectable. La valeur correspond au nombre
-   * de proxys réellement traversés (1 sur Render).
+   * de proxys réellement traversés (1 derrière un unique reverse proxy, nginx
+   * par exemple).
    */
   public getTrustProxyHops(): number | false {
     const raw = this.getValue('TRUST_PROXY_HOPS', false);
@@ -139,8 +140,9 @@ class ConfigService {
    * peut se faire passer pour la base. Trois modes explicites remplacent ce
    * comportement implicite :
    *
-   *  - `disable`     : pas de TLS (dev local, ou réseau privé Render où la
-   *                    connexion ne sort jamais de l'infrastructure) ;
+   *  - `disable`     : pas de TLS (dev local, ou base sur la même machine /
+   *                    un réseau privé où la connexion ne sort jamais de
+   *                    l'infrastructure) ;
    *  - `require`     : TLS sans vérification — équivalent à l'ancien
    *                    comportement, désormais un choix conscient et tracé ;
    *  - `verify-full` : TLS avec vérification du certificat (défaut en prod),
