@@ -29,7 +29,6 @@ export default function ActivityLogScreen() {
       try {
         const res = await api.get<Activity[]>(`/activity/${id}`);
          if (res) {
-          console.log("Activity data :", res.data);
 
          // Grouper par jour
          const byDay: Record<string, Activity[]> = {};
