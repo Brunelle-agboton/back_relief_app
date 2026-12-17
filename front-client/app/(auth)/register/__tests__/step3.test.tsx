@@ -20,7 +20,9 @@ jest.mock('expo-router', () => ({
 // Mock de l'API
 jest.mock('@/services/api', () => ({
   post: jest.fn(),
+  baseURL: 'https://api.example.test/',
 }));
+jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }));
 
 jest.mock('@/services/NotificationService', () => ({
   __esModule: true,
@@ -80,6 +82,8 @@ describe('RegisterStep3Screen', () => {
     fireEvent.press(getByTestId('reset-yes'));
     // Sélectionne "Non" pour rappel d'hydratation
     fireEvent.press(getByTestId('drink-no'));
+    fireEvent.press(getByTestId('consent-terms'));
+    fireEvent.press(getByTestId('consent-health'));
     // Valide
     fireEvent.press(getByLabelText('Suivant')); // Changed from 'Valider' to 'Suivant'
 
@@ -97,7 +101,8 @@ describe('RegisterStep3Screen', () => {
         numberTraining: 2,
         restReminder: true,
         drinkReminder: false,
-        role: 'user',
+        acceptTerms: true,
+        consentHealthData: true,
       }));
       // Le parcours ne mène plus directement à la connexion : il se termine sur
       // l'écran de confirmation (étape 6/6 du design), d'où l'utilisateur
@@ -115,6 +120,8 @@ describe('RegisterStep3Screen', () => {
     fireEvent.press(getByTestId('activity-leger'));
     fireEvent.press(getByTestId('reset-yes'));
     fireEvent.press(getByTestId('drink-no'));
+    fireEvent.press(getByTestId('consent-terms'));
+    fireEvent.press(getByTestId('consent-health'));
     fireEvent.press(getByText('Suivant')); // Changed from 'Valider' to 'Suivant'
 
     expect(await findByText(/Erreur lors de l'inscription/)).toBeTruthy();
@@ -134,6 +141,10 @@ describe('RegisterStep3Screen', () => {
     expect(api.post).not.toHaveBeenCalled();
 
     fireEvent.press(getByTestId('activity-leger'));
+    // CONF-01 : les deux consentements sont encore requis.
+    expect(getByLabelText('Suivant')).toHaveAccessibilityState({ disabled: true });
+    fireEvent.press(getByTestId('consent-terms'));
+    fireEvent.press(getByTestId('consent-health'));
     expect(getByLabelText('Suivant')).toHaveAccessibilityState({ disabled: false });
   });
 
@@ -147,6 +158,8 @@ describe('RegisterStep3Screen', () => {
     fireEvent.press(getByTestId('activity-leger'));
     fireEvent.press(getByTestId('reset-yes'));
     fireEvent.press(getByTestId('drink-no'));
+    fireEvent.press(getByTestId('consent-terms'));
+    fireEvent.press(getByTestId('consent-health'));
     fireEvent.press(getByLabelText('Suivant'));
 
     await waitFor(() => {
@@ -172,11 +185,53 @@ describe('RegisterStep3Screen', () => {
 
     fireEvent.press(getByTestId('sit-10'));
     fireEvent.press(getByTestId('activity-leger'));
+    fireEvent.press(getByTestId('consent-terms'));
+    fireEvent.press(getByTestId('consent-health'));
     fireEvent.press(getByLabelText('Suivant'));
 
     await waitFor(() => {
       expect(useRouter().push).toHaveBeenCalledWith(
         expect.objectContaining({ pathname: '/register/done' }),
+      );
+    });
+  });
+
+  describe('consentements (CONF-01)', () => {
+    const fillProfile = (getByTestId: (id: string) => any) => {
+      fireEvent.press(getByTestId('sit-10'));
+      fireEvent.press(getByTestId('activity-leger'));
+    };
+
+    it('présente deux cases distinctes, non pré-cochées', () => {
+      const { getByTestId } = render(<RegisterStep3Screen />);
+      expect(getByTestId('consent-terms')).toHaveAccessibilityState({ checked: false });
+      expect(getByTestId('consent-health')).toHaveAccessibilityState({ checked: false });
+    });
+
+    it.each([
+      ['sans aucune case', []],
+      ['avec les seules CGU', ['consent-terms']],
+      ['avec le seul consentement santé', ['consent-health']],
+    ])("empêche l'inscription %s", (_label, boxes) => {
+      const { getByTestId, getByLabelText } = render(<RegisterStep3Screen />);
+      fillProfile(getByTestId);
+      (boxes as string[]).forEach((id) => fireEvent.press(getByTestId(id)));
+
+      expect(getByLabelText('Suivant')).toHaveAccessibilityState({ disabled: true });
+      fireEvent.press(getByLabelText('Suivant'));
+      expect(api.post).not.toHaveBeenCalled();
+    });
+
+    it('ouvre les CGU et la politique de confidentialité', () => {
+      const { openBrowserAsync } = require('expo-web-browser');
+      const { getByTestId } = render(<RegisterStep3Screen />);
+
+      fireEvent.press(getByTestId('link-terms'));
+      fireEvent.press(getByTestId('link-privacy'));
+
+      expect(openBrowserAsync).toHaveBeenCalledWith('https://api.example.test/legal/cgu');
+      expect(openBrowserAsync).toHaveBeenCalledWith(
+        'https://api.example.test/legal/confidentialite',
       );
     });
   });

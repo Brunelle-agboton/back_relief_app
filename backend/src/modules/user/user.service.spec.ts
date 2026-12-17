@@ -7,6 +7,10 @@ import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import * as bcrypt from 'bcrypt';
 import { UserRole } from '../../common/enums/user-role.enum';
+import { LEGAL_VERSIONS } from '../../legal/legal-versions';
+import { BadRequestException } from '@nestjs/common';
+
+const CONSENTS = { acceptTerms: true, consentHealthData: true } as const;
 import { UUID_A, UUID_MISSING } from '../../common/testing/uuid.fixtures';
 
 jest.mock('bcrypt');
@@ -71,6 +75,7 @@ describe('UserService', () => {
         numberTraining: 3,
         restReminder: true,
         drinkReminder: true,
+        ...CONSENTS,
       };
       const user = new User();
       (bcrypt.hash as jest.Mock).mockResolvedValue('hashed_password');
@@ -81,11 +86,20 @@ describe('UserService', () => {
       const result = await service.create(dto);
 
       expect(bcrypt.hash).toHaveBeenCalledWith('pass', 10);
+      const { acceptTerms, consentHealthData, ...profile } = dto;
       expect(repository.create).toHaveBeenCalledWith({
-        ...dto,
+        ...profile,
         password: 'hashed_password',
         role: UserRole.USER,
+        termsAcceptedAt: expect.any(Date),
+        termsVersion: LEGAL_VERSIONS.terms,
+        privacyVersion: LEGAL_VERSIONS.privacy,
+        healthDataConsentAt: expect.any(Date),
+        healthDataConsentVersion: LEGAL_VERSIONS.healthData,
       });
+      // Les drapeaux de requête ne sont pas des colonnes : seule la preuve est
+      // enregistrée.
+      expect(acceptTerms && consentHealthData).toBe(true);
       expect(repository.save).toHaveBeenCalledWith(user);
       expect(result).toEqual(user);
     });
@@ -96,6 +110,7 @@ describe('UserService', () => {
         email: 'p@p.com',
         password: 'pass',
         userName: 'pro',
+        ...CONSENTS,
       };
       (bcrypt.hash as jest.Mock).mockResolvedValue('hashed_password');
       mockRepository.findOne.mockResolvedValue(null);
@@ -116,8 +131,31 @@ describe('UserService', () => {
           email: 'a@a.com',
           password: 'pass',
           userName: 'test',
+          ...CONSENTS,
         }),
       ).rejects.toThrow('Un compte existe déjà pour cette adresse e-mail');
+    });
+
+    // CONF-01 : le service, seul point de création de compte, revérifie les
+    // consentements même si un appelant contournait le ValidationPipe.
+    it.each([
+      ['CGU refusées', { acceptTerms: false, consentHealthData: true }],
+      [
+        'données de santé refusées',
+        { acceptTerms: true, consentHealthData: false },
+      ],
+      ['consentements absents', {}],
+    ])('refuse la création : %s', async (_label, consents) => {
+      mockRepository.findOne.mockResolvedValue(null);
+      await expect(
+        service.create({
+          email: 'c@c.com',
+          password: 'pass',
+          userName: 'test',
+          ...consents,
+        } as CreateUserDto),
+      ).rejects.toThrow(BadRequestException);
+      expect(repository.save).not.toHaveBeenCalled();
     });
   });
 

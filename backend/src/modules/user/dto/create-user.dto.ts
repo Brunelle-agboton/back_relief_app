@@ -11,6 +11,7 @@ import {
   ToOptionalBoolean,
   ToOptionalNumber,
 } from '../../../common/transforms/coerce';
+import { RegistrationConsentDto } from './registration-consent.dto';
 
 /**
  * Inscription d'un utilisateur patient.
@@ -21,7 +22,7 @@ import {
  * ValidationPipe global en mode `whitelist`, un `role` envoyé dans le corps est
  * silencieusement supprimé avant d'atteindre le service.
  */
-export class CreateUserDto {
+export class CreateUserDto extends RegistrationConsentDto {
   @IsString()
   @MinLength(3)
   userName: string;

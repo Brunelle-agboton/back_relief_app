@@ -36,6 +36,13 @@ const useStyles = makeStyles((theme) => ({
 
 export interface CheckboxProps {
   label?: string;
+  /**
+   * Libellé riche, à la place de `label` — pour un texte contenant des liens
+   * (consentement aux CGU, par exemple).
+   */
+  children?: React.ReactNode;
+  /** Nom lu par les lecteurs d'écran ; par défaut, `label`. */
+  accessibilityLabel?: string;
   checked: boolean;
   onPress: () => void;
   disabled?: boolean;
@@ -48,7 +55,15 @@ export interface CheckboxProps {
  * Le glyphe de validation reprend celui que le design utilise pour les étapes
  * terminées d'un programme (`ExStep`).
  */
-export function Checkbox({ label, checked, onPress, disabled = false, testID }: CheckboxProps) {
+export function Checkbox({
+  label,
+  children,
+  accessibilityLabel,
+  checked,
+  onPress,
+  disabled = false,
+  testID,
+}: CheckboxProps) {
   const styles = useStyles();
 
   return (
@@ -56,7 +71,7 @@ export function Checkbox({ label, checked, onPress, disabled = false, testID }: 
       testID={testID}
       accessibilityRole="checkbox"
       accessibilityState={{ checked, disabled }}
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       disabled={disabled}
       onPress={onPress}
       // Idem `Radio` : la case fait 25 pt, la zone tactile en fait 44.
@@ -70,7 +85,9 @@ export function Checkbox({ label, checked, onPress, disabled = false, testID }: 
           </Text>
         ) : null}
       </View>
-      {label ? (
+      {children ? (
+        <View style={styles.label}>{children}</View>
+      ) : label ? (
         <Text variant="body" style={styles.label}>
           {label}
         </Text>

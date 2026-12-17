@@ -1,5 +1,6 @@
 /**
- * CONF-02 — test d'intégration de la suppression de compte.
+ * CONF-01 / CONF-02 — test d'intégration du cycle de vie d'un compte :
+ * consentement à l'inscription, puis suppression.
  *
  * Contrairement aux tests e2e (services simulés), celui-ci démarre
  * l'application complète contre une vraie base PostgreSQL migrée : c'est la
@@ -11,13 +12,15 @@
  */
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { getStorageToken, ThrottlerStorageService } from '@nestjs/throttler';
 import * as request from 'supertest';
 import { App } from 'supertest/types';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module';
 import { buildValidationPipe } from '../src/common/pipes/validation.pipe';
+import { LEGAL_VERSIONS } from '../src/legal/legal-versions';
 
-describe('CONF-02 — suppression de compte (base réelle)', () => {
+describe('CONF-01 / CONF-02 — consentement et suppression de compte (base réelle)', () => {
   let app: INestApplication<App>;
   let db: DataSource;
 
@@ -70,8 +73,55 @@ describe('CONF-02 — suppression de compte (base réelle)', () => {
     await db.runMigrations();
   });
 
+  // L'inscription est limitée à 5 appels par minute : le compteur est remis à
+  // zéro entre deux tests plutôt que le plafond relâché.
+  beforeEach(() => {
+    app.get<ThrottlerStorageService>(getStorageToken()).storage.clear();
+  });
+
   afterAll(async () => {
     await app?.close();
+  });
+
+  it('CONF-01 : enregistre en base la preuve des deux consentements', async () => {
+    const before = new Date();
+    const { id } = await registerAndLogin(
+      `consentement-${Date.now()}@test.local`,
+    );
+
+    const [row] = (await db.query(
+      `SELECT "termsAcceptedAt", "termsVersion", "privacyVersion",
+              "healthDataConsentAt", "healthDataConsentVersion"
+         FROM "user" WHERE id = $1`,
+      [id],
+    )) as [Record<string, Date | string>];
+
+    expect(row.termsVersion).toBe(LEGAL_VERSIONS.terms);
+    expect(row.privacyVersion).toBe(LEGAL_VERSIONS.privacy);
+    expect(row.healthDataConsentVersion).toBe(LEGAL_VERSIONS.healthData);
+    expect((row.termsAcceptedAt as Date).getTime()).toBeGreaterThanOrEqual(
+      before.getTime() - 1000,
+    );
+    expect((row.healthDataConsentAt as Date).getTime()).toBeGreaterThanOrEqual(
+      before.getTime() - 1000,
+    );
+  });
+
+  it('CONF-01 : refuse une inscription sans consentement, sans rien écrire en base', async () => {
+    const email = `refus-${Date.now()}@test.local`;
+    await request(app.getHttpServer())
+      .post('/user/register')
+      .send({
+        userName: 'Refus',
+        email,
+        password: 'password123',
+        acceptTerms: true,
+      })
+      .expect(400);
+
+    expect(
+      await count(`SELECT count(*) AS n FROM "user" WHERE email = $1`, [email]),
+    ).toBe(0);
   });
 
   it('supprime le compte et toutes ses données de santé (204, aucune ligne résiduelle)', async () => {

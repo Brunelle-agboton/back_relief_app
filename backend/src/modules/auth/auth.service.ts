@@ -122,10 +122,25 @@ export class AuthService {
   async registerPractitioner(
     dto: RegisterPractitionerDto,
   ): Promise<{ user: User; profile: unknown; appointment: unknown }> {
-    const { email, password, userName, appointment, ...profileData } = dto;
+    const {
+      email,
+      password,
+      userName,
+      appointment,
+      acceptTerms,
+      consentHealthData,
+      ...profileData
+    } = dto;
 
     // SEC-03 : le rôle est imposé par la route, jamais lu depuis le corps.
-    const createUserDto: CreateUserDto = { email, password, userName };
+    // CONF-01 : les consentements accompagnent toute création de compte.
+    const createUserDto: CreateUserDto = {
+      email,
+      password,
+      userName,
+      acceptTerms,
+      consentHealthData,
+    };
     const user = await this.usersService.create(
       createUserDto,
       UserRole.PRACTITIONER,

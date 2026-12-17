@@ -51,6 +51,33 @@ export class User {
   @Column({ default: 0 })
   tokenVersion: number;
 
+  /*
+   * CONF-01 : preuve du consentement, recueilli à l'inscription.
+   *
+   * Un simple booléen ne prouve rien : on conserve la date et la version du
+   * texte accepté, pour chacun des deux consentements distincts. Colonnes
+   * nullables, car les comptes créés hors du parcours d'inscription (seed de
+   * démonstration) n'en portent pas ; l'API refuse toute inscription sans les
+   * deux consentements.
+   */
+
+  /** Acceptation des CGU et de la politique de confidentialité. */
+  @Column({ type: 'timestamptz', nullable: true })
+  termsAcceptedAt: Date | null;
+
+  @Column({ type: 'varchar', length: 32, nullable: true })
+  termsVersion: string | null;
+
+  @Column({ type: 'varchar', length: 32, nullable: true })
+  privacyVersion: string | null;
+
+  /** Consentement explicite au traitement des données de santé (RGPD art. 9). */
+  @Column({ type: 'timestamptz', nullable: true })
+  healthDataConsentAt: Date | null;
+
+  @Column({ type: 'varchar', length: 32, nullable: true })
+  healthDataConsentVersion: string | null;
+
   // Champs patient — rendus NULLABLE car un professionnel peut ne pas les renseigner
   @Column({ nullable: true })
   age: number;

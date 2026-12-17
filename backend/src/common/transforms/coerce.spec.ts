@@ -20,6 +20,9 @@ import {
 const build = <T extends object>(cls: new () => T, plain: object) =>
   plainToInstance(cls, plain, { excludeExtraneousValues: false }) as T;
 
+/** CONF-01 : les deux consentements exigés à toute inscription. */
+const CONSENTS = { acceptTerms: true, consentHealthData: true };
+
 describe('Coercitions de DTO (ValidationPipe global)', () => {
   describe('CreateUserDto', () => {
     it("normalise l'e-mail (trim + minuscules)", () => {
@@ -27,6 +30,7 @@ describe('Coercitions de DTO (ValidationPipe global)', () => {
         userName: 'Jean',
         email: '  Jean.Test@Example.COM ',
         password: 'password123',
+        ...CONSENTS,
       });
       expect(dto.email).toBe('jean.test@example.com');
       expect(validateSync(dto)).toHaveLength(0);
@@ -37,6 +41,7 @@ describe('Coercitions de DTO (ValidationPipe global)', () => {
         userName: 'Jean',
         email: 'jean@test.com',
         password: 'password123',
+        ...CONSENTS,
         age: '42',
         poids: '70',
       });
@@ -52,6 +57,7 @@ describe('Coercitions de DTO (ValidationPipe global)', () => {
         userName: 'Jean',
         email: 'jean@test.com',
         password: 'password123',
+        ...CONSENTS,
         numberTraining: NaN,
         hourSit: '',
       });
@@ -65,6 +71,7 @@ describe('Coercitions de DTO (ValidationPipe global)', () => {
         userName: 'Jean',
         email: 'nope',
         password: '12',
+        ...CONSENTS,
       });
       const errors = validateSync(dto);
       expect(errors.map((e) => e.property).sort()).toEqual([
@@ -82,12 +89,56 @@ describe('Coercitions de DTO (ValidationPipe global)', () => {
           userName: 'Jean',
           email: 'jean@test.com',
           password: 'password123',
+          ...CONSENTS,
           role: 'practitioner',
         },
         { type: 'body', metatype: CreateUserDto },
       );
 
       expect(result).not.toHaveProperty('role');
+    });
+
+    // CONF-01 : sans les deux consentements, pas d'inscription.
+    describe('consentements (CONF-01)', () => {
+      const pipe = new ValidationPipe({ whitelist: true, transform: true });
+      const base = {
+        userName: 'Jean',
+        email: 'jean@test.com',
+        password: 'password123',
+      };
+      const validate = (body: object) =>
+        pipe.transform(body, { type: 'body', metatype: CreateUserDto });
+
+      it.each([
+        ['absents', {}],
+        ['CGU refusées', { acceptTerms: false, consentHealthData: true }],
+        [
+          'données de santé refusées',
+          { acceptTerms: true, consentHealthData: false },
+        ],
+        ['CGU seules', { acceptTerms: true }],
+        [
+          'valeurs non booléennes',
+          { acceptTerms: 'oui', consentHealthData: 1 },
+        ],
+      ])(
+        'rejette une inscription — consentements %s',
+        async (_label, consents) => {
+          await expect(validate({ ...base, ...consents })).rejects.toThrow();
+        },
+      );
+
+      it('accepte une inscription avec les deux consentements', async () => {
+        await expect(validate({ ...base, ...CONSENTS })).resolves.toMatchObject(
+          CONSENTS,
+        );
+      });
+
+      it('accepte les booléens transmis en chaînes par le client', async () => {
+        await expect(
+          validate({ ...base, acceptTerms: 'true', consentHealthData: 'true' }),
+        ).resolves.toMatchObject(CONSENTS);
+      });
     });
   });
 
@@ -196,6 +247,7 @@ describe('Coercitions de DTO (ValidationPipe global)', () => {
         userName: 'Dr Test',
         email: 'PRO@Test.com',
         password: 'password123',
+        ...CONSENTS,
         professionalType: ProfessionalType.KINESIOLOGUE,
         establishmentType: EstablishmentType.CANADIAN_HEALTH_FACILITY,
         postalCode: 'H1H1H1',
@@ -215,6 +267,7 @@ describe('Coercitions de DTO (ValidationPipe global)', () => {
         userName: 'Dr Test',
         email: 'pro@test.com',
         password: 'password123',
+        ...CONSENTS,
         professionalType: ProfessionalType.KINESIOLOGUE,
         establishmentType: EstablishmentType.CANADIAN_HEALTH_FACILITY,
         postalCode: 'H1H1H1',

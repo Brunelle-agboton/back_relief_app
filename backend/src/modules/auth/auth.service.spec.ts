@@ -162,6 +162,8 @@ describe('AuthService', () => {
         country: 'Canada',
         availabilities: {},
         appointment: { startTime: '2027-01-10T09:00:00.000Z' },
+        acceptTerms: true as const,
+        consentHealthData: true as const,
       };
 
       const createdUser = {
@@ -186,7 +188,13 @@ describe('AuthService', () => {
 
       // SEC-03 : le rôle est imposé par la route, il ne transite plus par le DTO.
       expect(mockUserService.create).toHaveBeenCalledWith(
-        { email: dto.email, password: dto.password, userName: dto.userName },
+        {
+          email: dto.email,
+          password: dto.password,
+          userName: dto.userName,
+          acceptTerms: true,
+          consentHealthData: true,
+        },
         UserRole.PRACTITIONER,
       );
       expect(mockPractitionerProfileService.create).toHaveBeenCalledWith(
@@ -222,6 +230,8 @@ describe('AuthService', () => {
           establishmentType: 'canadian_health_facility' as any,
           postalCode: 'H1H 1H1',
           appointment: { startTime: '2027-01-10T09:00:00.000Z' },
+          acceptTerms: true,
+          consentHealthData: true,
         }),
       ).rejects.toThrow("Aucun praticien d'accueil configuré");
     });
