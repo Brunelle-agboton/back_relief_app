@@ -13,7 +13,7 @@ export class PainRecord {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @ManyToOne(() => User, (user) => user.painRecord)
+  @ManyToOne(() => User, (user) => user.painRecord, { onDelete: 'CASCADE' })
   user: User;
 
   @Column()
@@ -42,7 +42,9 @@ export class HydrationRecord {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @ManyToOne(() => User, (user) => user.hydrationRecord)
+  @ManyToOne(() => User, (user) => user.hydrationRecord, {
+    onDelete: 'CASCADE',
+  })
   user: User;
 
   @Column() bottleSize: string;

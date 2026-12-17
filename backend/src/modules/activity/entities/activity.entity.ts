@@ -19,7 +19,10 @@ export class Activity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @ManyToOne(() => User, (u) => u.activities, { nullable: false })
+  @ManyToOne(() => User, (u) => u.activities, {
+    nullable: false,
+    onDelete: 'CASCADE',
+  })
   user: User;
 
   @Column({ type: 'enum', enum: ActivityType })

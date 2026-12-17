@@ -68,6 +68,12 @@ jobs:
       working-directory: ./backend
       run: npm run test
 
+    # CONF-02 : seul un test contre une vraie base éprouve les règles
+    # ON DELETE dont dépend la suppression de compte.
+    - name: Run backend integration tests
+      working-directory: ./backend
+      run: npm run test:integration
+
     - name: Healthcheck backend
       working-directory: ./backend
       run: |
