@@ -15,6 +15,9 @@ services:
       # installées dans l'image.
       - /api/node_modules
       - ./front-client/assets/images:/front-client/assets/images:ro
+      # MED-02 : les vidéos sont servies par l'API, jamais embarquées dans
+      # l'image — 134 Mo alourdiraient chaque build et chaque push.
+      - ./front-client/assets/videos:/front-client/assets/videos:ro
     env_file:
       - ./backend/.env
     environment:

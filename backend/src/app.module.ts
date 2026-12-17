@@ -1,3 +1,4 @@
+import type { ServerResponse } from 'http';
 import { ClassSerializerInterceptor, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ThrottlerModule } from '@nestjs/throttler';
@@ -14,7 +15,6 @@ import { AuthModule } from './modules/auth/auth.module';
 import { NotificationModule } from './modules/notification/notification.module';
 import { HealthModule } from './modules/health/health.module';
 import { ServeStaticModule } from '@nestjs/serve-static';
-import { join } from 'path';
 import { ExerciseModule } from './modules/exercise/exercise.module';
 import { ProgramModule } from './modules/program/program.module';
 import { ProgramLineModule } from './modules/program-line/program-line.module';
@@ -26,15 +26,6 @@ import { AvailabilityModule } from './modules/availability/availability.module';
 import { AppointmentModule } from './modules/appointment/appointment.module';
 // import { SummaryModule } from './modules/summary/summary.module';
 import { WebrtcModule } from './modules/rooms/webrtc.module';
-const imagesPath = join(
-  __dirname,
-  '..',
-  '..',
-  'front-client',
-  'assets',
-  'images',
-);
-console.log('→ Serving images from:', imagesPath);
 @Module({
   imports: [
     LoggerModule.forRoot(buildLoggerConfig()),
@@ -69,18 +60,50 @@ console.log('→ Serving images from:', imagesPath);
     AvailabilityModule,
     AppointmentModule,
     WebrtcModule,
-    ServeStaticModule.forRoot({
-      rootPath: join(__dirname, '..', '..', 'front-client', 'assets', 'images'),
-      serveRoot: '/images',
-      exclude: ['/api*'],
+    ServeStaticModule.forRoot(
+      {
+        rootPath: configService.getImagesRoot(),
+        serveRoot: '/images',
+        exclude: ['/api*'],
 
-      serveStaticOptions: {
-        setHeaders: (res, path) => {
-          res.setHeader('Access-Control-Allow-Origin', '*');
-          res.setHeader('Access-Control-Allow-Methods', 'GET,HEAD');
+        serveStaticOptions: {
+          setHeaders: (res: ServerResponse) => {
+            res.setHeader('Access-Control-Allow-Origin', '*');
+            res.setHeader('Access-Control-Allow-Methods', 'GET,HEAD');
+          },
         },
       },
-    }),
+      /**
+       * MED-02 : les vidéos des pauses actives sont servies par l'API plutôt
+       * qu'embarquées dans le binaire mobile, qui passerait sinon de ≈ 10 Mo à
+       * ≈ 144 Mo — à la limite des plafonds de téléchargement des deux stores.
+       *
+       * `express.static` répond aux requêtes `Range`, ce qui est indispensable :
+       * sans cela, impossible de se déplacer dans une vidéo, et certains
+       * lecteurs refusent même de démarrer.
+       *
+       * En production, nginx sert ce même dossier directement (voir
+       * backend/PRODUCTION.md) : Node n'a pas à diffuser des fichiers de 3,5 Mo.
+       * La déclaration reste ici pour le développement et pour que l'API soit
+       * fonctionnelle sans reverse proxy.
+       */
+      {
+        rootPath: configService.getVideosRoot(),
+        serveRoot: '/videos',
+        exclude: ['/api*'],
+
+        serveStaticOptions: {
+          // Les noms de fichiers ne sont pas empreintés : une semaine de cache
+          // avec revalidation par ETag, plutôt qu'un `immutable` qui
+          // empêcherait de corriger une vidéo avant un an.
+          maxAge: '7d',
+          setHeaders: (res: ServerResponse) => {
+            res.setHeader('Access-Control-Allow-Origin', '*');
+            res.setHeader('Access-Control-Allow-Methods', 'GET,HEAD');
+          },
+        },
+      },
+    ),
 
     // Other modules can be imported here
   ],

@@ -29,11 +29,12 @@ plus circonscrites :**
    Sans ce correctif, un déploiement construisait l'étape `development` et faisait
    tourner l'API en `npm run start:dev`, **en root**, sans les illustrations
    d'exercices. Il reste à construire l'image sur un hôte disposant de Docker (§0.2).
-2. **Conditionnement des médias.** Les 39 vidéos ajoutées le 13 décembre
-   représentent 133,5 Mo versionnés sans Git LFS et embarqués dans le binaire
-   par `assetBundlePatterns`, ce qui place l'application à la limite des
-   plafonds de téléchargement des deux stores — pour des vidéos qu'aucun
-   lecteur ne sait encore lire (§0.3).
+2. **Conditionnement des médias — partiellement corrigé le 17/12/2026.**
+   Les vidéos ne sont plus embarquées : la charge d'assets du binaire passe de
+   143 Mo à **9,6 Mo**, et l'API les sert sur `/videos`. Restent deux points :
+   les 133,5 Mo sont toujours **dans l'historique git** sans Git LFS (MED-01),
+   et **aucun lecteur n'existe encore** côté application (MED-03), donc les
+   vidéos restent injouables (§0.3).
 3. **Conformité & stores.** La suppression de compte in-app (route API prête,
    écran absent), la politique de confidentialité et l'internationalisation
    FR/EN restent à faire. Ce sont des refus de soumission certains, pas des
@@ -118,9 +119,9 @@ complet et cohérent. Son conditionnement, lui, pose quatre problèmes.
 | # | Constat | Conséquence |
 |---|---|---|
 | **MED-01** | **133,5 Mo de MP4 versionnés sans Git LFS.** Le dépôt passe à **145 Mo** (`size-pack` 144 Mio) | Chaque `clone` et chaque build CI téléchargent 145 Mo. Les binaires sont définitivement dans l'historique : les retirer plus tard exigera une réécriture complète |
-| **MED-02** | **`assetBundlePatterns: ["assets/**"]`** embarque la totalité des 144 Mo d'assets dans le binaire | Google Play plafonne le téléchargement du module de base d'un AAB à **200 Mo** ; côté Apple, au-delà de **200 Mo** le téléchargement en données cellulaires demande une confirmation explicite. Avec 144 Mo de médias avant même le code et les bibliothèques natives, **la marge est quasi nulle** — et toute vidéo ajoutée fera franchir le seuil |
+| **MED-02** | ✅ **Corrigé le 17/12/2026.** `assetBundlePatterns` est restreint à `assets/images/**`, `assets/fonts/**` et aux seuls `.jpg` / `.json` du pack vidéo : la charge d'assets embarquée passe de **143 Mo à 9,6 Mo**, soit **133,5 Mo retirés du binaire**. | Constat initial : `assetBundlePatterns: ["assets/**"]` embarquait la totalité des assets, face au plafond de **200 Mo** de téléchargement du module de base d'un AAB chez Google Play et au seuil de **200 Mo** au-delà duquel Apple demande une confirmation en données cellulaires. La marge est désormais large |
 | **MED-03** | **Aucun lecteur vidéo.** Ni `expo-av` ni `expo-video` dans `package.json`, aucun composant `<Video>` dans le code | Les 133 Mo sont aujourd'hui **embarqués mais injouables**. Le binaire porte un poids mort |
-| **MED-04** | Le backend ne peut pas servir ces vidéos | `ServeStaticModule` n'expose que `/images`, et `.dockerignore` n'autorise que `front-client/assets/images`. Servir les vidéos depuis l'API demande deux modifications, pas zéro |
+| **MED-04** | ✅ **Corrigé le 17/12/2026.** `ServeStaticModule` expose `/videos` en plus de `/images`, via `MEDIA_VIDEOS_PATH`. | **Vérifié fonctionnellement** : `200` avec `application/mp4`, `Accept-Ranges: bytes`, et une requête `Range` répond `206 Partial Content` — indispensable, sans quoi impossible de se déplacer dans une vidéo. Les fichiers ne sont **pas** copiés dans l'image, qu'ils grossiraient de 134 Mo, mais montés depuis l'hôte ; nginx les sert directement en production (`backend/PRODUCTION.md` §5) |
 
 **La décision à prendre, et elle est structurante.**
 
@@ -756,15 +757,16 @@ ci-dessous. Reste :
 | 10 | `pg_dump` quotidien chiffré vers Object Storage, **avec restauration testée** | §6.3 | 1 j |
 | 11 | Ajouter le discriminant de résidence (`region` / `data_residency`) — le passage en UUID est fait | §6.2 | 0,5 j |
 
-### P0 bis — Conditionnement des médias *(≈ 2–3 j)*
+### P0 bis — Conditionnement des médias *(≈ 2–2,5 j restants)*
 
 À trancher avant la première build soumise, parce que la décision change le binaire
 et le coût d'hébergement (§0.3).
 
 | # | Action | Réf. | Charge |
 |---|---|---|---|
-| 12 | Décider : vidéos embarquées ou diffusées par l'API. **Recommandation : diffusées** | MED-02 | — |
-| 13 | Si diffusées : exposer `/videos` dans `ServeStaticModule`, autoriser `assets/videos` dans `.dockerignore`, restreindre `assetBundlePatterns` aux images et polices, installer `expo-video` et brancher le lecteur | MED-02→04 | 2 j |
+| ~~12~~ | ~~Décider : vidéos embarquées ou diffusées par l'API~~ — **tranché le 17/12/2026 : diffusées par l'API** | MED-02 | ✅ |
+| ~~13a~~ | ~~Exposer `/videos` et restreindre `assetBundlePatterns`~~ — **fait le 17/12/2026**, vérifié jusqu'aux requêtes `Range` | MED-02, MED-04 | ✅ |
+| 13b | Installer `expo-video`, brancher le lecteur sur `pauses.json` et transmettre `texte_alternatif` au lecteur d'écran | MED-03 | 1,5 j |
 | 14 | Sortir les 133 Mo de MP4 de l'historique git, ou basculer `assets/videos` sous Git LFS | MED-01 | 0,5–1 j |
 
 ### P1 — Avant soumission aux stores *(≈ 7–11 j)*

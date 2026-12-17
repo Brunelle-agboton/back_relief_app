@@ -59,7 +59,16 @@ COPY --from=build --chown=node:node /api/package.json ./package.json
 # l'application mobile affiche des vignettes vides. Le chemin correspond à
 # celui attendu par ServeStaticModule (../../front-client/assets/images
 # relativement à /api/dist, soit /front-client/assets/images).
+# ≈ 6 Mo : les embarquer garde le déploiement atomique.
 COPY --chown=node:node front-client/assets/images /front-client/assets/images
+
+# MED-02 : les vidéos des pauses actives (≈ 134 Mo) ne sont DÉLIBÉRÉMENT pas
+# copiées ici. Elles sont montées depuis l'hôte à l'emplacement désigné par
+# MEDIA_VIDEOS_PATH, et servies par nginx en production (backend/PRODUCTION.md).
+# Les embarquer alourdirait de 134 Mo chaque construction et chaque poussée
+# d'image, pour un contenu qui change à un rythme éditorial, pas applicatif.
+# Le point de montage est créé ici pour que le dossier existe même sans volume.
+RUN mkdir -p /front-client/assets/videos && chown node:node /front-client/assets/videos
 
 # Exécution sans privilèges : l'utilisateur `node` existe dans l'image de base.
 USER node

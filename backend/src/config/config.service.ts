@@ -1,3 +1,4 @@
+import { join } from 'path';
 import { TypeOrmModuleOptions } from '@nestjs/typeorm';
 
 require('dotenv').config();
@@ -114,6 +115,48 @@ class ConfigService {
 
   public getThrottleLimit(): number {
     return Number(this.getValue('THROTTLE_LIMIT', false)) || 120;
+  }
+
+  /* ---------------------------------------------------------------- Médias */
+
+  /*
+   * ATTENTION au nombre de `..` : ce fichier compile vers `dist/config/`, soit
+   * un niveau plus profond que `dist/app.module.js`, d'où ce calcul provenait.
+   * Trois remontées donnent la racine du dépôt en développement comme en
+   * conteneur (`/api/dist/config` → `/`), là où deux donneraient `/api`.
+   */
+
+  /**
+   * Racine des illustrations servies sur `/images` (≈ 6 Mo).
+   *
+   * Elles sont copiées dans l'image de production : à ce volume, les embarquer
+   * garde le déploiement atomique — l'image et ses médias ne peuvent pas
+   * diverger.
+   */
+  public getImagesRoot(): string {
+    return (
+      this.getValue('MEDIA_IMAGES_PATH', false) ||
+      join(__dirname, '..', '..', '..', 'front-client', 'assets', 'images')
+    );
+  }
+
+  /**
+   * Racine des vidéos de pauses actives servies sur `/videos` (≈ 134 Mo).
+   *
+   * MED-02 : contrairement aux illustrations, ces fichiers ne sont PAS copiés
+   * dans l'image. Embarquer 134 Mo alourdirait chaque construction et chaque
+   * poussée d'image, pour un contenu qui change à un rythme éditorial et non
+   * applicatif. Ils sont montés depuis l'hôte, et le chemin est donc
+   * configurable.
+   *
+   * Si le dossier est absent, les routes `/videos/*` répondent simplement 404 :
+   * l'API démarre normalement.
+   */
+  public getVideosRoot(): string {
+    return (
+      this.getValue('MEDIA_VIDEOS_PATH', false) ||
+      join(__dirname, '..', '..', '..', 'front-client', 'assets', 'videos')
+    );
   }
 
   /* ------------------------------------------------------------- Database */

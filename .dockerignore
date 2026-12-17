@@ -16,7 +16,11 @@
 **/.env.*
 !**/.env.example
 
-# Client mobile : seules les illustrations servies par l'API sont copiées
+# Client mobile : seules les illustrations servies par l'API sont copiées.
+# MED-02 — les vidéos sont VOLONTAIREMENT exclues : 134 Mo dans l'image
+# alourdiraient chaque construction et chaque poussée, pour un contenu qui
+# évolue à un rythme éditorial. Elles sont montées depuis l'hôte, à l'emplacement
+# que désigne MEDIA_VIDEOS_PATH (voir backend/PRODUCTION.md).
 front-client/*
 !front-client/assets
 front-client/assets/*

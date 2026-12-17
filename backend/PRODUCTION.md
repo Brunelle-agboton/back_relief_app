@@ -61,6 +61,8 @@ arbitrent entre confort de développement et sécurité.
 | `ONBOARDING_PRACTITIONER_EMAIL` | 1re entrée de `PUBLIC_PRACTITIONER_EMAILS` | praticien avec lequel le rendez-vous d'accueil est pris à l'inscription professionnelle (voir §4) |
 | `THROTTLE_TTL_MS` / `THROTTLE_LIMIT` | `60000` / `120` | fenêtre et plafond du quota global, par adresse IP |
 | `LOG_LEVEL` | `info` en prod, `debug` en dev | niveau de journalisation |
+| `MEDIA_IMAGES_PATH` | `../../front-client/assets/images` | racine des illustrations servies sur `/images` (voir §5) |
+| `MEDIA_VIDEOS_PATH` | `../../front-client/assets/videos` | racine des vidéos servies sur `/videos`. **À renseigner en production** : les vidéos ne sont pas dans l'image, elles sont montées depuis l'hôte (voir §5) |
 
 ---
 
@@ -155,7 +157,96 @@ codée en dur.
 
 ---
 
-## 5. Changements d'API à connaître côté clients
+## 5. Médias servis par l'API
+
+Deux familles de médias, traitées différemment parce que leur volume et leur
+rythme de changement n'ont rien à voir.
+
+| Média | Volume | Route | Où vivent les fichiers |
+|---|---|---|---|
+| Illustrations d'exercices | ≈ 6 Mo, 141 fichiers | `/images` | **Copiées dans l'image** par le `Dockerfile`. À ce volume, les embarquer garde le déploiement atomique : l'image et ses médias ne peuvent pas diverger |
+| Vidéos des pauses actives | ≈ 134 Mo, 39 fichiers | `/videos` | **Montées depuis l'hôte**, jamais dans l'image |
+
+### 5.1 Pourquoi les vidéos ne sont pas dans l'image
+
+Embarquer 134 Mo alourdirait **chaque construction et chaque poussée d'image**,
+pour un contenu qui évolue à un rythme éditorial et non applicatif : corriger une
+vidéo ne devrait pas obliger à reconstruire l'API. Elles sont donc servies depuis
+un dossier de l'hôte, désigné par `MEDIA_VIDEOS_PATH`.
+
+Si ce dossier est absent, l'API démarre normalement et `/videos/*` répond 404.
+
+### 5.2 Déposer le pack vidéo sur le serveur
+
+Le pack vit dans le dépôt sous `front-client/assets/videos/`. Il se dépose une
+fois, puis seulement quand le catalogue change :
+
+```bash
+# Depuis un poste de travail, vers l'instance
+rsync -avz --delete \
+  front-client/assets/videos/ \
+  deploy@<instance>:/srv/backrelief/media/videos/
+```
+
+Puis monter ce dossier en lecture seule dans le conteneur :
+
+```yaml
+# docker-compose.prod.yml
+services:
+  api:
+    environment:
+      MEDIA_VIDEOS_PATH: /srv/media/videos
+    volumes:
+      - /srv/backrelief/media/videos:/srv/media/videos:ro
+```
+
+### 5.3 Servir les vidéos par nginx, pas par Node
+
+En production, nginx doit intercepter `/videos/` **avant** le proxy vers l'API :
+Node n'a aucune raison de diffuser des fichiers de 3,5 Mo, et nginx gère
+nativement `sendfile`, les requêtes `Range` et les en-têtes de cache.
+
+```nginx
+# Les vidéos : servies directement depuis le disque, sans passer par Node.
+location /videos/ {
+    alias /srv/backrelief/media/videos/;
+
+    # Indispensable : sans Range, impossible de se déplacer dans une vidéo,
+    # et certains lecteurs refusent même de démarrer.
+    add_header Accept-Ranges bytes always;
+
+    # Les noms de fichiers ne sont pas empreintés : une semaine de cache avec
+    # revalidation, plutôt qu'un `immutable` qui interdirait toute correction.
+    expires 7d;
+    add_header Cache-Control "public, max-age=604800" always;
+
+    access_log off;
+    tcp_nodelay on;
+    sendfile on;
+}
+
+# Tout le reste va à l'API.
+location / {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+La déclaration `ServeStaticModule` côté API reste utile malgré tout : elle fait
+fonctionner `/videos` en développement et sur une instance sans reverse proxy.
+
+### 5.4 Conséquence sur le trafic sortant
+
+Les vidéos ne pèsent plus sur le binaire mobile, mais elles pèsent désormais sur
+la bande passante. Estimation prudente à 1 000 utilisateurs actifs mensuels —
+3 pauses par semaine, 3 vidéos de 3,4 Mo : **de l'ordre de 120 à 140 Go par mois**.
+Le trafic sortant des instances OVHcloud Public Cloud est traditionnellement non
+facturé, **à confirmer sur la première facture**. Si ce volume devait l'être, un
+CDN deviendrait pertinent.
+
+## 6. Changements d'API à connaître côté clients
 
 | Avant | Maintenant |
 |---|---|
@@ -178,7 +269,7 @@ sessions ouvertes.
 
 ---
 
-## 6. Checklist de déploiement
+## 7. Checklist de déploiement
 
 - [ ] Mot de passe PostgreSQL roté (§3)
 - [ ] `JWT_SECRET` et `JWT_REFRESH_SECRET` générés et injectés par l'hébergeur
@@ -194,7 +285,7 @@ sessions ouvertes.
 
 ---
 
-## 7. Points restants (hors périmètre de ce lot)
+## 8. Points restants (hors périmètre de ce lot)
 
 - **Politique de mot de passe** : la contrainte reste `MinLength(6)`, comme
   avant. La renforcer (longueur, complexité) est souhaitable mais rejetterait

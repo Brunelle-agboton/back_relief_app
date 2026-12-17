@@ -8,7 +8,10 @@
     "scheme": "myapp",
     "userInterfaceStyle": "automatic",
      "assetBundlePatterns": [
-      "assets/**"
+      "assets/images/**",
+      "assets/fonts/**",
+      "assets/videos/**/*.jpg",
+      "assets/videos/**/*.json"
     ],
     "newArchEnabled": true,
     "ios": {
