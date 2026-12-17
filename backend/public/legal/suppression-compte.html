@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Supprimer votre compte — Back Relief</title>
+  <link rel="stylesheet" href="legal.css">
+</head>
+<body>
+<main>
+  <h1>Supprimer votre compte Back Relief</h1>
+  <p class="meta">Page publique de suppression de compte, accessible sans l’application.</p>
+
+  <p>La suppression est <strong>définitive et immédiate</strong>. Elle efface votre profil et vos
+  identifiants, votre âge, votre sexe, votre poids et votre taille, vos relevés de douleur, votre
+  suivi d’hydratation, l’historique de vos pauses actives et vos rappels. Aucune de ces données n’est
+  conservée après la suppression.</p>
+
+  <h2>Depuis l’application</h2>
+  <p>Ouvrez <strong>Compte</strong>, puis <strong>Supprimer mon compte</strong>, et confirmez.</p>
+
+  <h2>Depuis cette page</h2>
+  <div class="card">
+    <form id="delete-form" novalidate>
+      <label for="email">Adresse e-mail du compte</label>
+      <input id="email" name="email" type="email" autocomplete="username" required>
+
+      <label for="password">Mot de passe</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+
+      <button id="submit" type="submit">Supprimer définitivement mon compte</button>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+
+  <h2>Mot de passe oublié</h2>
+  <p>Écrivez-nous depuis l’adresse e-mail de votre compte à
+  <span class="todo">[À COMPLÉTER : adresse de contact du responsable de la protection des renseignements personnels — CONF-05]</span>
+  en demandant la suppression. Nous la réalisons sous 30 jours au plus et vous le confirmons par écrit.</p>
+
+  <footer>
+    <a href="confidentialite">Politique de confidentialité</a> ·
+    <a href="cgu">Conditions générales d’utilisation</a>
+  </footer>
+</main>
+
+<script>
+  // Même origine que l'API : aucune requête ne quitte ce domaine.
+  const form = document.getElementById('delete-form');
+  const submit = document.getElementById('submit');
+  const status = document.getElementById('status');
+
+  const show = (message, tone) => {
+    status.textContent = message;
+    status.className = 'status ' + tone;
+  };
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const email = form.email.value.trim();
+    const password = form.password.value;
+    if (!email || !password) {
+      show('Renseignez votre adresse e-mail et votre mot de passe.', 'error');
+      return;
+    }
+    if (!window.confirm('Supprimer définitivement votre compte et toutes vos données ? Cette action est irréversible.')) {
+      return;
+    }
+
+    submit.disabled = true;
+    show('Suppression en cours…', '');
+    try {
+      const login = await fetch('/user/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      if (login.status === 401) {
+        show('Adresse e-mail ou mot de passe incorrect.', 'error');
+        return;
+      }
+      if (login.status === 429) {
+        show('Trop de tentatives. Réessayez dans une minute.', 'error');
+        return;
+      }
+      if (!login.ok) throw new Error('login ' + login.status);
+
+      const { access_token } = await login.json();
+      const removal = await fetch('/user/me', {
+        method: 'DELETE',
+        headers: { Authorization: 'Bearer ' + access_token },
+      });
+      if (removal.status !== 204) throw new Error('delete ' + removal.status);
+
+      form.reset();
+      show('Votre compte et toutes vos données ont été supprimés.', 'success');
+    } catch (error) {
+      show('La suppression n’a pas abouti. Réessayez plus tard ou écrivez-nous.', 'error');
+    } finally {
+      submit.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>

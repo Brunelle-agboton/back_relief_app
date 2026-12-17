@@ -3,6 +3,7 @@ import React from 'react';
 import { View } from 'react-native';
 
 import { Avatar, Button, Card, ScrollScreen, SettingRow, Streak, Text } from '@/components/ui';
+import { openLegalPage } from '@/config/legal';
 import { useAuth } from '@/context/AuthContext';
 import { makeStyles } from '@/theme';
 
@@ -71,12 +72,38 @@ export default function UserProfileScreen() {
         <Text variant="h3">Informations légales</Text>
         <Card style={styles.rows}>
           {/*
-            Ces deux écrans n'existent pas encore : les lignes restent en
-            lecture seule, sans chevron, pour ne pas promettre une navigation
-            qui n'aboutirait nulle part.
+            CONF-03 / CONF-04 : ces pages sont celles déclarées dans les fiches
+            des stores. L'application les ouvre au lieu d'en recopier le texte.
           */}
-          <SettingRow label="CGV et mentions légales" value="Bientôt" />
-          <SettingRow label="Politique de confidentialité" value="Bientôt" last />
+          <SettingRow
+            label="Avertissement santé"
+            testID="row-disclaimer"
+            onPress={() => openLegalPage('disclaimer')}
+          />
+          <SettingRow
+            label="Conditions générales d’utilisation"
+            testID="row-terms"
+            onPress={() => openLegalPage('terms')}
+          />
+          <SettingRow
+            label="Politique de confidentialité"
+            testID="row-privacy"
+            last
+            onPress={() => openLegalPage('privacy')}
+          />
+        </Card>
+      </View>
+
+      <View style={styles.group}>
+        <Text variant="h3">Mes données</Text>
+        <Card style={styles.rows}>
+          {/* CONF-02 : suppression atteignable en trois interactions. */}
+          <SettingRow
+            label="Supprimer mon compte"
+            testID="row-delete-account"
+            last
+            onPress={() => router.push('/screens/DeleteAccountScreen')}
+          />
         </Card>
       </View>
 

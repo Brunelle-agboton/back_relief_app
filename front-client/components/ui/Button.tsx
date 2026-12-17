@@ -6,7 +6,13 @@ import { makeStyles, px, useTheme } from '@/theme';
 import { Text } from './Text';
 
 /** Variantes documentées par le design system. */
-export type ButtonVariant = 'primary' | 'secondary' | 'success' | 'outlined' | 'ghost';
+export type ButtonVariant =
+  | 'primary'
+  | 'secondary'
+  | 'success'
+  | 'outlined'
+  | 'ghost'
+  | 'danger';
 export type ButtonSize = 'md' | 'lg';
 
 /** Zone tactile minimale imposée par le design system. */
@@ -58,6 +64,11 @@ const useStyles = makeStyles((theme) => ({
   ghost: {
     backgroundColor: 'transparent',
   },
+  // Action destructive et irréversible (suppression de compte) : `--danger`,
+  // que le thème réserve à cet usage.
+  danger: {
+    backgroundColor: theme.colors.danger,
+  },
   pressed: {
     opacity: 0.85,
   },
@@ -96,6 +107,7 @@ const LABEL_COLOR = {
   success: 'onGood',
   outlined: 'accent',
   ghost: 'ink2',
+  danger: 'onDanger',
 } as const;
 
 /**
