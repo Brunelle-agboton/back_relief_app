@@ -2,19 +2,145 @@
 
 **Périmètre** : `backend/` (NestJS 11 / TypeORM / PostgreSQL) et `front-client/` (Expo SDK 53 / React Native 0.79), infrastructure (`docker-compose.yml`, `render.yaml`, CI GitHub Actions).
 **Objectif** : évaluer la maturité technique en vue d'une publication complète sur l'App Store et le Google Play Store, pour les marchés canadien et français.
-**Date** : 2026-08-21 — **Commit analysé** : `f3d2ff4`
+**Date de l'audit initial** : 2026-08-21 — **commit analysé** : `f3d2ff4`
+**Revérification** : 2026-12-17 — **commit analysé** : `8fc41b8` (branche `videos-pauses-actives`)
+
+> Les sections 1 à 9 décrivent l'état constaté le 21/08/2026. **La section 0 reprend
+> chaque constat et dit où il en est aujourd'hui** : elle prévaut en cas d'écart.
 
 ---
 
 ## Verdict
 
-**L'application n'est pas publiable en l'état.** Trois familles de problèmes bloquent la mise en production, dans cet ordre de gravité :
+**Mis à jour le 17/12/2026.** L'audit d'août concluait que l'application n'était pas
+publiable, pour trois familles de raisons : sécurité, déploiement, conformité. **La
+première est aujourd'hui largement traitée** — 66 des 74 routes sont protégées, la
+validation d'entrée est active, les migrations existent, les secrets de repli ont
+disparu, le RBAC est en place et les identifiants sont passés en UUID. Le travail
+accompli entre septembre et décembre est substantiel et de bonne facture : les
+corrections sont commentées, testées, et documentées dans `backend/PRODUCTION.md`.
 
-1. **Sécurité** — 47 des 69 routes de l'API sont accessibles sans authentification, dont l'intégralité des données de santé et la base utilisateurs (hash de mots de passe inclus). Aucune validation d'entrée n'est active.
-2. **Déploiement** — dans la configuration `PROD` actuelle, le schéma de base de données n'est jamais créé : `synchronize` est désactivé et aucune migration n'existe. L'API ne peut pas démarrer utilement.
-3. **Conformité & stores** — la suppression de compte in-app (obligatoire chez Apple), la politique de confidentialité accessible et l'internationalisation FR/EN sont absentes ; l'hébergement actuel n'est pas compatible avec l'hébergement de données de santé en France.
+**L'application reste non publiable, mais pour d'autres raisons, moins nombreuses et
+plus circonscrites :**
 
-Le code applicatif lui-même est structuré et lisible. Les problèmes relevés sont principalement des **couches manquantes** (autorisation, validation, migrations, configuration d'environnement), pas une dette structurelle profonde. C'est une bonne nouvelle : le chemin vers la production est long mais linéaire.
+1. **Déploiement — une régression bloquante.** L'étape `production` du Dockerfile,
+   ajoutée en septembre, a été supprimée le 13 septembre sans être remplacée. En
+   l'état, un déploiement construirait l'étape `development` et ferait tourner
+   l'API en `npm run start:dev`, **en root**, sans les illustrations d'exercices.
+   C'est le point le plus grave aujourd'hui, et le moins coûteux à corriger :
+   le code supprimé est récupérable tel quel dans `ce28842` (§0.2).
+2. **Conditionnement des médias.** Les 39 vidéos ajoutées le 13 décembre
+   représentent 133,5 Mo versionnés sans Git LFS et embarqués dans le binaire
+   par `assetBundlePatterns`, ce qui place l'application à la limite des
+   plafonds de téléchargement des deux stores — pour des vidéos qu'aucun
+   lecteur ne sait encore lire (§0.3).
+3. **Conformité & stores.** La suppression de compte in-app (route API prête,
+   écran absent), la politique de confidentialité et l'internationalisation
+   FR/EN restent à faire. Ce sont des refus de soumission certains, pas des
+   risques.
+
+Deux dettes antérieures subsistent par ailleurs : le mot de passe PostgreSQL
+exposé **est toujours dans l'historique git** malgré son retrait du dépôt, et la
+réservation de créneau reste exposée à une course entre deux patients.
+
+Le diagnostic de fond n'a pas changé, et il reste encourageant : il s'agit de
+**couches manquantes et d'un conditionnement à reprendre**, pas d'une dette
+structurelle. Le chemin vers la production s'est nettement raccourci.
+
+---
+
+## 0. Mise à jour du 17/12/2026 — revérification sur `8fc41b8`
+
+L'audit initial portait sur `f3d2ff4` (3 août 2026). La branche de développement
+active (`final_branch`, puis `videos-pauses-actives`) a depuis reçu **124 fichiers
+modifiés côté backend, +7 448 / −2 069 lignes**, dont une série de commits qui
+répondent explicitement aux constats de cet audit. Chaque point ci-dessous a été
+**revérifié dans le code**, pas déduit des messages de commit.
+
+### 0.1 Ce qui est résolu
+
+| Réf. | Constat initial | Vérification sur `8fc41b8` |
+|---|---|---|
+| **Surface d'API** | 47 des 69 routes sans authentification | **66 des 74 routes protégées.** Les 8 routes ouvertes sont toutes légitimes : `GET /`, `GET /health`, `POST /user/register`, `POST /user/login`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/register-practitioner`, `GET /practitioner-profile/by-email/:email` |
+| ARC-02, SEC-05 | `ValidationPipe` global absent | `main.ts` : `whitelist: true`, `transform: true`. `forbidNonWhitelisted` reste à `false` — choix assumé et documenté, le parc mobile publié envoyant des champs surnuméraires |
+| ARC-03, DEP-01 | Aucune migration, dossier inexistant | `src/database/migrations/` avec 2 migrations, `migrationsRun: false`, exécution par `npm run migration:run` en étape distincte, jouée dans la CI |
+| ARC-04 | Seed au démarrage, Swagger public, CORS `*` | Commutateurs explicites : `MODE`, `SEED_ON_BOOT`, `SWAGGER_ENABLED`, `DB_SYNCHRONIZE`. `seed.ts` et `seedTF.ts` supprimés, seeds déplacés dans `database/seeds/` |
+| SEC-01 | Hash bcrypt renvoyé par `GET /user` | `@Exclude()` sur `password` **et** `ClassSerializerInterceptor` en `APP_INTERCEPTOR` global |
+| SEC-02, SEC-07 | `PATCH` / `DELETE /user/:id` non gardés | `JwtAuthGuard` + `assertSelfOrAdmin()` + `ParseUUIDPipe` sur chaque route à `:id` |
+| SEC-03 | Escalade de privilèges par `role` dans le DTO | Neutralisée par le `whitelist` du `ValidationPipe` |
+| SEC-04 | Énumération des comptes par e-mail | Route restreinte à une liste blanche (`PUBLIC_PRACTITIONER_EMAILS`), projection sans donnée de compte, throttle à 10 req/min |
+| SEC-08 | Secret JWT de repli `'secretKey'`, rôle perdu | Repli supprimé — démarrage en échec si `JWT_SECRET` manque. Rôle propagé jusqu'à `request.user` et **rechargé depuis la base**. Claim `typ` (access/refresh), claim `tv` comparé à `tokenVersion` : **révocation serveur effective**. Refresh token et `POST /auth/logout` implémentés |
+| SEC-10 | CORS `*` + Swagger public sur `/api` | Liste blanche `CORS_ORIGINS`, ou CORS **désactivé** en prod à défaut. Swagger fermé par défaut en prod, et protégé par Basic auth s'il est ouvert |
+| SEC-11 | `ssl: { rejectUnauthorized: false }` | Trois modes explicites (`disable` / `require` / `verify-full`), `verify-full` par défaut en prod, qui exige `POSTGRES_SSL_CA` |
+| SEC-12 | Throttler sans `trust proxy` | `TRUST_PROXY_HOPS`, 1 par défaut en prod. Quota global porté à 120 req/min, 5 req/min sur `login` |
+| SEC-14 | Ni `helmet`, ni `compression`, ni logs structurés, ni shutdown hooks | Tous présents, plus `nestjs-pino` et `x-powered-by` désactivé |
+| MET-02 | Typo `practitionerPofile` | Corrigée, plus aucune occurrence |
+| MET-03 | Hydratation non rattachée à un utilisateur | `setHydratation(dto.size, user)` |
+| MET-04 | Seed avec PII réelles à chaque démarrage | Conditionné à `SEED_ON_BOOT`, erreur bloquante au lieu d'être avalée |
+| DEP-05 | API absente de `render.yaml` | Service `back-relief-api` déclaré (`type: web`, `runtime: docker`) |
+| **§6.2** | Identifiants auto-incrémentés | **Passés en `@PrimaryGeneratedColumn('uuid')`** — la recommandation est appliquée, le futur partitionnement par cellule est débloqué |
+| — | Aucun test de l'API | 31 fichiers `*.spec.ts`, suite e2e étoffée (+279 lignes) |
+| — | Aucune documentation de production | `backend/PRODUCTION.md`, 208 lignes |
+
+**ARC-01 est partiellement résolu.** `RolesGuard` et le décorateur `@Roles()` existent et
+couvrent 23 routes : le RBAC est en place. Mais les gardes restent appliquées
+**manuellement**, module par module — il n'y a pas de garde JWT globale avec un
+décorateur `@Public()` explicite. Le résultat est bon aujourd'hui ; le risque est
+qu'une route ajoutée demain soit ouverte par oubli, sans que rien ne le signale.
+
+### 0.2 Ce qui reste ouvert
+
+| Réf. | Constat | État au 17/12/2026 |
+|---|---|---|
+| **DEP-03** | Image Docker de développement en production | 🔴 **Régression.** `ce28842` avait ajouté une étape `production` complète (build multi-étapes, `npm prune --omit=dev`, `USER node`, `HEALTHCHECK`, `CMD ["node","dist/main.js"]`). `c3dcf2f` — « separe dev to prod file » — **l'a supprimée** sans créer le fichier annoncé : `backend/Dockerfile` ne compte plus que 22 lignes et s'arrête à l'étape `development`. Or `render.yaml` ne précise aucun `target` : Docker construit donc la **dernière étape du fichier**. En l'état, la production tournerait `npm run start:dev`, **en root, en recompilant au démarrage** |
+| **DEP-04** | Médias absents de l'image | 🔴 Revient avec DEP-03 : le `COPY front-client/assets/images` se trouvait dans l'étape supprimée |
+| **SEC-06** | Mot de passe PostgreSQL versionné | ⚠️ Retiré du dépôt par `b94b145`, mais **toujours présent dans l'historique git** (introduit par `9830c53`, encore la tête de `main`). La valeur reste récupérable : **rotation et purge d'historique restent obligatoires** |
+| **MET-01** | Course sur la réservation de créneau | 🔴 Inchangé. `appointment.service.ts` lit `isBooked` puis écrit, sans transaction ni `SELECT … FOR UPDATE` : deux réservations simultanées du même créneau passent toutes les deux |
+| ARC-05 | État WebSocket en mémoire | 🔴 Inchangé (`private rooms = new Map()`). La mise à l'échelle horizontale reste fermée |
+| ARC-06 | URL ngrok en dur | 🔴 `front-client/context/SocketContext.tsx:25` pointe toujours sur `privately-beloved-cowbird.ngrok-free.app` |
+| ARC-07 | Aucune internationalisation | 🔴 Aucune bibliothèque i18n, aucun fichier de traduction |
+| ARC-08 | JWT symétrique HS256 | 🔴 Inchangé — bloque toujours le backend complémentaire (§8) |
+| SEC-13 | Autorisation des salons WebRTC | ⚠️ Le handshake vérifie désormais le jeton et son type, mais l'accès à un `roomId` n'est toujours pas lié à un rendez-vous, et `room-${Date.now()}` reste prédictible. Sans objet tant que la téléconsultation est désactivée |
+| §7.1 | Suppression de compte in-app | ⚠️ `DELETE /user/:id` existe et est correctement gardé, mais **aucun écran ne l'appelle** — le blocage Apple 5.1.1(v) subsiste |
+| §7.1 | CGU et politique de confidentialité | 🔴 Les deux lignes affichent « Bientôt ». Honnête, mais les deux stores exigent une URL de politique de confidentialité |
+| §7.3 | `eas.json` | 🔴 `EXPO_PUBLIC_API_URL` vaut toujours `https://your-production-api.com/` |
+| §7.3 | `app.json` | ⚠️ `name` et `slug` sont corrigés (« Back Relief Play » / `back-relief-app`), mais la permission Android `"NOTIFICATIONS"` reste une constante invalide |
+| — | `front-client/.env` versionné | ⚠️ Toujours suivi par git. Il ne contient que deux variables `EXPO_PUBLIC_*` (URL d'API et DSN Sentry), donc aucun secret serveur — mais le fichier n'a pas sa place dans le dépôt |
+| DEP-02 | CI | ⚠️ Nettement améliorée (migrations, tests unitaires, e2e, healthcheck, lint front). Mais elle **ne se déclenche ni sur `main`, ni sur `final_branch`, ni sur `videos-pauses-actives`** : la branche où le code vit réellement n'est pas testée. Toujours pas de `npm audit` ni de scan de secrets |
+
+### 0.3 Ce que les deux derniers commits introduisent
+
+`2adb8b2` et `8fc41b8` (13 décembre) ajoutent le contenu vidéo des pauses actives :
+**13 pauses de 3 exercices, soit 39 vidéos MP4** (1080×1440, H.264, sans son, ~1 min),
+chacune avec un aperçu JPG et des textes d'accessibilité. Le travail éditorial est
+complet et cohérent. Son conditionnement, lui, pose quatre problèmes.
+
+| # | Constat | Conséquence |
+|---|---|---|
+| **MED-01** | **133,5 Mo de MP4 versionnés sans Git LFS.** Le dépôt passe à **145 Mo** (`size-pack` 144 Mio) | Chaque `clone` et chaque build CI téléchargent 145 Mo. Les binaires sont définitivement dans l'historique : les retirer plus tard exigera une réécriture complète |
+| **MED-02** | **`assetBundlePatterns: ["assets/**"]`** embarque la totalité des 144 Mo d'assets dans le binaire | Google Play plafonne le téléchargement du module de base d'un AAB à **200 Mo** ; côté Apple, au-delà de **200 Mo** le téléchargement en données cellulaires demande une confirmation explicite. Avec 144 Mo de médias avant même le code et les bibliothèques natives, **la marge est quasi nulle** — et toute vidéo ajoutée fera franchir le seuil |
+| **MED-03** | **Aucun lecteur vidéo.** Ni `expo-av` ni `expo-video` dans `package.json`, aucun composant `<Video>` dans le code | Les 133 Mo sont aujourd'hui **embarqués mais injouables**. Le binaire porte un poids mort |
+| **MED-04** | Le backend ne peut pas servir ces vidéos | `ServeStaticModule` n'expose que `/images`, et `.dockerignore` n'autorise que `front-client/assets/images`. Servir les vidéos depuis l'API demande deux modifications, pas zéro |
+
+**La décision à prendre, et elle est structurante.**
+
+- **Embarquer** : fonctionne hors ligne, aucun coût d'hébergement, mais un binaire de ~150 Mo, une friction d'installation réelle sur un marché grand public, et **chaque correction de vidéo impose une nouvelle soumission aux stores**.
+- **Diffuser depuis l'API** : binaire allégé aux seuls aperçus JPG (≈ 3 Mo), catalogue modifiable sans republier l'app, mais nécessite du réseau et un lecteur. Les 133 Mo tiennent sans difficulté sur les 50 Go de l'instance OVHcloud.
+
+**Recommandation : diffuser depuis l'API, en conservant les aperçus JPG dans le binaire.**
+Un service de pauses actives dont le catalogue évolue ne peut pas dépendre du cycle de
+validation des stores. Le préalable est d'ajouter `/videos` à `ServeStaticModule`,
+d'autoriser `assets/videos` dans `.dockerignore`, de restreindre `assetBundlePatterns`
+aux images et aux polices, et d'installer `expo-video`.
+
+**Conséquence sur le budget (§6.3).** L'affirmation « les médias ne coûtent rien,
+6 Mo au total » est **caduque**. En diffusion depuis l'API, une estimation prudente à
+1 000 utilisateurs actifs mensuels — 3 pauses par semaine, 3 vidéos de 3,4 Mo — donne
+de l'ordre de **120 à 140 Go de trafic sortant par mois**. C'est précisément là que le
+choix d'OVHcloud devient avantageux : le trafic sortant des instances Public Cloud est
+traditionnellement non facturé, là où Google Cloud aurait facturé ce volume autour de
+**14 à 16 $/mois** depuis Montréal. **À confirmer auprès d'OVHcloud** — la politique de
+bande passante n'a pas pu être vérifiée depuis cet environnement d'audit.
 
 ---
 
@@ -312,7 +438,9 @@ Le détail des options et la décision de conception à prendre dès maintenant 
    │              (systemd)          │
    │                 │               │
    │              PostgreSQL         │   local, 50 Go SSD
-   │              + médias (6 Mo)    │
+   │          + médias (6 Mo d'images,│
+   │            + 134 Mo de vidéos    │
+   │            si diffusées, §0.3)   │
    └────────────────┬────────────────┘
                     │ pg_dump quotidien chiffré
                     ▼
@@ -424,7 +552,9 @@ Compter **2 à 3 jours** d'infrastructure en plus du P0 existant.
 
 #### Simplification acquise
 
-Sur une machine unique, **DEP-04 devient trivial** : les 6 Mo d'illustrations se copient simplement sur le disque du serveur, et `ServeStaticModule` fonctionne. Le stockage objet + CDN pour les médias n'est plus nécessaire à ce volume — il reste pertinent le jour où la médiathèque grossit.
+Sur une machine unique, **DEP-04 devient trivial** : les 6 Mo d'illustrations se copient simplement sur le disque du serveur, et `ServeStaticModule` fonctionne. Le stockage objet + CDN pour les médias n'est plus nécessaire à ce volume.
+
+> **Révision du 17/12/2026.** Les 39 vidéos ajoutées le 13 décembre portent la médiathèque à **140 Mo**. Le disque de 50 Go l'absorbe sans difficulté, mais si les vidéos sont diffusées par l'API plutôt qu'embarquées (§0.3), le trafic sortant devient un poste à part entière : de l'ordre de **120 à 140 Go par mois à 1 000 utilisateurs actifs**. Le trafic sortant des instances OVHcloud Public Cloud est traditionnellement non facturé — **à confirmer sur la première facture**. Si ce volume devait être facturé, un CDN redeviendrait pertinent.
 
 #### Hors hébergement
 
@@ -583,48 +713,52 @@ L'ajout du second backend ne doit pas précéder l'assainissement de l'existant 
 
 Les charges sont des ordres de grandeur en jours-homme, pour un développeur familier du code.
 
-### P0 — Avant toute mise en production *(≈ 14–20 j)*
+### P0 — Avant toute mise en production *(≈ 6–9 j — révisé le 17/12/2026)*
+
+Les actions 1 à 12 du plan d'août sont **faites**, à deux exceptions près reprises
+ci-dessous. Reste :
 
 | # | Action | Réf. | Charge |
 |---|---|---|---|
-| 1 | Faire tourner le secret PostgreSQL exposé et purger l'historique git | SEC-06 | 0,5 j |
-| 2 | Ajouter le `ValidationPipe` global (`whitelist`, `forbidNonWhitelisted`, `transform`) | SEC-05 | 0,5 j |
-| 3 | Guard JWT global + décorateur `@Public()` explicite, puis revue des 69 routes | SEC-01→04 | 2 j |
-| 4 | Retirer `role` des DTO publics ; forcer le rôle côté serveur | SEC-03 | 0,5 j |
-| 5 | `@Exclude()` sur `password` + `ClassSerializerInterceptor` global | SEC-01 | 0,5 j |
-| 6 | Contrôles de propriété sur toutes les routes à `:id` | SEC-07 | 2 j |
-| 7 | Hacher le mot de passe dans `UserService.update()` ; retirer le seed de production | SEC-09, MET-04 | 1 j |
-| 8 | **Créer la migration initiale ; `synchronize: false` partout ; migrations en étape de déploiement** | DEP-01 | 2 j |
-| 9 | Dockerfile multi-étapes + `.dockerignore` + utilisateur non root | DEP-03 | 1 j |
-| 10 | Retirer le secret JWT de repli ; propager `role` dans la stratégie | SEC-08 | 0,5 j |
-| 11 | CORS en liste blanche, Swagger désactivé en prod, `helmet`, `trust proxy`, `enableShutdownHooks` | SEC-10→14 | 1 j |
-| 12 | Transaction + verrou sur la réservation de créneau | MET-01 | 1 j |
-| 13 | Provisionner l'instance OVHcloud BHS5 et migrer la base | §6.3 | 1 j |
-| 14 | Durcissement serveur : pare-feu, SSH par clé, `unattended-upgrades`, `fail2ban` | §6.3 | 0,5 j |
-| 15 | nginx + Let's Encrypt sur le domaine de l'API (HTTPS obligatoire pour Apple ATS) | §6.3 | 0,5 j |
-| 16 | `pg_dump` quotidien chiffré vers Object Storage, **avec restauration testée** | §6.3 | 1 j |
-| 17 | Discriminant de résidence + passage des identifiants en UUID, avant tout partitionnement futur | §6.2 | 1–2 j |
+| 1 | **Rétablir l'étape `production` du Dockerfile** (build multi-étapes, `npm prune --omit=dev`, `USER node`, `HEALTHCHECK`, `CMD ["node","dist/main.js"]`, `COPY` des illustrations) et déclarer `target: production` dans `render.yaml` / la commande de build | DEP-03, DEP-04 | 0,5 j |
+| 2 | Faire tourner le secret PostgreSQL et **purger l'historique git** — il est encore récupérable dans `9830c53` | SEC-06 | 0,5 j |
+| 3 | Transaction + verrou `FOR UPDATE` sur la réservation de créneau | MET-01 | 1 j |
+| 4 | Remplacer l'URL ngrok en dur par `EXPO_PUBLIC_API_URL` dans `SocketContext.tsx` | ARC-06 | 0,25 j |
+| 5 | Renseigner `EXPO_PUBLIC_API_URL` dans `eas.json` ; retirer `front-client/.env` du suivi git ; corriger la permission Android `NOTIFICATIONS` | §7.3 | 0,5 j |
+| 6 | Étendre les déclencheurs de la CI à la branche de développement réelle ; ajouter `npm audit` et un scan de secrets | DEP-02 | 0,5 j |
+| 7 | Provisionner l'instance OVHcloud BHS5 et migrer la base | §6.3 | 1 j |
+| 8 | Durcissement serveur : pare-feu, SSH par clé, `unattended-upgrades`, `fail2ban` | §6.3 | 0,5 j |
+| 9 | nginx + Let's Encrypt sur le domaine de l'API (HTTPS obligatoire pour Apple ATS) | §6.3 | 0,5 j |
+| 10 | `pg_dump` quotidien chiffré vers Object Storage, **avec restauration testée** | §6.3 | 1 j |
+| 11 | Ajouter le discriminant de résidence (`region` / `data_residency`) — le passage en UUID est fait | §6.2 | 0,5 j |
 
-### P1 — Avant soumission aux stores *(≈ 10–15 j)*
+### P0 bis — Conditionnement des médias *(≈ 2–3 j)*
+
+À trancher avant la première build soumise, parce que la décision change le binaire
+et le coût d'hébergement (§0.3).
 
 | # | Action | Réf. | Charge |
 |---|---|---|---|
-| 18 | Suppression de compte in-app + route API + page web de suppression | §7.1, §7.2 | 2 j |
-| 19 | Écrans CGU et politique de confidentialité (et brancher les boutons inertes) | §7.1 | 1,5 j |
-| 20 | Refresh token + révocation à la déconnexion | SEC-08 | 2 j |
-| 21 | i18n FR/EN, y compris fiches store | §7.4 | 3–4 j |
-| 22 | Corriger `app.json` et `eas.json` (nom, scheme, permissions, URL, submit) | §7.3 | 1 j |
-| 23 | Déplacer les médias vers un stockage objet + CDN | DEP-04 | 1,5 j |
-| 24 | Corriger MET-02 (typo relation), MET-03 (hydratation), MET-05, MET-09, MET-10 | §3 | 1,5 j |
-| 25 | Sentry backend, logs structurés, `/ready` | DEP-07 | 1 j |
-| 26 | Déclarer l'API dans `render.yaml` ou son équivalent chez le nouvel hébergeur | DEP-05 | 0,5 j |
-| 27 | Formulaires Data safety, Health Apps, App Privacy ; comptes de démonstration | §7 | 1 j |
+| 12 | Décider : vidéos embarquées ou diffusées par l'API. **Recommandation : diffusées** | MED-02 | — |
+| 13 | Si diffusées : exposer `/videos` dans `ServeStaticModule`, autoriser `assets/videos` dans `.dockerignore`, restreindre `assetBundlePatterns` aux images et polices, installer `expo-video` et brancher le lecteur | MED-02→04 | 2 j |
+| 14 | Sortir les 133 Mo de MP4 de l'historique git, ou basculer `assets/videos` sous Git LFS | MED-01 | 0,5–1 j |
+
+### P1 — Avant soumission aux stores *(≈ 7–11 j)*
+
+| # | Action | Réf. | Charge |
+|---|---|---|---|
+| 15 | Écran de suppression de compte in-app + page web de suppression — la route `DELETE /user/:id` est prête et gardée | §7.1, §7.2 | 1 j |
+| 16 | Écrans CGU et politique de confidentialité, à la place des mentions « Bientôt » | §7.1 | 1,5 j |
+| 17 | i18n FR/EN, y compris fiches store | §7.4 | 3–4 j |
+| 18 | Corriger MET-05, MET-09, MET-10, MET-11 (MET-02 et MET-03 sont faits) | §3 | 1 j |
+| 19 | Sentry backend et `/ready` — les logs structurés sont faits (`nestjs-pino`) | DEP-07 | 0,5 j |
+| 20 | Formulaires Data safety, Health Apps, App Privacy ; comptes de démonstration | §7 | 1 j |
 
 ### P2 — Post-lancement / préparation de l'extension *(≈ 15–20 j)*
 
 | # | Action | Réf. |
 |---|---|---|
-| 24 | RBAC (`RolesGuard` + `@Roles()`) | §8.1 |
+| 21 | Garde JWT **globale** + décorateur `@Public()`, pour que toute route ajoutée soit protégée par défaut (le RBAC lui-même est fait) | ARC-01, §8.1 |
 | 25 | Passage à RS256/EdDSA + JWKS | §8.1 |
 | 26 | Préfixe `/api/v1` et contrat OpenAPI publié | §8.1 |
 | 27 | Notifications push serveur (jetons + envoi + rappels de rendez-vous) | MET-07 |
@@ -642,7 +776,30 @@ Client WebRTC (`react-native-webrtc`), serveur TURN, permissions caméra/micro e
 
 ## Annexe — Inventaire des routes publiques
 
-47 routes accessibles sans authentification (sur 69) :
+### État au 17/12/2026 (`8fc41b8`) — 8 routes ouvertes sur 74
+
+```
+GET    /                                       sonde racine
+GET    /health                                 sonde de disponibilité
+POST   /user/register                          inscription patient
+POST   /user/login                             connexion
+POST   /auth/login                             connexion (5 req/min)
+POST   /auth/refresh                           renouvellement de jeton (20 req/min)
+POST   /auth/register-practitioner             inscription praticien (5 req/min)
+GET    /practitioner-profile/by-email/:email   liste blanche PUBLIC_PRACTITIONER_EMAILS,
+                                               projection sans donnée de compte, 10 req/min
+```
+
+Les 66 autres routes sont couvertes par `JwtAuthGuard`, le plus souvent au niveau du
+contrôleur, et 23 d'entre elles par `RolesGuard` + `@Roles()`. Le conflit de route sur
+`GET /health` a disparu : `AppModule` ne déclare plus que `AppController`, chaque module
+porte désormais son propre contrôleur. La sonde mériterait tout de même un chemin dédié
+(`/healthz`) pour lever toute ambiguïté avec le module métier `health`.
+
+### État au 21/08/2026 (`f3d2ff4`) — 47 routes ouvertes sur 69
+
+Conservé pour mémoire, afin de mesurer l'écart.
+
 
 ```
 GET    /                                    GET    /notification/:id
@@ -672,4 +829,4 @@ GET    /notification                        PATCH  /user/:id
                                             POST   /user/register
 ```
 
-Note : `GET /health` est déclaré deux fois — sonde de disponibilité dans `AppController` et lecture des relevés de douleur dans `HealthController`. `AppController` étant enregistré en premier, c'est la sonde qui répond et le listing des relevés qui est masqué. Le conflit doit être levé explicitement : la sonde mérite un chemin dédié (`/healthz`), et le module métier un préfixe distinct.
+Note (août 2026) : `GET /health` était déclaré deux fois — sonde de disponibilité dans `AppController` et lecture des relevés de douleur dans `HealthController`. `AppController` étant enregistré en premier, c'est la sonde qui répond et le listing des relevés qui est masqué. Le conflit doit être levé explicitement : la sonde mérite un chemin dédié (`/healthz`), et le module métier un préfixe distinct.
