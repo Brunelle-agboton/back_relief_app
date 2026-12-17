@@ -1,0 +1,106 @@
+{
+ "pause": {
+  "nom": "Corps en éveil",
+  "theme": "Mixte",
+  "duree": "3 min",
+  "description": "3 exercices d'1 minute : jambes, tronc, dos."
+ },
+ "exercices": [
+  {
+   "fichier": "1-Montees-de-genou.mp4",
+   "titre": "Montées de genou",
+   "zone": "Jambes",
+   "consignes": [
+    "Mains au bureau",
+    "Dos droit",
+    "Genou vers la poitrine"
+   ],
+   "consignes_affichage_s": [
+    [
+     0,
+     4
+    ],
+    [
+     4,
+     8
+    ],
+    [
+     8,
+     12
+    ]
+   ],
+   "rappel_respiration": "Respire librement, ne bloque pas ta respiration.",
+   "rappel_respiration_affichage_s": [
+    [
+     12,
+     15.5
+    ]
+   ],
+   "texte_alternatif": "Mains posées sur le bureau, corps incliné et dos droit. Monte un genou vers la poitrine, puis l'autre, en alternance. 1 minute. Respire librement."
+  },
+  {
+   "fichier": "2-Coude-genou.mp4",
+   "titre": "Coude-genou",
+   "zone": "Tronc",
+   "consignes": [
+    "Dos droit",
+    "Coude vers genou",
+    "Alterne les côtés"
+   ],
+   "consignes_affichage_s": [
+    [
+     0,
+     4
+    ],
+    [
+     4,
+     8
+    ],
+    [
+     8,
+     12
+    ]
+   ],
+   "rappel_respiration": "Respire librement, ne bloque pas ta respiration.",
+   "rappel_respiration_affichage_s": [
+    [
+     12,
+     15.5
+    ]
+   ],
+   "texte_alternatif": "Assis, dos droit, mains près des oreilles. Monte un genou et approche le coude opposé, puis change de côté. 1 minute. Respire librement."
+  },
+  {
+   "fichier": "3-Bras-en-W.mp4",
+   "titre": "Bras en W",
+   "zone": "Dos",
+   "consignes": [
+    "Dos au mur",
+    "Coudes au mur",
+    "Glisse lentement"
+   ],
+   "consignes_affichage_s": [
+    [
+     0,
+     4
+    ],
+    [
+     4,
+     8
+    ],
+    [
+     8,
+     12
+    ]
+   ],
+   "rappel_respiration": "Respire librement, ne bloque pas ta respiration.",
+   "rappel_respiration_affichage_s": [
+    [
+     12,
+     15.5
+    ]
+   ],
+   "texte_alternatif": "Dos, tête et coudes contre le mur, bras pliés en W. Fais glisser les bras vers le haut le long du mur, puis redescends lentement. 1 minute. Respire librement."
+  }
+ ]
+}

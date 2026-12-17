@@ -1,0 +1,106 @@
+{
+ "pause": {
+  "nom": "Posture au mur",
+  "theme": "Mur",
+  "duree": "3 min",
+  "description": "3 exercices d'1 minute : jambes, tronc, dos."
+ },
+ "exercices": [
+  {
+   "fichier": "1-Squat-au-mur.mp4",
+   "titre": "Squat au mur",
+   "zone": "Jambes",
+   "consignes": [
+    "Dos au mur",
+    "Genoux à 90°",
+    "Genoux dans l’axe"
+   ],
+   "consignes_affichage_s": [
+    [
+     0,
+     4
+    ],
+    [
+     4,
+     8
+    ],
+    [
+     8,
+     12
+    ]
+   ],
+   "rappel_respiration": "Respire librement, ne bloque pas ta respiration.",
+   "rappel_respiration_affichage_s": [
+    [
+     12,
+     15.5
+    ]
+   ],
+   "texte_alternatif": "Dos contre le mur, pieds avancés écartés à largeur de hanches, bras croisés sur la poitrine. Descends le long du mur jusqu'à ce que les genoux forment un angle droit, puis remonte. Genoux dans l'axe des pieds. 1 minute. Respire librement."
+  },
+  {
+   "fichier": "2-Pompes-au-mur.mp4",
+   "titre": "Pompes au mur",
+   "zone": "Tronc",
+   "consignes": [
+    "Corps aligné",
+    "Ventre serré",
+    "Coudes à 45°"
+   ],
+   "consignes_affichage_s": [
+    [
+     0,
+     4
+    ],
+    [
+     4,
+     8
+    ],
+    [
+     8,
+     12
+    ]
+   ],
+   "rappel_respiration": "Respire librement, ne bloque pas ta respiration.",
+   "rappel_respiration_affichage_s": [
+    [
+     12,
+     15.5
+    ]
+   ],
+   "texte_alternatif": "Face au mur, mains à plat à hauteur d'épaules, pieds reculés. Corps droit et ventre serré, plie les coudes pour approcher la poitrine du mur, puis repousse. Coudes à environ 45° du corps. 1 minute. Respire librement."
+  },
+  {
+   "fichier": "3-Bras-en-W.mp4",
+   "titre": "Bras en W",
+   "zone": "Dos",
+   "consignes": [
+    "Dos au mur",
+    "Coudes au mur",
+    "Glisse lentement"
+   ],
+   "consignes_affichage_s": [
+    [
+     0,
+     4
+    ],
+    [
+     4,
+     8
+    ],
+    [
+     8,
+     12
+    ]
+   ],
+   "rappel_respiration": "Respire librement, ne bloque pas ta respiration.",
+   "rappel_respiration_affichage_s": [
+    [
+     12,
+     15.5
+    ]
+   ],
+   "texte_alternatif": "Dos, tête et coudes contre le mur, bras pliés en W. Fais glisser les bras vers le haut le long du mur, puis redescends lentement. 1 minute. Respire librement."
+  }
+ ]
+}

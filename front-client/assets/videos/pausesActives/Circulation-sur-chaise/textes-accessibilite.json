@@ -1,0 +1,106 @@
+{
+ "pause": {
+  "nom": "Circulation sur chaise",
+  "theme": "Chaise",
+  "duree": "3 min",
+  "description": "3 exercices d'1 minute : mollets, jambes, tronc."
+ },
+ "exercices": [
+  {
+   "fichier": "1-Montee-sur-pointes.mp4",
+   "titre": "Montée sur pointes",
+   "zone": "Mollets",
+   "consignes": [
+    "Main au dossier",
+    "Monte sur pointes",
+    "Redescends lentement"
+   ],
+   "consignes_affichage_s": [
+    [
+     0,
+     4
+    ],
+    [
+     4,
+     8
+    ],
+    [
+     8,
+     12
+    ]
+   ],
+   "rappel_respiration": "Respire librement, ne bloque pas ta respiration.",
+   "rappel_respiration_affichage_s": [
+    [
+     12,
+     15.5
+    ]
+   ],
+   "texte_alternatif": "Debout, une main sur le dossier de la chaise, pieds écartés à largeur de hanches. Monte lentement sur la pointe des pieds, puis redescends en contrôlant. Le corps reste droit. 1 minute. Respire librement."
+  },
+  {
+   "fichier": "2-Extension-du-genou.mp4",
+   "titre": "Extension du genou",
+   "zone": "Jambes",
+   "consignes": [
+    "Dos droit",
+    "Jambe tendue",
+    "Pointe vers toi"
+   ],
+   "consignes_affichage_s": [
+    [
+     0,
+     4
+    ],
+    [
+     4,
+     8
+    ],
+    [
+     8,
+     12
+    ]
+   ],
+   "rappel_respiration": "Respire librement, ne bloque pas ta respiration.",
+   "rappel_respiration_affichage_s": [
+    [
+     12,
+     15.5
+    ]
+   ],
+   "texte_alternatif": "Assis, dos droit. Tends une jambe devant toi, pointe du pied vers toi, puis repose-la. Alterne les jambes. 1 minute. Respire librement."
+  },
+  {
+   "fichier": "3-Rotation-du-buste.mp4",
+   "titre": "Rotation du buste",
+   "zone": "Tronc",
+   "consignes": [
+    "Dos droit",
+    "Bassin immobile",
+    "Tourne lentement"
+   ],
+   "consignes_affichage_s": [
+    [
+     0,
+     4
+    ],
+    [
+     4,
+     8
+    ],
+    [
+     8,
+     12
+    ]
+   ],
+   "rappel_respiration": "Respire librement, ne bloque pas ta respiration.",
+   "rappel_respiration_affichage_s": [
+    [
+     12,
+     15.5
+    ]
+   ],
+   "texte_alternatif": "Assis, dos droit, bras croisés sur la poitrine. Tourne le buste d'un côté puis de l'autre, le bassin reste immobile. 1 minute. Respire librement."
+  }
+ ]
+}

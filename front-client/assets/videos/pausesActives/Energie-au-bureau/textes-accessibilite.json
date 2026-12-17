@@ -1,0 +1,106 @@
+{
+ "pause": {
+  "nom": "Énergie au bureau",
+  "theme": "Bureau",
+  "duree": "3 min",
+  "description": "3 exercices d'1 minute : jambes, tronc, bras."
+ },
+ "exercices": [
+  {
+   "fichier": "1-Montees-de-genou.mp4",
+   "titre": "Montées de genou",
+   "zone": "Jambes",
+   "consignes": [
+    "Mains au bureau",
+    "Dos droit",
+    "Genou vers la poitrine"
+   ],
+   "consignes_affichage_s": [
+    [
+     0,
+     4
+    ],
+    [
+     4,
+     8
+    ],
+    [
+     8,
+     12
+    ]
+   ],
+   "rappel_respiration": "Respire librement, ne bloque pas ta respiration.",
+   "rappel_respiration_affichage_s": [
+    [
+     12,
+     15.5
+    ]
+   ],
+   "texte_alternatif": "Mains posées sur le bureau, corps incliné et dos droit. Monte un genou vers la poitrine, puis l'autre, en alternance. 1 minute. Respire librement."
+  },
+  {
+   "fichier": "2-Gainage-au-bureau.mp4",
+   "titre": "Gainage au bureau",
+   "zone": "Tronc",
+   "consignes": [
+    "Corps aligné",
+    "Ventre serré",
+    "Tiens la position"
+   ],
+   "consignes_affichage_s": [
+    [
+     0,
+     4
+    ],
+    [
+     4,
+     8
+    ],
+    [
+     8,
+     12
+    ]
+   ],
+   "rappel_respiration": "Respire librement, ne bloque pas ta respiration.",
+   "rappel_respiration_affichage_s": [
+    [
+     12,
+     15.5
+    ]
+   ],
+   "texte_alternatif": "Mains posées sur le bureau, bras tendus, pieds reculés. Garde le corps aligné des épaules aux chevilles, ventre serré, et tiens la position. 1 minute. Respire librement."
+  },
+  {
+   "fichier": "3-Pompes-au-bureau.mp4",
+   "titre": "Pompes au bureau",
+   "zone": "Bras",
+   "consignes": [
+    "Corps aligné",
+    "Mains largeur épaules",
+    "Coudes à 45°"
+   ],
+   "consignes_affichage_s": [
+    [
+     0,
+     4
+    ],
+    [
+     4,
+     8
+    ],
+    [
+     8,
+     12
+    ]
+   ],
+   "rappel_respiration": "Respire librement, ne bloque pas ta respiration.",
+   "rappel_respiration_affichage_s": [
+    [
+     12,
+     15.5
+    ]
+   ],
+   "texte_alternatif": "Mains sur le bord du bureau à largeur d'épaules, pieds reculés, corps aligné. Plie les coudes pour approcher la poitrine du bureau, puis repousse. Coudes à environ 45° du corps. 1 minute. Respire librement."
+  }
+ ]
+}
