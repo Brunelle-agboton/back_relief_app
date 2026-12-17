@@ -1,0 +1,45 @@
+# Git LFS — médias binaires volumineux
+#
+# PRÉREQUIS : git-lfs installé sur chaque poste (`git lfs install`). Sans lui,
+# un commit touchant un fichier suivi échoue — « filter 'lfs' is not available ».
+
+# ---------------------------------------------------------------------------
+# Extensions suivies : celles dont AUCUN fichier n'existe encore dans le dépôt.
+# ---------------------------------------------------------------------------
+*.mov  filter=lfs diff=lfs merge=lfs -text
+*.webm filter=lfs diff=lfs merge=lfs -text
+*.m4v  filter=lfs diff=lfs merge=lfs -text
+*.m4a  filter=lfs diff=lfs merge=lfs -text
+*.aac  filter=lfs diff=lfs merge=lfs -text
+*.mp3  filter=lfs diff=lfs merge=lfs -text
+*.ogg  filter=lfs diff=lfs merge=lfs -text
+
+# ---------------------------------------------------------------------------
+# *.mp4 DÉLIBÉRÉMENT ABSENT DE CETTE LISTE — ce n'est pas un oubli.
+# ---------------------------------------------------------------------------
+# Les 39 vidéos des pauses actives (134 Mo) sont DÉJÀ commitées en blobs git
+# ordinaires. Déclarer `*.mp4 filter=lfs` ici a été testé le 17/12/2026 et
+# produit un piège : le filtre `clean` réduit chaque vidéo à un pointeur de
+# 132 octets aux yeux de git. L'arbre de travail reste correct, mais
+#
+#   - dès qu'un `touch`, un checkout ou un changement de branche invalide le
+#     cache `stat` de git, les 39 vidéos apparaissent « modifiées » (mesuré :
+#     39/39 après `touch`, 35/39 après un switch) ;
+#   - un `git commit -a` à ce moment-là remplacerait les vidéos par leurs
+#     pointeurs, en laissant les blobs d'origine dans l'historique — soit les
+#     134 Mo stockés DEUX fois.
+#
+# `*.mp4` rejoindra cette liste lors de la migration d'historique, que
+# `git lfs migrate import` écrit lui-même. Voir docs/RUNBOOK-GIT-LFS.md.
+#
+# Entre-temps, une vidéo ajoutée entrera en blob git ordinaire : sans
+# conséquence, la migration la balaiera avec les autres.
+
+# ---------------------------------------------------------------------------
+# *.wav également absent : 2 fichiers sont déjà dans l'arbre
+# (front-client/local/assets/notification_sound*.wav), même piège.
+# ---------------------------------------------------------------------------
+
+# HORS LFS de façon permanente : *.jpg, *.png, *.ttf.
+# Posters ~80 Ko pièce (3,0 Mo au total), polices 528 Ko. Les passer en LFS
+# coûterait un aller-retour réseau par fichier au checkout pour un gain nul.

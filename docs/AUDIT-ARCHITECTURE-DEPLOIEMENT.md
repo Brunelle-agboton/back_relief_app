@@ -32,9 +32,11 @@ plus circonscrites :**
 2. **Conditionnement des médias — partiellement corrigé le 17/12/2026.**
    Les vidéos ne sont plus embarquées : la charge d'assets du binaire passe de
    143 Mo à **9,6 Mo**, et l'API les sert sur `/videos`. Restent deux points :
-   les 133,5 Mo sont toujours **dans l'historique git** sans Git LFS (MED-01),
-   et **aucun lecteur n'existe encore** côté application (MED-03), donc les
-   vidéos restent injouables (§0.3).
+   les 133,5 Mo sont toujours **dans l'historique git** (MED-01 — Git LFS armé
+   pour les futurs médias le 17/12/2026, mais la migration d'historique, seule
+   à libérer les 134 Mo, reste à autoriser : elle réécrit `main`,
+   cf. `docs/RUNBOOK-GIT-LFS.md`), et **aucun lecteur n'existe encore** côté
+   application (MED-03), donc les vidéos restent injouables (§0.3).
 3. **Conformité & stores.** La suppression de compte in-app (route API prête,
    écran absent), la politique de confidentialité et l'internationalisation
    FR/EN restent à faire. Ce sont des refus de soumission certains, pas des
@@ -118,7 +120,7 @@ complet et cohérent. Son conditionnement, lui, pose quatre problèmes.
 
 | # | Constat | Conséquence |
 |---|---|---|
-| **MED-01** | **133,5 Mo de MP4 versionnés sans Git LFS.** Le dépôt passe à **145 Mo** (`size-pack` 144 Mio) | Chaque `clone` et chaque build CI téléchargent 145 Mo. Les binaires sont définitivement dans l'historique : les retirer plus tard exigera une réécriture complète |
+| **MED-01** | **133,5 Mo de MP4 versionnés sans Git LFS.** Le dépôt passe à **145 Mo** (`size-pack` 143,8 Mio, dont **140 Mo de MP4 = 97 %**) | Chaque `clone` et chaque build CI téléchargent 145 Mo. **Partiellement traité le 17/12/2026** : `.gitattributes` bascule en LFS les formats encore absents du dépôt (`.mov`, `.webm`, `.m4v`, `.m4a`, `.aac`, `.mp3`, `.ogg`). **`.mp4` en est exclu à dessein** : le suivi rétroactif d'un binaire déjà commité est un piège — mesuré, il fait apparaître les 39 vidéos comme modifiées dès qu'un `touch` invalide le cache `stat` de git, et un `commit -a` les remplacerait par des pointeurs de 132 octets tout en conservant les blobs, stockant les 134 Mo deux fois. La migration de l'historique — mesurée à **143,8 Mio → 10,1 Mio** de `size-pack`, 39/39 vidéos vérifiées bit à bit — impose de **force-pusher les 10 branches, `main` comprise**, et casse les PR #13 et #5 : elle attend un feu vert. Procédure complète et rayon d'impact dans `docs/RUNBOOK-GIT-LFS.md` |
 | **MED-02** | ✅ **Corrigé le 17/12/2026.** `assetBundlePatterns` est restreint à `assets/images/**`, `assets/fonts/**` et aux seuls `.jpg` / `.json` du pack vidéo : la charge d'assets embarquée passe de **143 Mo à 9,6 Mo**, soit **133,5 Mo retirés du binaire**. | Constat initial : `assetBundlePatterns: ["assets/**"]` embarquait la totalité des assets, face au plafond de **200 Mo** de téléchargement du module de base d'un AAB chez Google Play et au seuil de **200 Mo** au-delà duquel Apple demande une confirmation en données cellulaires. La marge est désormais large |
 | **MED-03** | **Aucun lecteur vidéo.** Ni `expo-av` ni `expo-video` dans `package.json`, aucun composant `<Video>` dans le code | Les 133 Mo sont aujourd'hui **embarqués mais injouables**. Le binaire porte un poids mort |
 | **MED-04** | ✅ **Corrigé le 17/12/2026.** `ServeStaticModule` expose `/videos` en plus de `/images`, via `MEDIA_VIDEOS_PATH`. | **Vérifié fonctionnellement** : `200` avec `application/mp4`, `Accept-Ranges: bytes`, et une requête `Range` répond `206 Partial Content` — indispensable, sans quoi impossible de se déplacer dans une vidéo. Les fichiers ne sont **pas** copiés dans l'image, qu'ils grossiraient de 134 Mo, mais montés depuis l'hôte ; nginx les sert directement en production (`backend/PRODUCTION.md` §5) |
@@ -767,7 +769,7 @@ et le coût d'hébergement (§0.3).
 | ~~12~~ | ~~Décider : vidéos embarquées ou diffusées par l'API~~ — **tranché le 17/12/2026 : diffusées par l'API** | MED-02 | ✅ |
 | ~~13a~~ | ~~Exposer `/videos` et restreindre `assetBundlePatterns`~~ — **fait le 17/12/2026**, vérifié jusqu'aux requêtes `Range` | MED-02, MED-04 | ✅ |
 | 13b | Installer `expo-video`, brancher le lecteur sur `pauses.json` et transmettre `texte_alternatif` au lecteur d'écran | MED-03 | 1,5 j |
-| 14 | Sortir les 133 Mo de MP4 de l'historique git, ou basculer `assets/videos` sous Git LFS | MED-01 | 0,5–1 j |
+| 14 | ~~Déclarer les médias en Git LFS~~ ✅ **fait** (`.gitattributes`) — reste la **migration d'historique** : gain mesuré 143,8 Mio → 10,1 Mio, mais force-push des 10 branches et PR #13/#5 à solder d'abord (`docs/RUNBOOK-GIT-LFS.md`) | MED-01 | 0,5 j + fenêtre équipe |
 
 ### P1 — Avant soumission aux stores *(≈ 7–11 j)*
 
