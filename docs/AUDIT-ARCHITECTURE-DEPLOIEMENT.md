@@ -101,7 +101,7 @@ qu'une route ajoutée demain soit ouverte par oubli, sans que rien ne le signale
 | ARC-07 | Aucune internationalisation | 🔴 Aucune bibliothèque i18n, aucun fichier de traduction |
 | ARC-08 | JWT symétrique HS256 | 🔴 Inchangé — bloque toujours le backend complémentaire (§8) |
 | SEC-13 | Autorisation des salons WebRTC | ⚠️ Le handshake vérifie désormais le jeton et son type, mais l'accès à un `roomId` n'est toujours pas lié à un rendez-vous, et `room-${Date.now()}` reste prédictible. Sans objet tant que la téléconsultation est désactivée |
-| §7.1 | Suppression de compte in-app | ⚠️ `DELETE /user/:id` existe et est correctement gardé, mais **aucun écran ne l'appelle** — le blocage Apple 5.1.1(v) subsiste |
+| §7.1 | Suppression de compte in-app | 🔴 **Pire que constaté en août.** La route existe et est correctement gardée, mais aucun écran ne l'appelle **et elle est non fonctionnelle** : six clés étrangères vers `user` (`pain_record`, `hydration_record`, `activity`, `notification`, `appointments.patient_id`, `appointments.cancelled_by`) sont en `ON DELETE NO ACTION`. Dès qu'un utilisateur a saisi un seul relevé, la suppression échoue sur une violation d'intégrité. Voir CONF-02 du brief |
 | §7.1 | CGU et politique de confidentialité | 🔴 Les deux lignes affichent « Bientôt ». Honnête, mais les deux stores exigent une URL de politique de confidentialité |
 | §7.3 | `eas.json` | 🔴 `EXPO_PUBLIC_API_URL` vaut toujours `https://your-production-api.com/` |
 | §7.3 | `app.json` | ⚠️ `name` et `slug` sont corrigés (« Back Relief Play » / `back-relief-app`), mais la permission Android `"NOTIFICATIONS"` reste une constante invalide |
@@ -386,15 +386,17 @@ Pas de `helmet`, pas de `compression`, pas de `enableShutdownHooks()` (les dépl
 
 Cette section relève des exigences applicables ; elle ne constitue pas un avis juridique. Une validation par un conseil spécialisé est recommandée avant lancement.
 
+> **Les points bloquants de cette section sont compilés en consignes actionnables dans [`docs/BRIEF-CONFORMITE-V1.md`](BRIEF-CONFORMITE-V1.md)** (révisé le 17/12/2026), établi en tenant compte du fait que **la visioconférence est hors périmètre du premier déploiement**. Ce brief prévaut sur les tableaux ci-dessous pour la V1 : il en retire ce que la désactivation de la téléconsultation rend sans objet, et corrige un point sur la Loi 96.
+
 ### 5.1 France / Union européenne
 
 | Sujet | Exigence | État |
 |---|---|---|
 | **Nature des données** | Les relevés de douleur, l'hydratation et les rendez-vous avec un praticien sont des **données de santé** (RGPD art. 9) | Traitées sans protection (§2) |
-| **Base légale** | Consentement explicite, recueilli séparément des CGU | Absent |
+| **Base légale** | Consentement explicite, recueilli séparément des CGU | **Absent** — aucune case d'acceptation dans le parcours d'inscription, alors que celui-ci collecte âge, sexe, poids et taille (CONF-01 du brief) |
 | **Hébergement (HDS)** | L'hébergement de données de santé produites dans un contexte de **prévention, diagnostic ou soin** impose un hébergeur **certifié HDS** (art. L1111-8 CSP) | Sans objet tant que la téléconsultation est désactivée (§5.3). OVHcloud est certifié HDS sur ses régions françaises, ce qui ouvre la cellule France sans changer de fournisseur |
 | **Résidence des données** | Non obligatoire, mais fortement attendue en UE pour ce type de service | Base actuellement hors UE |
-| **Droits des personnes** | Accès, rectification, effacement, portabilité | Aucun mécanisme |
+| **Droits des personnes** | Accès, rectification, effacement, portabilité | Rectification possible (`PATCH /user/me`). **Effacement cassé** : six clés étrangères vers `user` sont en `ON DELETE NO ACTION`, donc `DELETE /user/:id` échoue dès qu'un relevé existe (CONF-02). Accès et portabilité : aucun export |
 | **Sous-traitants** | DPA signés (hébergeur, Sentry), registre des traitements | À constituer |
 | **Sécurité** | Art. 32 — chiffrement, contrôle d'accès, journalisation | Non satisfait |
 
@@ -411,7 +413,9 @@ Il faut également veiller au **positionnement produit** : toute allégation de 
 | **Loi 96** (Québec) | Le français doit être disponible et de qualité au moins équivalente aux autres langues |
 | **Marché anglophone** | Le reste du Canada attend une interface en anglais |
 
-Les données du seed (`America/Montreal`, « Établissement de santé canadien ») confirment un ciblage québécois. Le stack actuel étant hébergé hors Québec, une **EFVP sera requise**.
+Les données du seed (`America/Montreal`, « Établissement de santé canadien ») confirment un ciblage québécois.
+
+> **Révision du 17/12/2026 — deux points de ce tableau tombent.** L'hébergement retenu étant à **Beauharnois, au Québec**, les données ne sortent pas de la province : **l'EFVP pour transfert hors Québec est sans objet**. Et l'application étant intégralement en français, sans bibliothèque i18n, **la Loi 96 est satisfaite par défaut** — le point redeviendra sensible le jour où une version anglaise sera ajoutée, le français devant alors rester au moins équivalent. Ce qui reste fermé est le marché anglophone, question commerciale et non réglementaire.
 
 ### 5.3 Synthèse de la contrainte bi-juridictionnelle
 
