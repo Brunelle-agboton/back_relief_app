@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 
+import { HealthDisclaimerNote } from '@/components/HealthDisclaimerNote';
 import {
   Button,
   Card,
@@ -151,6 +152,9 @@ export default function ProgramDetailScreen() {
           ))}
         </View>
       </Card>
+
+      {/* CONF-04 : rappel de l'avertissement avant de lancer une pause. */}
+      <HealthDisclaimerNote />
 
       <View style={styles.footer}>
         <Button

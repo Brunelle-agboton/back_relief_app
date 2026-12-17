@@ -1,4 +1,5 @@
 import { initSentry, Sentry } from '../utils/sentry';
+import { HealthDisclaimerGate } from '@/components/HealthDisclaimerGate';
 import { ThemeProvider as NavigationThemeProvider } from '@react-navigation/native';
 
 initSentry();
@@ -236,6 +237,8 @@ function RootLayout() {
             />
             <Stack.Screen name="+not-found" />
           </Stack>
+          {/* CONF-04 : avertissement santé au premier lancement. */}
+          <HealthDisclaimerGate />
         </SocketProvider>
         </AuthProvider>
         </ThemedChrome>
