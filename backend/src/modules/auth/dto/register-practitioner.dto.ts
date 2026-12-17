@@ -19,6 +19,7 @@ import {
   ToJsonArray,
   ToJsonObject,
 } from '../../../common/transforms/coerce';
+import { RegistrationConsentDto } from '../../user/dto/registration-consent.dto';
 
 class AppointmentSlotDto {
   @IsString()
@@ -31,7 +32,7 @@ class AppointmentSlotDto {
  * disponibilités) sont optionnels, sinon l'activation du ValidationPipe
  * rejetterait l'inscription praticien telle que l'envoie le client mobile.
  */
-export class RegisterPractitionerDto {
+export class RegisterPractitionerDto extends RegistrationConsentDto {
   @IsString()
   @MinLength(3)
   userName: string;

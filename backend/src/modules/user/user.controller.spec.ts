@@ -72,6 +72,8 @@ describe('UserController', () => {
         numberTraining: 3,
         restReminder: true,
         drinkReminder: true,
+        acceptTerms: true,
+        consentHealthData: true,
       };
       const user = new User();
       mockUserService.create.mockResolvedValue(user);

@@ -14,7 +14,12 @@ import { AuthService } from '../src/modules/auth/auth.service';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { JwtStrategy } from '../src/modules/auth/jwt.strategy';
-import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import {
+  getStorageToken,
+  ThrottlerGuard,
+  ThrottlerModule,
+  ThrottlerStorageService,
+} from '@nestjs/throttler';
 import { APP_GUARD, APP_INTERCEPTOR, Reflector } from '@nestjs/core';
 import { User } from '../src/modules/user/entities/user.entity';
 import { UserRole } from '../src/common/enums/user-role.enum';
@@ -107,6 +112,10 @@ describe('E2E — flux HTTP critiques', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    // L'inscription est limitée à 5 appels par minute et par adresse : un
+    // fichier de tests qui l'appelle plus souvent atteindrait ce plafond. Le
+    // compteur est remis à zéro entre deux tests plutôt que le plafond relâché.
+    app.get<ThrottlerStorageService>(getStorageToken()).storage.clear();
     // Contexte d'authentification par défaut : utilisateur 1, jeton non révoqué.
     mockUserService.findAuthContext.mockResolvedValue({
       id: UUID_A,
@@ -178,6 +187,31 @@ describe('E2E — flux HTTP critiques', () => {
   // ─── SEC-05 : validation et whitelist ───────────────────────────────────────
 
   describe('POST /user/register — validation globale', () => {
+    // CONF-01 : pas d'inscription sans les deux consentements explicites.
+    it.each([
+      ['absents', {}],
+      ['CGU refusées', { acceptTerms: false, consentHealthData: true }],
+      [
+        'données de santé refusées',
+        { acceptTerms: true, consentHealthData: false },
+      ],
+    ])(
+      'retourne 400 si les consentements sont %s',
+      async (_label, consents) => {
+        await request(app.getHttpServer())
+          .post('/user/register')
+          .send({
+            userName: 'Jean Test',
+            email: 'jean@test.com',
+            password: 'password123',
+            ...consents,
+          })
+          .expect(400);
+
+        expect(mockUserService.create).not.toHaveBeenCalled();
+      },
+    );
+
     it('retourne 400 si les contraintes du DTO ne sont pas respectées', async () => {
       await request(app.getHttpServer())
         .post('/user/register')
@@ -196,6 +230,8 @@ describe('E2E — flux HTTP critiques', () => {
           userName: 'Jean Test',
           email: 'jean@test.com',
           password: 'password123',
+          acceptTerms: true,
+          consentHealthData: true,
           tokenVersion: 99,
         })
         .expect(201);
@@ -215,6 +251,8 @@ describe('E2E — flux HTTP critiques', () => {
           userName: 'Jean Test',
           email: 'jean@test.com',
           password: 'password123',
+          acceptTerms: true,
+          consentHealthData: true,
           role: 'practitioner',
         })
         .expect(201);
@@ -242,6 +280,8 @@ describe('E2E — flux HTTP critiques', () => {
           userName: 'Jean Test',
           email: 'jean@test.com',
           password: 'password123',
+          acceptTerms: true,
+          consentHealthData: true,
         })
         .expect(201);
 

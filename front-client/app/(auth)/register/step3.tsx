@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import {
   Button,
+  Checkbox,
   FormMessage,
   OptionRow,
   ScrollScreen,
@@ -19,6 +20,7 @@ import {
   findActivityLevel,
   type ActivityLevelId,
 } from '@/constants/registerProfile';
+import { openLegalPage } from '@/config/legal';
 import { DEFAULT_REMINDER_SETTINGS } from '@/constants/reminderSettings';
 import api from '@/services/api';
 import NotificationService from '@/services/NotificationService';
@@ -44,6 +46,12 @@ const useStyles = makeStyles((theme) => ({
   fieldLabel: {
     marginBottom: px(2),
   },
+  consents: {
+    gap: theme.spacing.sm,
+  },
+  link: {
+    textDecorationLine: 'underline',
+  },
 }));
 
 export default function RegisterStep3Screen() {
@@ -55,6 +63,9 @@ export default function RegisterStep3Screen() {
   const [activity, setActivity] = useState<ActivityLevelId | null>(null);
   const [restReminder, setRestReminder] = useState(false);
   const [drinkReminder, setDrinkReminder] = useState(false);
+  // CONF-01 : deux consentements distincts, jamais pré-cochés.
+  const [acceptTerms, setAcceptTerms] = useState(false);
+  const [consentHealthData, setConsentHealthData] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -64,7 +75,10 @@ export default function RegisterStep3Screen() {
   // Le design conditionne chaque étape à ses réponses. Sans cela l'écran
   // acceptait une soumission vide : l'API recevait `hourSit: 0` et
   // `isExercise: null`, et le récapitulatif n'avait rien à afficher.
-  const canSubmit = hourSit !== null && activityLevel !== undefined;
+  // CONF-01 : sans les deux consentements, aucune base légale au traitement —
+  // l'API refuserait d'ailleurs l'inscription (400).
+  const canSubmit =
+    hourSit !== null && activityLevel !== undefined && acceptTerms && consentHealthData;
 
   const handleRegister = async () => {
     setSubmitting(true);
@@ -73,7 +87,6 @@ export default function RegisterStep3Screen() {
         email: toText(email),
         password: toText(password),
         userName: toText(userName),
-        role: 'user',
         age: toNumber(age),
         sexe: toText(sexe),
         poids: toNumber(poids),
@@ -83,6 +96,8 @@ export default function RegisterStep3Screen() {
         numberTraining: activityLevel ? activityLevel.numberTraining : 0,
         restReminder,
         drinkReminder,
+        acceptTerms,
+        consentHealthData,
       });
 
       // Le consentement recueilli ici suffit à faire fonctionner les rappels :
@@ -195,6 +210,54 @@ export default function RegisterStep3Screen() {
             { ...YES_NO[1], testID: 'drink-no' },
           ]}
         />
+      </View>
+
+      <View style={styles.consents}>
+        <Checkbox
+          testID="consent-terms"
+          accessibilityLabel="J'accepte les conditions générales d'utilisation et la politique de confidentialité"
+          checked={acceptTerms}
+          onPress={() => setAcceptTerms((value) => !value)}
+        >
+          <Text variant="bodySm">
+            J’accepte les{' '}
+            <Text
+              variant="bodySm"
+              color="accent"
+              style={styles.link}
+              accessibilityRole="link"
+              testID="link-terms"
+              onPress={() => openLegalPage('terms')}
+            >
+              conditions générales d’utilisation
+            </Text>{' '}
+            et la{' '}
+            <Text
+              variant="bodySm"
+              color="accent"
+              style={styles.link}
+              accessibilityRole="link"
+              testID="link-privacy"
+              onPress={() => openLegalPage('privacy')}
+            >
+              politique de confidentialité
+            </Text>
+            .
+          </Text>
+        </Checkbox>
+
+        <Checkbox
+          testID="consent-health"
+          accessibilityLabel="J'accepte le traitement de mes données de santé"
+          checked={consentHealthData}
+          onPress={() => setConsentHealthData((value) => !value)}
+        >
+          <Text variant="bodySm">
+            J’accepte que Back Relief traite mes données de santé — douleurs ressenties, suivi
+            d’hydratation, âge, sexe, poids et taille — pour adapter mes pauses actives et mon
+            suivi. Je peux retirer ce consentement à tout moment en supprimant mon compte.
+          </Text>
+        </Checkbox>
       </View>
 
       <FormMessage message={error} testID="step3-error" />

@@ -21,7 +21,7 @@ export const LEGAL_PAGES = {
 export type LegalPage = keyof typeof LEGAL_PAGES;
 
 /** URL absolue d'une page légale, quel que soit le `/` final de l'URL d'API. */
-export function legalUrl(page: LegalPage, base: string = baseURL): string {
+export function legalUrl(page: LegalPage, base: string = baseURL ?? ''): string {
   const root = base.endsWith('/') ? base : `${base}/`;
   return `${root}${LEGAL_PAGES[page]}`;
 }

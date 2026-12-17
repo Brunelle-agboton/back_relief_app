@@ -13,6 +13,7 @@ import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UpdateUserSettingsDto } from './dto/update-user-settings.dto';
 import { UserRole } from '../../common/enums/user-role.enum';
+import { LEGAL_VERSIONS } from '../../legal/legal-versions';
 
 const BCRYPT_ROUNDS = 10;
 
@@ -40,11 +41,33 @@ export class UserService {
       );
     }
 
+    const { acceptTerms, consentHealthData, ...profile } = dto;
+
+    /*
+     * CONF-01 : le ValidationPipe rejette déjà une inscription sans les deux
+     * consentements. Ce service étant le seul point de création de compte, la
+     * règle est revérifiée ici : aucun appelant, présent ou futur, ne peut
+     * créer un compte sans base légale.
+     */
+    if (acceptTerms !== true || consentHealthData !== true) {
+      throw new BadRequestException(
+        'Les CGU, la politique de confidentialité et le traitement des données de santé doivent être acceptés',
+      );
+    }
+
     const hash = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
+    const consentedAt = new Date();
     const user = this.usersRepository.create({
-      ...dto,
+      ...profile,
       password: hash,
       role,
+      // Preuve du consentement : date et version du texte en vigueur, fixées
+      // par le serveur et non par le client.
+      termsAcceptedAt: consentedAt,
+      termsVersion: LEGAL_VERSIONS.terms,
+      privacyVersion: LEGAL_VERSIONS.privacy,
+      healthDataConsentAt: consentedAt,
+      healthDataConsentVersion: LEGAL_VERSIONS.healthData,
     });
     await this.usersRepository.save(user);
     return user;
