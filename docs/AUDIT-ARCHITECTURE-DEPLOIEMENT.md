@@ -23,12 +23,12 @@ corrections sont commentées, testées, et documentées dans `backend/PRODUCTION
 **L'application reste non publiable, mais pour d'autres raisons, moins nombreuses et
 plus circonscrites :**
 
-1. **Déploiement — une régression bloquante.** L'étape `production` du Dockerfile,
-   ajoutée en septembre, a été supprimée le 13 septembre sans être remplacée. En
-   l'état, un déploiement construirait l'étape `development` et ferait tourner
-   l'API en `npm run start:dev`, **en root**, sans les illustrations d'exercices.
-   C'est le point le plus grave aujourd'hui, et le moins coûteux à corriger :
-   le code supprimé est récupérable tel quel dans `ce28842` (§0.2).
+1. ~~**Déploiement — une régression bloquante.**~~ **Corrigé le 17/12/2026.**
+   L'étape `production` du Dockerfile, ajoutée en septembre puis supprimée le
+   13 septembre sans remplacement, est rétablie et replacée en dernière position.
+   Sans ce correctif, un déploiement construisait l'étape `development` et faisait
+   tourner l'API en `npm run start:dev`, **en root**, sans les illustrations
+   d'exercices. Il reste à construire l'image sur un hôte disposant de Docker (§0.2).
 2. **Conditionnement des médias.** Les 39 vidéos ajoutées le 13 décembre
    représentent 133,5 Mo versionnés sans Git LFS et embarqués dans le binaire
    par `assetBundlePatterns`, ce qui place l'application à la limite des
@@ -92,8 +92,8 @@ qu'une route ajoutée demain soit ouverte par oubli, sans que rien ne le signale
 
 | Réf. | Constat | État au 17/12/2026 |
 |---|---|---|
-| **DEP-03** | Image Docker de développement en production | 🔴 **Régression.** `ce28842` avait ajouté une étape `production` complète (build multi-étapes, `npm prune --omit=dev`, `USER node`, `HEALTHCHECK`, `CMD ["node","dist/main.js"]`). `c3dcf2f` — « separe dev to prod file » — **l'a supprimée** sans créer le fichier annoncé : `backend/Dockerfile` ne compte plus que 22 lignes et s'arrête à l'étape `development`. Or `render.yaml` ne précise aucun `target` : Docker construit donc la **dernière étape du fichier**. En l'état, la production tournerait `npm run start:dev`, **en root, en recompilant au démarrage** |
-| **DEP-04** | Médias absents de l'image | 🔴 Revient avec DEP-03 : le `COPY front-client/assets/images` se trouvait dans l'étape supprimée |
+| **DEP-03** | Image Docker de développement en production | ✅ **Corrigé le 17/12/2026.** L'étape `production` est rétablie à l'identique (build multi-étapes, `npm prune --omit=dev`, `USER node`, `HEALTHCHECK`, `CMD ["node","dist/main.js"]`, `COPY` des illustrations) et **replacée en dernière position**. Le blueprint Render n'exposant aucun champ de *build target*, c'est l'ordre des étapes qui détermine celle qui est construite : l'invariant est désormais documenté dans `render.yaml`. Reste non vérifié : la construction de l'image elle-même, faute de démon Docker dans l'environnement d'audit |
+| **DEP-04** | Médias absents de l'image | ✅ **Corrigé le 17/12/2026** avec DEP-03 — le `COPY front-client/assets/images` est revenu avec l'étape `production`. Vérifié : `join('/api/dist','..','..','front-client','assets','images')` résout bien vers la cible du `COPY` |
 | **SEC-06** | Mot de passe PostgreSQL versionné | ⚠️ Retiré du dépôt par `b94b145`, mais **toujours présent dans l'historique git** (introduit par `9830c53`, encore la tête de `main`). La valeur reste récupérable : **rotation et purge d'historique restent obligatoires** |
 | **MET-01** | Course sur la réservation de créneau | 🔴 Inchangé. `appointment.service.ts` lit `isBooked` puis écrit, sans transaction ni `SELECT … FOR UPDATE` : deux réservations simultanées du même créneau passent toutes les deux |
 | ARC-05 | État WebSocket en mémoire | 🔴 Inchangé (`private rooms = new Map()`). La mise à l'échelle horizontale reste fermée |
@@ -720,7 +720,7 @@ ci-dessous. Reste :
 
 | # | Action | Réf. | Charge |
 |---|---|---|---|
-| 1 | **Rétablir l'étape `production` du Dockerfile** (build multi-étapes, `npm prune --omit=dev`, `USER node`, `HEALTHCHECK`, `CMD ["node","dist/main.js"]`, `COPY` des illustrations) et déclarer `target: production` dans `render.yaml` / la commande de build | DEP-03, DEP-04 | 0,5 j |
+| ~~1~~ | ~~Rétablir l'étape `production` du Dockerfile~~ — **fait le 17/12/2026**. L'image de production est rétablie et placée en dernière étape ; l'invariant d'ordre est documenté dans `render.yaml`. Reste à construire l'image une fois sur un hôte disposant de Docker | DEP-03, DEP-04 | ✅ |
 | 2 | Faire tourner le secret PostgreSQL et **purger l'historique git** — il est encore récupérable dans `9830c53` | SEC-06 | 0,5 j |
 | 3 | Transaction + verrou `FOR UPDATE` sur la réservation de créneau | MET-01 | 1 j |
 | 4 | Remplacer l'URL ngrok en dur par `EXPO_PUBLIC_API_URL` dans `SocketContext.tsx` | ARC-06 | 0,25 j |
