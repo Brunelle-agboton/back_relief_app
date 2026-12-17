@@ -38,6 +38,12 @@ services:
     plan: starter
     dockerfilePath: ./backend/Dockerfile
     dockerContext: .
+    # DEP-03 — INVARIANT À NE PAS CASSER : le blueprint Render n'expose aucun
+    # champ de build target. L'étape construite est donc, par défaut Docker, la
+    # DERNIÈRE du Dockerfile. `production` doit rester la dernière étape de
+    # backend/Dockerfile, sans quoi c'est l'étape `development` qui part en
+    # production (npm run start:dev, en root, sans les illustrations). C'est
+    # exactement la régression introduite par c3dcf2f et corrigée ici.
     healthCheckPath: /health
     # DEP-01 : le schéma est créé et fait évoluer par les migrations, jouées
     # avant la bascule du trafic. `synchronize` reste désactivé.
