@@ -144,6 +144,44 @@ dépôt à PR ouvertes impose une fenêtre où personne ne pousse.
 
 ---
 
+## 4 bis. À faire dans la MÊME fenêtre : purger le secret (SEC-06)
+
+Ne pas réécrire l'historique deux fois. L'audit impose déjà une purge pour
+**SEC-06** : le mot de passe PostgreSQL est toujours récupérable.
+
+Vérifié le 17/12/2026 :
+
+- `render.yaml` a été **introduit par `9830c53`** — encore le tip de `main` ;
+- il a été **supprimé du dépôt** par `f900773`, mais le blob reste dans
+  l'historique : `git show 9830c53:render.yaml` le restitue toujours ;
+- c'est le **seul fichier** de l'historique à contenir la chaîne de connexion.
+
+La migration LFS et la purge du secret réécrivent toutes deux l'intégralité des
+commits et invalident tous les clones. Les enchaîner dans une seule fenêtre
+divise par deux la perturbation pour l'équipe.
+
+**Rotation d'abord.** Le mot de passe doit être considéré comme compromis
+depuis son premier push : il a pu être cloné, indexé ou mis en cache. La purge
+ferme la fuite pour l'avenir, elle n'annule pas le passé. **Faire tourner le
+mot de passe PostgreSQL AVANT la purge**, pas après.
+
+Outil requis : `git-filter-repo` (non fourni avec git — `pip install
+git-filter-repo`). À insérer entre les étapes 3 et 4 de la procédure :
+
+```bash
+# 3 bis. Purger render.yaml de tout l'historique (après rotation du mot de passe)
+git filter-repo --invert-paths --path render.yaml --force
+
+# Contrôle : la commande suivante doit échouer
+git show 9830c53:render.yaml   # attendu : « path does not exist » / commit inconnu
+```
+
+`--force` est nécessaire car le dépôt n'est pas un clone frais après l'étape 3.
+`filter-repo` supprime la remote `origin` au passage : la rajouter avant de
+pousser (`git remote add origin …`).
+
+---
+
 ## 5. Procédure (à n'exécuter qu'après feu vert)
 
 ```bash
