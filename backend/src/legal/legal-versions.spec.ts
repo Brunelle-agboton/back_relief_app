@@ -47,6 +47,15 @@ describe('Pages légales publiques', () => {
     expect(existsSync(join(LEGAL_DIR, file))).toBe(true);
   });
 
+  // La page source est servie par l'API : son formulaire doit viser la même
+  // origine. Seule la copie GitHub Pages (scripts/build-legal-pages.sh) y
+  // inscrit une autre adresse.
+  it("la page de suppression vise par défaut l'API qui la sert", () => {
+    expect(read('suppression-compte.html')).toContain(
+      '<meta name="api-base" content="">',
+    );
+  });
+
   // CONF-03 : la politique doit nommer les sous-traitants et le transfert hors Québec.
   it('la politique nomme les sous-traitants et le transfert hors Québec', () => {
     const page = read('confidentialite.html');

@@ -25,6 +25,23 @@ Elles conditionnent la publication des textes légaux :
 5. région d'hébergement Sentry et garanties de transfert ;
 6. droit applicable et clause de responsabilité (à faire valider par le conseil).
 
+## Adresses publiques des textes légaux
+
+La **référence** est `backend/public/legal/`, servie par l'API sous `/legal/` :
+`/legal/confidentialite`, `/legal/cgu`, `/legal/avertissement`, `/legal/suppression-compte`.
+
+GitHub Pages en publie une **copie à l'identique** (`scripts/build-legal-pages.sh`,
+workflow `pages.yml`), qui fournit une adresse stable indépendante de l'hébergement de l'API.
+L'ancienne adresse `privacy-policy.html` y redirige vers la politique de référence. Rien d'autre
+n'est publié : en particulier, jamais ce dossier `docs/`.
+
+Pour que le formulaire de suppression fonctionne aussi sur la copie GitHub Pages :
+- variable de dépôt `LEGAL_API_BASE_URL` = URL publique de l'API ;
+- côté API, `CORS_ORIGINS` doit inclure l'origine GitHub Pages
+  (`https://<compte>.github.io`).
+
+Sans cela, le formulaire y est masqué et la page renvoie vers l'application.
+
 ## Avant de soumettre aux stores
 
 - [ ] Aucune mention `[À COMPLÉTER]`, `[À DÉCIDER]` ni bandeau « Projet » dans `backend/public/legal/`
@@ -32,6 +49,6 @@ Elles conditionnent la publication des textes légaux :
   grep -rnE "À COMPLÉTER|À DÉCIDER|À FAIRE VALIDER|PROJET" backend/public/legal/   # doit ne rien renvoyer
   ```
 - [ ] Version des textes mise à jour (`data-legal-version` + `legal-versions.ts`) si leur contenu a changé
-- [ ] URL publiques déclarées : politique de confidentialité (les deux stores), suppression de compte (Google Play)
+- [ ] URL publiques déclarées : politique de confidentialité (les deux stores), suppression de compte (Google Play) — l'adresse de l'API ou celle de GitHub Pages, pas une autre copie
 - [ ] Aucune capture d'écran du parcours praticien (« prendre rendez-vous pour un court entretien en visioconférence »)
 - [ ] Fiches store relues : aucune allégation de diagnostic, de traitement ou de guérison

@@ -1,11 +1,23 @@
-name: Deploy privacy policy to GitHub Pages
+name: Deploy legal pages to GitHub Pages
+
+# Publie une copie des pages légales de référence — backend/public/legal/, les
+# mêmes fichiers que l'API sert sous /legal/ — et rien d'autre. En particulier,
+# docs/ n'est jamais publié : il contient les documents internes de conformité.
+#
+# Variable de dépôt facultative (Settings → Secrets and variables → Actions →
+# Variables) :
+#   LEGAL_API_BASE_URL  URL publique de l'API, ex. https://api.exemple.com
+#                       Active le formulaire de la page de suppression de
+#                       compte ; l'API doit alors autoriser l'origine GitHub
+#                       Pages dans CORS_ORIGINS. Sans elle, le formulaire est
+#                       masqué et la page renvoie vers l'application.
 
 on:
-  # Déploie automatiquement à chaque mise à jour de la politique sur deploy_on_play
   push:
-    branches: [deploy_on_play]
+    branches: [deploy_on_play, final_branch]
     paths:
-      - "docs/**"
+      - "backend/public/legal/**"
+      - "scripts/build-legal-pages.sh"
       - ".github/workflows/pages.yml"
   # Permet aussi de lancer le déploiement manuellement depuis l'onglet Actions
   workflow_dispatch:
@@ -33,10 +45,13 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload docs folder
+      - name: Build legal pages
+        run: scripts/build-legal-pages.sh _site "${{ vars.LEGAL_API_BASE_URL }}"
+
+      - name: Upload legal pages
         uses: actions/upload-pages-artifact@v3
         with:
-          path: docs
+          path: _site
 
       - name: Deploy to GitHub Pages
         id: deployment
