@@ -1,0 +1,59 @@
+/* Pages légales publiques de Back Relief — servies par l'API sous /legal/. */
+:root {
+  --ink: #1f2a37;
+  --muted: #5b6675;
+  --accent: #1662a9;
+  --bg: #f7fafc;
+  --card: #ffffff;
+  --line: #dde3ea;
+  --danger: #b42318;
+  --good: #067647;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #e8edf2;
+    --muted: #a7b1bd;
+    --accent: #7db7ec;
+    --bg: #0f1720;
+    --card: #17212c;
+    --line: #2a3644;
+    --danger: #f97066;
+    --good: #47cd89;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+main { max-width: 46rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+h1 { font-size: 1.75rem; line-height: 1.25; margin: 0 0 .5rem; }
+h2 { font-size: 1.2rem; margin: 2rem 0 .5rem; }
+p, li { color: var(--ink); }
+.meta { color: var(--muted); font-size: .9rem; margin-bottom: 2rem; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1.25rem; }
+.draft {
+  border: 2px dashed var(--danger); border-radius: 12px; padding: 1rem;
+  color: var(--danger); font-weight: 600; margin-bottom: 2rem;
+}
+.todo { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); padding: 0 .25rem; border-radius: 4px; }
+a { color: var(--accent); }
+label { display: block; font-weight: 600; margin: 1rem 0 .25rem; }
+input {
+  width: 100%; padding: .7rem .8rem; font: inherit; color: var(--ink);
+  background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+}
+button {
+  margin-top: 1.25rem; width: 100%; min-height: 44px; padding: .75rem; font: inherit; font-weight: 600;
+  border: 0; border-radius: 8px; cursor: pointer; color: #fff; background: var(--danger);
+}
+button[disabled] { opacity: .45; cursor: progress; }
+.status { margin-top: 1rem; font-weight: 600; }
+.status.error { color: var(--danger); }
+.status.success { color: var(--good); }
+table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+th, td { border: 1px solid var(--line); padding: .5rem; text-align: left; vertical-align: top; }
+footer { margin-top: 3rem; color: var(--muted); font-size: .9rem; }

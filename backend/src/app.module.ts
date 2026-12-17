@@ -81,6 +81,21 @@ console.log('→ Serving images from:', imagesPath);
         },
       },
     }),
+    /**
+     * CONF-02 / CONF-03 : pages légales publiques — politique de
+     * confidentialité, CGU, avertissement et suppression de compte. Les
+     * stores exigent des URL accessibles sans l'application ; l'application
+     * ouvre ces mêmes pages, ce qui en fait l'unique source du texte.
+     */
+    ServeStaticModule.forRoot({
+      rootPath: join(__dirname, '..', 'public', 'legal'),
+      serveRoot: '/legal',
+      serveStaticOptions: {
+        // `/legal/cgu` sert `cgu.html` : des URL stables, sans extension.
+        extensions: ['html'],
+        index: false,
+      },
+    }),
 
     // Other modules can be imported here
   ],

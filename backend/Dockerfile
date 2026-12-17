@@ -54,6 +54,8 @@ ENV NODE_ENV=production
 COPY --from=build --chown=node:node /api/node_modules ./node_modules
 COPY --from=build --chown=node:node /api/dist ./dist
 COPY --from=build --chown=node:node /api/package.json ./package.json
+# Pages légales publiques (CONF-02 / CONF-03), servies sous /legal/.
+COPY --chown=node:node backend/public ./public
 
 # Les illustrations d'exercices sont servies par l'API sur /images : sans elles
 # l'application mobile affiche des vignettes vides. Le chemin correspond à

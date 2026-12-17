@@ -203,6 +203,13 @@ function RootLayout() {
                 headerLeft: () => <BackButton />,
                 headerTitle: 'Informations', 
                 headerTitleAlign: 'center', headerStyle: { backgroundColor: '#CDFBE2' }}}/>
+            <Stack.Screen
+              name="screens/DeleteAccountScreen"
+              options={{
+                headerLeft: () => <BackButton />,
+                headerTitle: 'Compte',
+                headerTitleAlign: 'center',
+                headerStyle: { backgroundColor: '#CDFBE2' } }}/>
             <Stack.Screen name="screens/ReminderSettingsScreen" 
               options={{ 
                 headerLeft: () => <BackButton />,

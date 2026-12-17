@@ -19,6 +19,7 @@ export type TextColor = Extract<
   | 'warn'
   | 'danger'
   | 'dangerDeep'
+  | 'onDanger'
   | 'streak'
 >;
 
