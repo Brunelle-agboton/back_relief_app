@@ -1,0 +1,106 @@
+{
+ "pause": {
+  "nom": "Réveil sur chaise",
+  "theme": "Chaise",
+  "duree": "3 min",
+  "description": "3 exercices d'1 minute : jambes, tronc, bras."
+ },
+ "exercices": [
+  {
+   "fichier": "1-Extension-du-genou.mp4",
+   "titre": "Extension du genou",
+   "zone": "Jambes",
+   "consignes": [
+    "Dos droit",
+    "Jambe tendue",
+    "Pointe vers toi"
+   ],
+   "consignes_affichage_s": [
+    [
+     0,
+     4
+    ],
+    [
+     4,
+     8
+    ],
+    [
+     8,
+     12
+    ]
+   ],
+   "rappel_respiration": "Respire librement, ne bloque pas ta respiration.",
+   "rappel_respiration_affichage_s": [
+    [
+     12,
+     15.5
+    ]
+   ],
+   "texte_alternatif": "Assis, dos droit. Tends une jambe devant toi, pointe du pied vers toi, puis repose-la. Alterne les jambes. 1 minute. Respire librement."
+  },
+  {
+   "fichier": "2-Coude-genou.mp4",
+   "titre": "Coude-genou",
+   "zone": "Tronc",
+   "consignes": [
+    "Dos droit",
+    "Coude vers genou",
+    "Alterne les côtés"
+   ],
+   "consignes_affichage_s": [
+    [
+     0,
+     4
+    ],
+    [
+     4,
+     8
+    ],
+    [
+     8,
+     12
+    ]
+   ],
+   "rappel_respiration": "Respire librement, ne bloque pas ta respiration.",
+   "rappel_respiration_affichage_s": [
+    [
+     12,
+     15.5
+    ]
+   ],
+   "texte_alternatif": "Assis, dos droit, mains près des oreilles. Monte un genou et approche le coude opposé, puis change de côté. 1 minute. Respire librement."
+  },
+  {
+   "fichier": "3-Montee-de-genou.mp4",
+   "titre": "Montée de genou",
+   "zone": "Jambes",
+   "consignes": [
+    "Main au dossier",
+    "Dos droit",
+    "Genou hauteur hanche"
+   ],
+   "consignes_affichage_s": [
+    [
+     0,
+     4
+    ],
+    [
+     4,
+     8
+    ],
+    [
+     8,
+     12
+    ]
+   ],
+   "rappel_respiration": "Respire librement, ne bloque pas ta respiration.",
+   "rappel_respiration_affichage_s": [
+    [
+     12,
+     15.5
+    ]
+   ],
+   "texte_alternatif": "Debout, une main sur le dossier de la chaise, dos droit. Monte un genou à hauteur de hanche, puis l'autre. 1 minute. Respire librement."
+  }
+ ]
+}

@@ -6,8 +6,20 @@ import { Activity, ActivityType } from '../activity/entities/activity.entity';
 import { Exercise } from '../exercise/entities/exercise.entity';
 import { User } from '../user/entities/user.entity';
 import { Repository } from 'typeorm';
-import { CreateHealthDto } from './dto/create-health.dto';
 import { PainInputDto } from './dto/pain-input.dto';
+import {
+  DAILY_HYDRATION_GOAL,
+  DAILY_PAUSE_GOAL,
+  GLASS_SIZE,
+} from './daily-goals';
+import {
+  UUID_A,
+  UUID_B,
+  UUID_C,
+  UUID_D,
+  UUID_E,
+  UUID_MISSING,
+} from '../../common/testing/uuid.fixtures';
 
 describe('HealthService', () => {
   let service: HealthService;
@@ -24,17 +36,22 @@ describe('HealthService', () => {
   const mockHydrationRecordRepository = {
     save: jest.fn(),
     find: jest.fn(),
+    count: jest.fn(),
+    delete: jest.fn(),
   };
 
   const mockActivityRepository = {
     find: jest.fn(),
+    count: jest.fn(),
   };
 
   const mockExerciseRepository = {
     findOne: jest.fn(),
+    find: jest.fn().mockResolvedValue([]),
   };
 
   beforeEach(async () => {
+    jest.clearAllMocks();
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         HealthService,
@@ -58,10 +75,18 @@ describe('HealthService', () => {
     }).compile();
 
     service = module.get<HealthService>(HealthService);
-    painRecordRepository = module.get<Repository<PainRecord>>(getRepositoryToken(PainRecord));
-    hydrationRecordRepository = module.get<Repository<HydrationRecord>>(getRepositoryToken(HydrationRecord));
-    activityRepository = module.get<Repository<Activity>>(getRepositoryToken(Activity));
-    exerciseRepository = module.get<Repository<Exercise>>(getRepositoryToken(Exercise));
+    painRecordRepository = module.get<Repository<PainRecord>>(
+      getRepositoryToken(PainRecord),
+    );
+    hydrationRecordRepository = module.get<Repository<HydrationRecord>>(
+      getRepositoryToken(HydrationRecord),
+    );
+    activityRepository = module.get<Repository<Activity>>(
+      getRepositoryToken(Activity),
+    );
+    exerciseRepository = module.get<Repository<Exercise>>(
+      getRepositoryToken(Exercise),
+    );
   });
 
   it('should be defined', () => {
@@ -75,17 +100,22 @@ describe('HealthService', () => {
   });
 
   describe('submitPain', () => {
-    it('should save a pain record', async () => {
-      const dto: PainInputDto = { painLocation: 'Bas du dos', painLevel: 5, painDescription: '', user: new User(), recordedAt: new Date() };
-      await service.submitPain(dto);
-      expect(painRecordRepository.save).toHaveBeenCalled();
-    });
-  });
+    it("rattache le relevé à l'utilisateur fourni par le contrôleur", async () => {
+      const dto: PainInputDto = {
+        painLocation: 'Bas du dos',
+        painLevel: 5,
+        painDescription: '',
+      };
+      const user = new User();
+      user.id = UUID_C;
 
-  describe('create', () => {
-    it('should return a string', () => {
-      const dto: CreateHealthDto = {};
-      expect(service.create(dto)).toBe('This action adds a new health');
+      await service.submitPain(dto, user);
+
+      expect(painRecordRepository.save).toHaveBeenCalledWith({
+        ...dto,
+        user,
+        recordedAt: expect.any(Date),
+      });
     });
   });
 
@@ -104,7 +134,11 @@ describe('HealthService', () => {
 
       expect(painRecordRepository.find).toHaveBeenCalled();
       expect(activityRepository.find).toHaveBeenCalled();
-      expect(result.lastPainByLocation).toEqual({ head: { level: 5, desc: 'headache' } });
+      expect(result.lastPainByLocation).toEqual({
+        // `moment` s'ajoute à la forme renvoyée ; il est nul tant que le
+        // relevé n'en porte pas, pour ne pas laisser croire à « avant ».
+        head: { level: 5, desc: 'headache', moment: null },
+      });
     });
 
     it('utilise une chaîne vide quand painDescription est null', async () => {
@@ -121,6 +155,26 @@ describe('HealthService', () => {
       expect(result.lastPainByLocation['épaule'].desc).toBe('');
     });
 
+    it('renvoie le moment enregistré, et nul si la valeur est inconnue', async () => {
+      const user = new User();
+      const withMoment = new PainRecord();
+      withMoment.painLocation = 'Lombaires';
+      withMoment.painLevel = 6;
+      withMoment.painMoment = 'apres';
+      const bogus = new PainRecord();
+      bogus.painLocation = 'Épaules';
+      bogus.painLevel = 2;
+      bogus.painMoment = 'n’importe quoi' as never;
+
+      mockPainRecordRepository.find.mockResolvedValue([withMoment, bogus]);
+      mockActivityRepository.find.mockResolvedValue([]);
+
+      const result = await service.getPainsLatest(user);
+
+      expect(result.lastPainByLocation['Lombaires'].moment).toBe('apres');
+      expect(result.lastPainByLocation['Épaules'].moment).toBeNull();
+    });
+
     it('retourne un objet vide quand aucune douleur enregistrée', async () => {
       const user = new User();
       mockPainRecordRepository.find.mockResolvedValue([]);
@@ -131,34 +185,108 @@ describe('HealthService', () => {
       expect(result.lastPainByLocation).toEqual({});
     });
 
-    it('should return null for exercise if not found', async () => {
+    it("écarte l'activité dont l'exercice n'existe plus", async () => {
+      // Cette assertion vérifiait auparavant que la route renvoyait `null`
+      // dans la liste. Le client lisait alors `exercise.id` sur ce `null` et
+      // l'écran de bilan tombait : la route ne renvoie plus de trou.
       const user = new User();
       const activity = new Activity();
-      activity.metadata = JSON.stringify({ exerciceId: 1 });
+      activity.metadata = JSON.stringify({ exerciceId: UUID_A });
       mockPainRecordRepository.find.mockResolvedValue([]);
       mockActivityRepository.find.mockResolvedValue([activity]);
-      mockExerciseRepository.findOne.mockResolvedValue(null);
+      // MET-11 : une seule requête groupée remplace le findOne par activité.
+      mockExerciseRepository.find.mockResolvedValue([]);
 
       const result = await service.getPainsLatest(user);
 
-      expect(result.exercises).toEqual([null]);
+      expect(result.exercises).toEqual([]);
+    });
+
+    it("écarte une activité sans identifiant d'exercice", async () => {
+      const user = new User();
+      const activity = new Activity();
+      activity.metadata = JSON.stringify({ lineOrder: 1 });
+      mockPainRecordRepository.find.mockResolvedValue([]);
+      mockActivityRepository.find.mockResolvedValue([activity]);
+      mockExerciseRepository.find.mockResolvedValue([]);
+
+      const result = await service.getPainsLatest(user);
+
+      expect(result.exercises).toEqual([]);
+    });
+
+    it('ne garde que les activités dont l’exercice est retrouvé', async () => {
+      const user = new User();
+      const known = new Activity();
+      known.metadata = JSON.stringify({ exerciceId: UUID_A });
+      const orphan = new Activity();
+      orphan.metadata = JSON.stringify({ exerciceId: UUID_MISSING });
+      const exercise = new Exercise();
+      exercise.id = UUID_A;
+      exercise.title = 'Étirement cervical';
+      exercise.image = 'cervical.jpg';
+
+      mockPainRecordRepository.find.mockResolvedValue([]);
+      mockActivityRepository.find.mockResolvedValue([orphan, known]);
+      mockExerciseRepository.find.mockResolvedValue([exercise]);
+
+      const result = await service.getPainsLatest(user);
+
+      expect(result.exercises).toEqual([
+        { id: UUID_A, title: 'Étirement cervical', image: 'cervical.jpg' },
+      ]);
     });
 
     it('should return exercise details if found', async () => {
       const user = new User();
       const activity = new Activity();
-      activity.metadata = JSON.stringify({ exerciceId: 1 });
+      activity.metadata = JSON.stringify({ exerciceId: UUID_A });
       const exercise = new Exercise();
-      exercise.id = 1;
+      exercise.id = UUID_A;
       exercise.title = 'test exercise';
       exercise.image = 'test.jpg';
       mockPainRecordRepository.find.mockResolvedValue([]);
       mockActivityRepository.find.mockResolvedValue([activity]);
-      mockExerciseRepository.findOne.mockResolvedValue(exercise);
+      mockExerciseRepository.find.mockResolvedValue([exercise]);
 
       const result = await service.getPainsLatest(user);
 
-      expect(result.exercises).toEqual([{ id: 1, title: 'test exercise', image: 'test.jpg' }]);
+      // Une seule requête, quel que soit le nombre d'activités.
+      expect(mockExerciseRepository.find).toHaveBeenCalledTimes(1);
+      expect(result.exercises).toEqual([
+        { id: UUID_A, title: 'test exercise', image: 'test.jpg' },
+      ]);
+    });
+
+    // Depuis les clés uuid : un exerciceId qui n'est pas un UUID atteindrait
+    // une colonne uuid et ferait échouer la requête PostgreSQL en 500.
+    it("ignore un exerciceId qui n'est pas un UUID", async () => {
+      const user = new User();
+      const activity = new Activity();
+      activity.metadata = JSON.stringify({ exerciceId: 'abc' });
+      mockPainRecordRepository.find.mockResolvedValue([]);
+      mockActivityRepository.find.mockResolvedValue([activity]);
+      mockExerciseRepository.find.mockResolvedValue([]);
+
+      const result = await service.getPainsLatest(user);
+
+      expect(result.exercises).toEqual([]);
+      expect(mockExerciseRepository.find).not.toHaveBeenCalled();
+    });
+
+    // MET-11 : une métadonnée corrompue ne doit plus faire tomber la route.
+    it('ignore une métadonnée JSON malformée sans lever', async () => {
+      const user = new User();
+      const activity = new Activity();
+      activity.metadata = '{ ceci nest pas du json';
+      mockPainRecordRepository.find.mockResolvedValue([]);
+      mockActivityRepository.find.mockResolvedValue([activity]);
+      mockExerciseRepository.find.mockResolvedValue([]);
+
+      const result = await service.getPainsLatest(user);
+
+      expect(result.exercises).toEqual([]);
+      expect(mockExerciseRepository.find).not.toHaveBeenCalled();
     });
   });
 
@@ -168,10 +296,15 @@ describe('HealthService', () => {
       const hydrationRecord = new HydrationRecord();
       mockHydrationRecordRepository.save.mockResolvedValue(hydrationRecord);
 
-      const result = await service.setHydratation(size);
+      const user = new User();
+      user.id = UUID_C;
 
+      const result = await service.setHydratation(size, user);
+
+      // Le relevé était enregistré sans utilisateur : il n'était jamais relu.
       expect(hydrationRecordRepository.save).toHaveBeenCalledWith({
         bottleSize: size,
+        user,
         recordedAt: expect.any(Date),
       });
       expect(result).toEqual(hydrationRecord);
@@ -206,28 +339,108 @@ describe('HealthService', () => {
     });
   });
 
-  describe('findAll', () => {
-    it('should return "This action returns all health" ', async () => {
-      expect(await service.findAll()).toBe('This action returns all health');
+  // SEC-04 : les méthodes de scaffolding (findAll / findOne / update / remove,
+  // qui renvoyaient des chaînes littérales sur des routes publiques) ont été
+  // supprimées avec les routes qu'elles servaient.
+  describe('surface du service', () => {
+    it("n'expose plus les méthodes de scaffolding", () => {
+      expect((service as any).create).toBeUndefined();
+      expect((service as any).findAll).toBeUndefined();
+      expect((service as any).findOne).toBeUndefined();
+      expect((service as any).update).toBeUndefined();
+      expect((service as any).remove).toBeUndefined();
+    });
+  });
+  describe('getDailyCounters', () => {
+    it('compte les pauses terminées et les verres de la journée en cours', async () => {
+      const user = { id: UUID_A } as User;
+      mockActivityRepository.count.mockResolvedValue(2);
+      mockHydrationRecordRepository.count.mockResolvedValue(3);
+
+      const result = await service.getDailyCounters(user);
+
+      expect(result).toEqual({
+        date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+        pauses: { done: 2, goal: DAILY_PAUSE_GOAL },
+        hydration: { done: 3, goal: DAILY_HYDRATION_GOAL },
+      });
+
+      const activityWhere = mockActivityRepository.count.mock.calls[0][0].where;
+      expect(activityWhere.user).toEqual({ id: UUID_A });
+      expect(activityWhere.type).toBe(ActivityType.PAUSE_COMPLETED);
+      expect(activityWhere.createdAt).toBeDefined();
+
+      const hydrationWhere =
+        mockHydrationRecordRepository.count.mock.calls[0][0].where;
+      expect(hydrationWhere.user).toEqual({ id: UUID_A });
+      expect(hydrationWhere.recordedAt).toBeDefined();
+    });
+
+    it("ne plafonne pas un historique antérieur supérieur à l'objectif", async () => {
+      mockActivityRepository.count.mockResolvedValue(0);
+      mockHydrationRecordRepository.count.mockResolvedValue(9);
+
+      const result = await service.getDailyCounters({ id: UUID_A } as User);
+
+      expect(result.hydration.done).toBe(9);
     });
   });
 
-  describe('findOne', () => {
-    it('should return "This action returns a #1 health" ', async () => {
-      expect(await service.findOne(1)).toBe('This action returns a #1 health');
-    });
-  });
+  describe('setDailyHydration', () => {
+    const user = { id: UUID_A } as User;
 
-  describe('update', () => {
-    it('should return "This action updates a #1 health" ', async () => {
-      const dto: PainInputDto = { painLocation: 'Bas du dos', painLevel: 5, painDescription: '', user: new User(), recordedAt: new Date() };
-      expect(await service.update(1, dto)).toBe('This action updates a #1 health');
-    });
-  });
+    it('ajoute les verres manquants sans toucher aux relevés existants', async () => {
+      mockHydrationRecordRepository.find.mockResolvedValue([
+        { id: UUID_B, bottleSize: GLASS_SIZE, recordedAt: new Date() },
+      ]);
 
-  describe('remove', () => {
-    it('should return "This action removes a #1 health" ', async () => {
-      expect(await service.remove(1)).toBe('This action removes a #1 health');
+      const result = await service.setDailyHydration(3, user);
+
+      expect(result).toEqual({ done: 3, goal: DAILY_HYDRATION_GOAL });
+      expect(mockHydrationRecordRepository.delete).not.toHaveBeenCalled();
+      const saved = mockHydrationRecordRepository.save.mock.calls[0][0];
+      expect(saved).toHaveLength(2);
+      expect(saved[0]).toMatchObject({ bottleSize: GLASS_SIZE, user });
+    });
+
+    it('retire les relevés les plus récents en trop', async () => {
+      mockHydrationRecordRepository.find.mockResolvedValue([
+        { id: UUID_B, recordedAt: new Date('2026-01-01T08:00:00Z') },
+        { id: UUID_C, recordedAt: new Date('2026-01-01T10:00:00Z') },
+        { id: UUID_D, recordedAt: new Date('2026-01-01T12:00:00Z') },
+      ]);
+
+      const result = await service.setDailyHydration(1, user);
+
+      expect(result).toEqual({ done: 1, goal: DAILY_HYDRATION_GOAL });
+      expect(mockHydrationRecordRepository.save).not.toHaveBeenCalled();
+      expect(mockHydrationRecordRepository.delete).toHaveBeenCalledWith([
+        UUID_C,
+        UUID_D,
+      ]);
+    });
+
+    it("n'écrit rien quand le total demandé est déjà atteint", async () => {
+      mockHydrationRecordRepository.find.mockResolvedValue([
+        { id: UUID_B, recordedAt: new Date() },
+        { id: UUID_C, recordedAt: new Date() },
+      ]);
+
+      await service.setDailyHydration(2, user);
+
+      expect(mockHydrationRecordRepository.save).not.toHaveBeenCalled();
+      expect(mockHydrationRecordRepository.delete).not.toHaveBeenCalled();
+    });
+
+    it("borne la valeur reçue à l'objectif journalier", async () => {
+      mockHydrationRecordRepository.find.mockResolvedValue([]);
+
+      const result = await service.setDailyHydration(42, user);
+
+      expect(result.done).toBe(DAILY_HYDRATION_GOAL);
+      expect(mockHydrationRecordRepository.save.mock.calls[0][0]).toHaveLength(
+        DAILY_HYDRATION_GOAL,
+      );
     });
   });
 });

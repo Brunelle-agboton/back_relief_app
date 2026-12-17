@@ -1,0 +1,106 @@
+{
+ "pause": {
+  "nom": "Élan sur chaise",
+  "theme": "Chaise",
+  "duree": "3 min",
+  "description": "3 exercices d'1 minute : jambes, tronc, bras."
+ },
+ "exercices": [
+  {
+   "fichier": "1-Assis-debout.mp4",
+   "titre": "Assis-debout",
+   "zone": "Jambes",
+   "consignes": [
+    "Pieds à plat",
+    "Dos droit",
+    "Pousse sur les talons"
+   ],
+   "consignes_affichage_s": [
+    [
+     0,
+     4
+    ],
+    [
+     4,
+     8
+    ],
+    [
+     8,
+     12
+    ]
+   ],
+   "rappel_respiration": "Respire librement, ne bloque pas ta respiration.",
+   "rappel_respiration_affichage_s": [
+    [
+     12,
+     15.5
+    ]
+   ],
+   "texte_alternatif": "Assis au bord de la chaise, pieds à plat, bras croisés sur la poitrine. Lève-toi en poussant sur les talons, dos droit, puis rassieds-toi lentement. 1 minute. Respire librement."
+  },
+  {
+   "fichier": "2-Rotation-du-buste.mp4",
+   "titre": "Rotation du buste",
+   "zone": "Tronc",
+   "consignes": [
+    "Dos droit",
+    "Bassin immobile",
+    "Tourne lentement"
+   ],
+   "consignes_affichage_s": [
+    [
+     0,
+     4
+    ],
+    [
+     4,
+     8
+    ],
+    [
+     8,
+     12
+    ]
+   ],
+   "rappel_respiration": "Respire librement, ne bloque pas ta respiration.",
+   "rappel_respiration_affichage_s": [
+    [
+     12,
+     15.5
+    ]
+   ],
+   "texte_alternatif": "Assis, dos droit, bras croisés sur la poitrine. Tourne le buste d'un côté puis de l'autre, le bassin reste immobile. 1 minute. Respire librement."
+  },
+  {
+   "fichier": "3-Bras-au-ciel.mp4",
+   "titre": "Bras au ciel",
+   "zone": "Bras",
+   "consignes": [
+    "Dos droit",
+    "Épaules basses",
+    "Bras tendus"
+   ],
+   "consignes_affichage_s": [
+    [
+     0,
+     4
+    ],
+    [
+     4,
+     8
+    ],
+    [
+     8,
+     12
+    ]
+   ],
+   "rappel_respiration": "Respire librement, ne bloque pas ta respiration.",
+   "rappel_respiration_affichage_s": [
+    [
+     12,
+     15.5
+    ]
+   ],
+   "texte_alternatif": "Assis, dos droit, épaules basses. Monte les bras tendus au-dessus de la tête, puis redescends. 1 minute. Respire librement."
+  }
+ ]
+}

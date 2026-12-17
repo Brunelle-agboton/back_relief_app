@@ -3,11 +3,9 @@ import React, { useState } from 'react';
 import { 
   Platform, 
   TouchableOpacity, 
-  Image, 
   Modal, 
   View, 
   Text, 
-  StyleSheet,
   Pressable
 } from 'react-native';
 import { IconSymbol } from '@/components/ui/IconSymbol';
@@ -19,6 +17,7 @@ import AntDesign from '@expo/vector-icons/AntDesign';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useAuth } from '../../context/AuthContext';
 import { isEnabled } from '@/config/featureFlags';
+import { makeStyles, px, useTheme } from '@/theme';
 
 // Liste des tabs avec leurs informations
 const TAB_ITEMS = [
@@ -33,6 +32,8 @@ export default function TabLayout() {
   const router = useRouter();           // ← utilise useRouter
   const [menuVisible, setMenuVisible] = useState(false);
   const { logout } = useAuth();
+  const styles = useStyles();
+  const theme = useTheme();
   // Fonction pour naviguer vers une tab spécifique
   const navigateToTab = (path: string) => {
     router.push(path);
@@ -45,32 +46,21 @@ export default function TabLayout() {
             screenOptions={({ route }) => {
           const name = route.name as string;
 
-          // headerLeft: logo only on Accueil
-          const headerLeft = () =>
-            name === 'index'
-              ? <Image source={require('../../assets/images/icon.png')} style={styles.logo} />
-              : null;
-
           // headerTitle: per tab
           let headerTitle = '';
           switch (name) {
-            case 'index':             headerTitle = 'Votre état actuel'; break;
             case 'pauseActive':       headerTitle = 'Exercices';         break;
             case 'statsChart':        headerTitle = 'Progression';       break;
             case 'my-space':           headerTitle = 'Mon espace';           break;
             default:                  headerTitle = '';                 break;
           }
 
-          // headerRight: either profile icon or menu
+          /*
+           * headerRight : l'accueil n'a plus de bandeau natif — il porte son
+           * propre en-tête (logo et série). La pastille de profil qui s'y
+           * trouvait est désormais atteinte depuis « Mon espace ».
+           */
           const headerRight = () => {
-           if (name === 'index') {
-                return (
-                  <TouchableOpacity onPress={() => router.push('/screens/mine')} style={{ marginRight: 16 }}>
-                    <Ionicons name="person-circle-outline" size={34} color="black" />
-                  </TouchableOpacity>
-                );
-              }
-
               if (name === 'my-space') {
                 if (!isEnabled('asyncConsultation')) return null;
                 return (
@@ -78,7 +68,7 @@ export default function TabLayout() {
                     onPress={() => router.push('/teleconsultation/async-request')}
                     style={{ marginRight: 16 }}
                   >
-                    <FontAwesome name="send" size={24} color="#1662A9" />
+                    <FontAwesome name="send" size={24} color={theme.colors.accent} />
                   </TouchableOpacity>
                 );
               }
@@ -87,26 +77,22 @@ export default function TabLayout() {
               return null;
             };
           return {
-            headerLeft,
             headerTitle,
             headerTitleAlign: 'center',
             headerRight,
             headerBackground: () => <View style={styles.headerBg} />,
-            tabBarActiveTintColor: '#39DF87',
-            tabBarInactiveTintColor: '#fff',
-             tabBarItemStyle: {
-            borderRadius: 25,
-          marginVertical: 6,     
-                         
-          padding: 1,                           // padding interne
-        },
-          tabBarActiveBackgroundColor: '#fff',    // fond blanc quand actif
-            tabBarInactiveBackgroundColor: 'transparent',
+            headerTintColor: theme.colors.ink,
+            headerTitleStyle: styles.headerTitle,
+            // `.pa-tabbar` : barre claire, filet haut, actif en accent
+            // contrasté. L'aplat vert et la pastille blanche de l'onglet actif
+            // disparaissent au profit de la seule couleur, comme le design.
+            tabBarActiveTintColor: theme.colors.tabBar.active,
+            tabBarInactiveTintColor: theme.colors.tabBar.inactive,
+            tabBarItemStyle: styles.tabItem,
             tabBarLabelStyle: styles.tabLabel,
             tabBarIconStyle: styles.tabIcon,
             tabBarHideOnKeyboard: true,
             tabBarStyle: styles.tabBar,
-    borderRadius: 25,
 
             freezeOnBlur: true,
 
@@ -118,11 +104,7 @@ export default function TabLayout() {
                 onPress={onPress}
                 testID={testID}
                 activeOpacity={0.7}
-                style={[
-                  styles.tabButton,
-                  style,
-                  focused && styles.tabButtonActive,
-                ]}
+                style={[styles.tabButton, style]}
               >
                 {children}
               </TouchableOpacity>
@@ -150,7 +132,10 @@ export default function TabLayout() {
                   return <Ionicons name={tab.icon} size={24} color={color} />;
                 }
               },
-              ...(tab.name === 'pauseActive' && { headerShown: false }),
+              // L'accueil et Pause Active portent leur propre en-tête.
+              ...((tab.name === 'pauseActive' || tab.name === 'index') && {
+                headerShown: false,
+              }),
             }}
           />
         ))}
@@ -200,74 +185,69 @@ export default function TabLayout() {
   );
 }
 
-const styles = StyleSheet.create({
-    logo: {
-    width: 60, height: 50, marginLeft: 5
-  },
-  headerBg: {
-    flex: 1, backgroundColor: '#CDFBE2'
-  },
+const useStyles = makeStyles((theme) => ({
+  // `.pa-tabbar` : surface, filet haut `--line`, 66 px de haut.
   tabBar: {
-    backgroundColor: '#39DF87',
-    borderTopWidth: Platform.OS === 'ios' ? 0.2 : 0,
-    height: Platform.OS === 'ios' ? 85 : 75,
-    paddingBottom: Platform.OS === 'ios' ? 28 : 12,
+    backgroundColor: theme.colors.tabBar.bg,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.tabBar.border,
+    height: px(66),
+    paddingTop: theme.spacing.xxs,
+    paddingBottom: theme.spacing.sm,
+    elevation: 0,
   },
+  tabItem: {
+    paddingVertical: 0,
+  },
+  // `.pa-tab` : libellé de 9.5 px, graisse moyenne.
   tabLabel: {
-    color: "#fff",
-    fontSize: 10,
-    fontFamily: 'Inter',
-    marginTop: 10,
+    ...theme.typography.caption,
   },
   tabIcon: {
-    marginBottom: -4,
+    marginBottom: 0,
   },
   tabButton: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    marginHorizontal: 6,
-    marginVertical: 5,
-    padding: 3,
   },
-  tabButtonActive: {
-    backgroundColor: '#fff',
-    borderRadius: 20,
+  headerBg: {
+    flex: 1,
+    backgroundColor: theme.colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.line,
+  },
+  headerTitle: {
+    ...theme.typography.h3,
+    color: theme.colors.ink,
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'flex-start',
-    alignItems: 'flex-end',
-    paddingTop: Platform.OS === 'ios' ? 60 : 50,
-    paddingRight: 16,
+    backgroundColor: theme.colors.overlay,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   menuContainer: {
-    backgroundColor: 'white',
-    borderRadius: 12,
-    paddingVertical: 8,
-    width: 180,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    elevation: 5,
+    backgroundColor: theme.colors.surfaceRaised,
+    borderRadius: theme.radius.lg,
+    paddingVertical: theme.spacing.xs,
+    minWidth: px(220),
+    ...theme.shadows.pop,
   },
   menuItem: {
-    paddingVertical: 12,
-    paddingHorizontal: 20,
+    paddingVertical: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.md,
   },
   menuText: {
-    fontSize: 16,
-    color: '#333',
+    ...theme.typography.body,
+    color: theme.colors.ink,
   },
   separator: {
     height: 1,
-    backgroundColor: '#e0e0e0',
-    marginVertical: 8,
+    backgroundColor: theme.colors.line,
+    marginVertical: theme.spacing.xxs,
   },
   logoutText: {
-    color: '#EF4444',
-    fontWeight: 'bold',
+    color: theme.colors.dangerDeep,
   },
-});
+}));

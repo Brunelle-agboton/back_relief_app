@@ -7,6 +7,17 @@ import { User } from '../user/entities/user.entity';
 import { Activity } from './entities/activity.entity';
 import { JwtAuthGuard } from '../auth/jwt.guard';
 import { AuthenticatedRequest } from '../../common/types/authenticated-request.interface';
+import { UserRole } from '../../common/enums/user-role.enum';
+import { ForbiddenException } from '@nestjs/common';
+import {
+  UUID_A,
+  UUID_B,
+  UUID_C,
+  UUID_MISSING,
+} from '../../common/testing/uuid.fixtures';
+
+const asUser = (userId: string, role: UserRole = UserRole.USER) =>
+  ({ user: { userId, email: 'a@a.com', role } }) as AuthenticatedRequest;
 
 describe('ActivityController', () => {
   let controller: ActivityController;
@@ -25,6 +36,7 @@ describe('ActivityController', () => {
   };
 
   beforeEach(async () => {
+    jest.clearAllMocks();
     const module: TestingModule = await Test.createTestingModule({
       controllers: [ActivityController],
       providers: [
@@ -47,54 +59,62 @@ describe('ActivityController', () => {
 
   describe('logAction', () => {
     it('should log an activity', async () => {
-      const userId = 1;
+      const userId = UUID_A;
       const user = new User();
       user.id = userId;
       const createActivityDto: CreateActivityDto = {
         type: 'test' as any,
         metadata: '{}',
-        user: user,
       };
       const activity = new Activity();
-      const req = { user: { userId } } as unknown as AuthenticatedRequest;
 
       mockUserService.findOne.mockResolvedValue(user);
       mockActivityService.log.mockResolvedValue(activity);
 
-      const result = await controller.logAction(req, createActivityDto);
+      const result = await controller.logAction(
+        asUser(userId),
+        createActivityDto,
+      );
 
       expect(userService.findOne).toHaveBeenCalledWith(userId);
-      expect(activityService.log).toHaveBeenCalledWith({ ...createActivityDto, user });
+      // SEC-05 : l'utilisateur vient du jeton, pas du corps de requête.
+      expect(activityService.log).toHaveBeenCalledWith(createActivityDto, user);
       expect(result).toEqual(activity);
     });
 
-    it('should throw an error if user is not found', async () => {
-      const userId = 1;
+    it("propage l'erreur si l'utilisateur du jeton n'existe plus", async () => {
       const createActivityDto: CreateActivityDto = {
         type: 'test' as any,
         metadata: '{}',
-        user: new User(),
       };
-      const req = { user: { userId } } as unknown as AuthenticatedRequest;
 
-      mockUserService.findOne.mockResolvedValue(null);
+      mockUserService.findOne.mockRejectedValue(new Error('User introuvable'));
 
-      await expect(controller.logAction(req, createActivityDto)).rejects.toThrow('User not found');
+      await expect(
+        controller.logAction(asUser(UUID_A), createActivityDto),
+      ).rejects.toThrow('User introuvable');
     });
   });
 
   describe('getForUser', () => {
     it('should return activities for a user', async () => {
-      const userId = 1;
+      const userId = UUID_A;
       const activities = [new Activity()];
-      const req = { user: { userId } } as unknown as AuthenticatedRequest;
 
       mockActivityService.findByUser.mockResolvedValue(activities);
 
-      const result = await controller.getForUser(String(userId), req);
+      const result = await controller.getForUser(userId, asUser(userId));
 
       expect(activityService.findByUser).toHaveBeenCalledWith(userId);
       expect(result).toEqual(activities);
+    });
+
+    // SEC-04/07 : findByUser ignorait req.user.
+    it("refuse l'historique d'un autre utilisateur", () => {
+      expect(() => controller.getForUser(UUID_B, asUser(UUID_A))).toThrow(
+        ForbiddenException,
+      );
+      expect(activityService.findByUser).not.toHaveBeenCalled();
     });
   });
 
@@ -111,13 +131,16 @@ describe('ActivityController', () => {
   });
 
   describe('remove', () => {
-    it('should remove an activity', async () => {
-      const id = '1';
+    it("transmet l'appelant au service pour le contrôle de propriété", async () => {
       mockActivityService.remove.mockResolvedValue(undefined);
 
-      await controller.remove(id);
+      await controller.remove(UUID_A, asUser(UUID_C));
 
-      expect(activityService.remove).toHaveBeenCalledWith(+id);
+      expect(activityService.remove).toHaveBeenCalledWith(
+        UUID_A,
+        UUID_C,
+        false,
+      );
     });
   });
 });

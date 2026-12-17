@@ -10,6 +10,12 @@ import { AvailabilityService } from '../availability/availability.service';
 import { User } from '../user/entities/user.entity';
 import { PractitionerProfile } from '../practitioner_profile/entities/practitioner_profile.entity';
 import { Availability } from '../availability/entities/availability.entity';
+import {
+  UUID_A,
+  UUID_B,
+  UUID_C,
+  UUID_MISSING,
+} from '../../common/testing/uuid.fixtures';
 
 describe('AppointmentService', () => {
   let service: AppointmentService;
@@ -59,7 +65,9 @@ describe('AppointmentService', () => {
     }).compile();
 
     service = module.get<AppointmentService>(AppointmentService);
-    repository = module.get<Repository<Appointment>>(getRepositoryToken(Appointment));
+    repository = module.get<Repository<Appointment>>(
+      getRepositoryToken(Appointment),
+    );
   });
 
   it('should be defined', () => {
@@ -69,8 +77,8 @@ describe('AppointmentService', () => {
   describe('create', () => {
     it('should create and save an appointment', async () => {
       const createAppointmentDto: CreateAppointmentDto = {
-        patientId: 1,
-        practitionerId: 1,
+        patientId: UUID_A,
+        practitionerId: UUID_B,
         startTime: new Date('2026-12-25T10:00:00.000Z').toISOString(),
         // end_at: new Date(),
         // notes: 'test note',
@@ -89,7 +97,9 @@ describe('AppointmentService', () => {
 
       expect(repository.create).toHaveBeenCalledWith({
         start_at: new Date(createAppointmentDto.startTime),
-        end_at: new Date(new Date(createAppointmentDto.startTime).getTime() + 30 * 60000),
+        end_at: new Date(
+          new Date(createAppointmentDto.startTime).getTime() + 30 * 60000,
+        ),
         status: 'confirmed',
         patient: patient,
         practitionerProfile: practitioner,
@@ -101,8 +111,8 @@ describe('AppointmentService', () => {
 
     it('should throw NotFoundException if patient not found', async () => {
       const createAppointmentDto: CreateAppointmentDto = {
-        patientId: 1,
-        practitionerId: 1,
+        patientId: UUID_A,
+        practitionerId: UUID_B,
         startTime: new Date('2026-12-25T10:00:00.000Z').toISOString(),
       };
       mockUserService.findOne.mockResolvedValue(null);
@@ -114,8 +124,8 @@ describe('AppointmentService', () => {
 
     it('should throw NotFoundException if practitioner not found', async () => {
       const createAppointmentDto: CreateAppointmentDto = {
-        patientId: 1,
-        practitionerId: 1,
+        patientId: UUID_A,
+        practitionerId: UUID_B,
         startTime: new Date('2026-12-25T10:00:00.000Z').toISOString(),
       };
       const patient = new User();
@@ -129,8 +139,8 @@ describe('AppointmentService', () => {
 
     it('should throw BadRequestException for invalid startTime format', async () => {
       const createAppointmentDto: CreateAppointmentDto = {
-        patientId: 1,
-        practitionerId: 1,
+        patientId: UUID_A,
+        practitionerId: UUID_B,
         startTime: 'invalid-date',
       };
       const patient = new User();
@@ -145,8 +155,8 @@ describe('AppointmentService', () => {
 
     it('should throw BadRequestException if appointment is in the past', async () => {
       const createAppointmentDto: CreateAppointmentDto = {
-        patientId: 1,
-        practitionerId: 1,
+        patientId: UUID_A,
+        practitionerId: UUID_B,
         startTime: new Date('2020-01-01T10:00:00.000Z').toISOString(),
       };
       const patient = new User();
@@ -161,8 +171,8 @@ describe('AppointmentService', () => {
 
     it('should throw BadRequestException if no matching availability slot found', async () => {
       const createAppointmentDto: CreateAppointmentDto = {
-        patientId: 1,
-        practitionerId: 1,
+        patientId: UUID_A,
+        practitionerId: UUID_B,
         startTime: new Date('2026-12-25T10:00:00.000Z').toISOString(),
       };
       const patient = new User();
@@ -178,8 +188,8 @@ describe('AppointmentService', () => {
 
     it('should throw BadRequestException if slot is already booked', async () => {
       const createAppointmentDto: CreateAppointmentDto = {
-        patientId: 1,
-        practitionerId: 1,
+        patientId: UUID_A,
+        practitionerId: UUID_B,
         startTime: new Date('2026-12-25T10:00:00.000Z').toISOString(),
       };
       const patient = new User();
@@ -210,7 +220,7 @@ describe('AppointmentService', () => {
 
   describe('findByPractitionerId', () => {
     it('should return appointments for a given practitioner ID', async () => {
-      const practitionerId = 1;
+      const practitionerId = UUID_B;
       const appointments = [new Appointment()];
       mockRepository.find.mockResolvedValue(appointments);
 
@@ -220,7 +230,7 @@ describe('AppointmentService', () => {
         where: {
           practitionerProfile: { id: practitionerId },
         },
-        relations: ['patient', 'practitionerPofile'],
+        relations: ['patient', 'practitionerProfile'],
         order: {
           start_at: 'ASC',
         },
@@ -231,7 +241,7 @@ describe('AppointmentService', () => {
 
   describe('findByUserId', () => {
     it('should return appointments for a given user ID', async () => {
-      const userId = 1;
+      const userId = UUID_A;
       const appointments = [new Appointment()];
       mockRepository.find.mockResolvedValue(appointments);
 
@@ -242,7 +252,11 @@ describe('AppointmentService', () => {
           patient: { id: userId },
           status: 'confirmed',
         },
-        relations: ['patient', 'practitionerProfile', 'practitionerProfile.user'],
+        relations: [
+          'patient',
+          'practitionerProfile',
+          'practitionerProfile.user',
+        ],
         order: {
           start_at: 'ASC',
         },

@@ -1,3 +1,4 @@
+import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { SummaryController } from './summary.controller';
 import { SummaryService } from './summary.service';
@@ -5,6 +6,14 @@ import { UserService } from '../user/user.service';
 import { JwtAuthGuard } from '../auth/jwt.guard';
 import { User } from '../user/entities/user.entity';
 import { AuthenticatedRequest } from '../../common/types/authenticated-request.interface';
+import {
+  UUID_A,
+  UUID_B,
+  UUID_C,
+  UUID_D,
+  UUID_E,
+  UUID_MISSING,
+} from '../../common/testing/uuid.fixtures';
 
 describe('SummaryController', () => {
   let controller: SummaryController;
@@ -34,9 +43,9 @@ describe('SummaryController', () => {
         },
       ],
     })
-    .overrideGuard(JwtAuthGuard)
-    .useValue({ canActivate: () => true })
-    .compile();
+      .overrideGuard(JwtAuthGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
 
     controller = module.get<SummaryController>(SummaryController);
     summaryService = module.get<SummaryService>(SummaryService);
@@ -49,7 +58,7 @@ describe('SummaryController', () => {
 
   describe('getSummary', () => {
     it('should return a summary for the user', async () => {
-      const userId = 1;
+      const userId = UUID_A;
       const user = new User();
       user.id = userId;
       const summary = { healthHistory: [], exercises: [], notifications: [] };
@@ -65,19 +74,26 @@ describe('SummaryController', () => {
       expect(result).toEqual(summary);
     });
 
-    it('should throw an error if user is not found', async () => {
-        const userId = 1;
-        const req = { user: { userId } } as unknown as AuthenticatedRequest;
-  
-        mockUserService.findOne.mockResolvedValue(null);
-  
-        await expect(controller.getSummary(req)).rejects.toThrow('User not found');
-      });
+    // MET-10 : un compte introuvable donnait un 500 (`throw new Error`) ;
+    // le service lève désormais une NotFoundException, soit un 404.
+    it('propage la NotFoundException du service', async () => {
+      const req = {
+        user: { userId: UUID_A },
+      } as unknown as AuthenticatedRequest;
+
+      mockUserService.findOne.mockRejectedValue(
+        new NotFoundException('User with id 1 not found'),
+      );
+
+      await expect(controller.getSummary(req)).rejects.toThrow(
+        NotFoundException,
+      );
+    });
   });
 
   describe('getUserHealthDetails', () => {
     it('should return health details for the user', async () => {
-      const userId = 1;
+      const userId = UUID_A;
       const user = new User();
       user.id = userId;
       const healthDetails = { painLevel: 5, nbExercises: 10, streakDays: 3 };
@@ -93,13 +109,18 @@ describe('SummaryController', () => {
       expect(result).toEqual(healthDetails);
     });
 
-    it('should throw an error if user is not found', async () => {
-        const userId = 1;
-        const req = { user: { userId } } as unknown as AuthenticatedRequest;
-  
-        mockUserService.findOne.mockResolvedValue(null);
-  
-        await expect(controller.getUserHealthDetails(req)).rejects.toThrow('User not found');
-      });
+    it('propage la NotFoundException du service', async () => {
+      const req = {
+        user: { userId: UUID_A },
+      } as unknown as AuthenticatedRequest;
+
+      mockUserService.findOne.mockRejectedValue(
+        new NotFoundException('User with id 1 not found'),
+      );
+
+      await expect(controller.getUserHealthDetails(req)).rejects.toThrow(
+        NotFoundException,
+      );
+    });
   });
 });

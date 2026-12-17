@@ -6,7 +6,13 @@ import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { User } from './entities/user.entity';
 import { JwtAuthGuard } from '../auth/jwt.guard';
-import { UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import { UserRole } from '../../common/enums/user-role.enum';
+import { UUID_A, UUID_B, UUID_C } from '../../common/testing/uuid.fixtures';
+import { AuthenticatedRequest } from '../../common/types/authenticated-request.interface';
+
+const asUser = (userId: string, role: UserRole = UserRole.USER) =>
+  ({ user: { userId, email: 'a@a.com', role } }) as AuthenticatedRequest;
 
 describe('UserController', () => {
   let controller: UserController;
@@ -20,6 +26,7 @@ describe('UserController', () => {
     findByEmail: jest.fn(),
     update: jest.fn(),
     updateUserSetting: jest.fn(),
+    changePassword: jest.fn(),
     remove: jest.fn(),
   };
 
@@ -29,6 +36,7 @@ describe('UserController', () => {
   };
 
   beforeEach(async () => {
+    jest.clearAllMocks();
     const module: TestingModule = await Test.createTestingModule({
       controllers: [UserController],
       providers: [
@@ -51,11 +59,25 @@ describe('UserController', () => {
 
   describe('register', () => {
     it('should register a user', async () => {
-      const dto: CreateUserDto = { email: 'a@a.com', password: 'pass', userName: 'test', role: 'user', age: 25, poids: 70, taille: 180, sexe: 'male', hourSit: 8, isExercise: true, numberTraining: 3, restReminder: true, drinkReminder: true };
+      const dto: CreateUserDto = {
+        email: 'a@a.com',
+        password: 'pass',
+        userName: 'test',
+        age: 25,
+        poids: 70,
+        taille: 180,
+        sexe: 'male',
+        hourSit: 8,
+        isExercise: true,
+        numberTraining: 3,
+        restReminder: true,
+        drinkReminder: true,
+      };
       const user = new User();
       mockUserService.create.mockResolvedValue(user);
       const result = await controller.register(dto);
-      expect(userService.create).toHaveBeenCalledWith(dto);
+      // SEC-03 : le rôle est imposé par la route, pas lu depuis le DTO.
+      expect(userService.create).toHaveBeenCalledWith(dto, UserRole.USER);
       expect(result).toBe(user);
     });
   });
@@ -68,7 +90,10 @@ describe('UserController', () => {
       mockAuthService.validateUser.mockResolvedValue(user);
       mockAuthService.login.mockResolvedValue(token);
       const result = await controller.login(dto);
-      expect(authService.validateUser).toHaveBeenCalledWith(dto.email, dto.password);
+      expect(authService.validateUser).toHaveBeenCalledWith(
+        dto.email,
+        dto.password,
+      );
       expect(authService.login).toHaveBeenCalledWith(user);
       expect(result).toBe(token);
     });
@@ -76,7 +101,9 @@ describe('UserController', () => {
     it('should throw UnauthorizedException if login fails', async () => {
       const dto = { email: 'a@a.com', password: 'pass' };
       mockAuthService.validateUser.mockResolvedValue(null);
-      await expect(controller.login(dto)).rejects.toThrow(UnauthorizedException);
+      await expect(controller.login(dto)).rejects.toThrow(
+        UnauthorizedException,
+      );
     });
   });
 
@@ -91,7 +118,32 @@ describe('UserController', () => {
     it('should find a user by id', () => {
       const user = new User();
       mockUserService.findOne.mockResolvedValue(user);
-      expect(controller.findById(1)).resolves.toBe(user);
+      expect(controller.findById(UUID_A, asUser(UUID_A))).resolves.toBe(user);
+    });
+
+    // SEC-07
+    it("refuse la lecture du profil d'un autre utilisateur", () => {
+      expect(() => controller.findById(UUID_B, asUser(UUID_A))).toThrow(
+        ForbiddenException,
+      );
+      expect(userService.findOne).not.toHaveBeenCalled();
+    });
+
+    it("autorise un administrateur à lire n'importe quel profil", () => {
+      const user = new User();
+      mockUserService.findOne.mockResolvedValue(user);
+      expect(
+        controller.findById(UUID_B, asUser(UUID_A, UserRole.ADMIN)),
+      ).resolves.toBe(user);
+    });
+  });
+
+  describe('findMe', () => {
+    it("lit le profil de l'appelant sans paramètre d'URL", () => {
+      const user = new User();
+      mockUserService.findOne.mockResolvedValue(user);
+      expect(controller.findMe(asUser(UUID_C))).resolves.toBe(user);
+      expect(userService.findOne).toHaveBeenCalledWith(UUID_C);
     });
   });
 
@@ -107,7 +159,17 @@ describe('UserController', () => {
     it('should update a user', () => {
       const dto: UpdateUserDto = { userName: 'new' };
       mockUserService.update.mockResolvedValue({} as any);
-      expect(controller.update('1', dto)).resolves.toEqual({});
+      expect(controller.update(UUID_A, dto, asUser(UUID_A))).resolves.toEqual(
+        {},
+      );
+    });
+
+    // SEC-02
+    it("refuse la modification du compte d'un tiers", () => {
+      expect(() =>
+        controller.update(UUID_B, { userName: 'x' }, asUser(UUID_A)),
+      ).toThrow(ForbiddenException);
+      expect(userService.update).not.toHaveBeenCalled();
     });
   });
 
@@ -115,14 +177,53 @@ describe('UserController', () => {
     it('should update user settings', () => {
       const dto = { restReminder: true, drinkReminder: false };
       mockUserService.updateUserSetting.mockResolvedValue('ok');
-      expect(controller.updateUserSetting('1', dto)).resolves.toBe('ok');
+      expect(
+        controller.updateUserSetting(UUID_A, dto, asUser(UUID_A)),
+      ).resolves.toBe('ok');
+    });
+
+    // SEC-07
+    it("refuse la modification des préférences d'un tiers", () => {
+      expect(() =>
+        controller.updateUserSetting(
+          UUID_B,
+          { restReminder: true },
+          asUser(UUID_A),
+        ),
+      ).toThrow(ForbiddenException);
     });
   });
 
   describe('remove', () => {
     it('should remove a user', () => {
       mockUserService.remove.mockResolvedValue(undefined);
-      expect(controller.remove('1')).resolves.toBeUndefined();
+      expect(
+        controller.remove(UUID_A, asUser(UUID_A)),
+      ).resolves.toBeUndefined();
+    });
+
+    // SEC-02
+    it("refuse la suppression du compte d'un tiers", () => {
+      expect(() => controller.remove(UUID_B, asUser(UUID_A))).toThrow(
+        ForbiddenException,
+      );
+      expect(userService.remove).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('changePassword', () => {
+    // SEC-09
+    it("délègue au service pour le compte de l'appelant", async () => {
+      mockUserService.changePassword.mockResolvedValue(undefined);
+      await controller.changePassword(asUser(UUID_C), {
+        currentPassword: 'old',
+        newPassword: 'newpass',
+      });
+      expect(userService.changePassword).toHaveBeenCalledWith(
+        UUID_C,
+        'old',
+        'newpass',
+      );
     });
   });
 });

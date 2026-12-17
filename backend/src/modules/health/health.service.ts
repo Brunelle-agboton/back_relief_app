@@ -1,13 +1,21 @@
 import { Injectable } from '@nestjs/common';
-import { Repository } from 'typeorm';
-import { CreateHealthDto } from './dto/create-health.dto';
+import { Between, In, Repository } from 'typeorm';
 import { PainInputDto } from './dto/pain-input.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { PainRecord, HydrationRecord } from './entities/health.entity';
 import { painLocations } from '../../utils/painLocations';
 import { User } from '../user/entities/user.entity';
-import { Activity, ActivityType }   from '../activity/entities/activity.entity';
-import { Exercise }        from '../exercise/entities/exercise.entity';
+import { Activity, ActivityType } from '../activity/entities/activity.entity';
+import { Exercise } from '../exercise/entities/exercise.entity';
+import { parseActivityMetadata } from '../activity/activity-metadata';
+import { PainMoment, isPainMoment } from './pain-moments';
+import {
+  DAILY_HYDRATION_GOAL,
+  DAILY_PAUSE_GOAL,
+  GLASS_SIZE,
+  dayKey,
+  dayRange,
+} from './daily-goals';
 
 @Injectable()
 export class HealthService {
@@ -18,116 +26,203 @@ export class HealthService {
     @InjectRepository(HydrationRecord)
     private hydrationRecordRepository: Repository<HydrationRecord>,
 
-      @InjectRepository(Activity)
-      private actRepo: Repository<Activity>,
+    @InjectRepository(Activity)
+    private actRepo: Repository<Activity>,
 
-      @InjectRepository(Exercise)
-          private readonly exerciseRepo: Repository<Exercise>,
+    @InjectRepository(Exercise)
+    private readonly exerciseRepo: Repository<Exercise>,
   ) {}
 
   getPainOptions() {
     return painLocations;
   }
 
-  submitPain(dto: PainInputDto) {
+  /**
+   * L'utilisateur provient du jeton, jamais du corps de requête (SEC-04/05).
+   */
+  submitPain(dto: PainInputDto, user: User) {
     return this.painRecordRepository.save({
       ...dto,
+      user,
       recordedAt: new Date(),
     });
   }
-  
-  create(createHealthDto: CreateHealthDto) {
-    return 'This action adds a new health';
-  }
 
   async getPainsLatest(user: User) {
-        // 1️- Douleurs
-      const healths = await this.painRecordRepository.find({
-        where: { user: { id: user.id } },
-        order: { recordedAt: 'DESC' },
-        take: 10,
-      });
+    // 1️- Douleurs
+    const healths = await this.painRecordRepository.find({
+      where: { user: { id: user.id } },
+      order: { recordedAt: 'DESC' },
+      take: 10,
+    });
 
-      let lastPainByLocation: Record<string, { level: number; desc: string }> = {};
+    type LastPain = {
+      level: number;
+      desc: string;
+      /** Nul tant que le relevé ne porte pas de moment. */
+      moment: PainMoment | null;
+    };
 
-      // Dernier niveau de douleur
-      if ( healths.length > 0) {
-         lastPainByLocation = healths.reduce((acc, pain) => {
+    let lastPainByLocation: Record<string, LastPain> = {};
+
+    // Dernier niveau de douleur
+    if (healths.length > 0) {
+      lastPainByLocation = healths.reduce(
+        (acc, pain) => {
           if (pain.painLocation !== undefined) {
             acc[pain.painLocation] = {
               level: pain.painLevel,
-              desc:  pain.painDescription ?? ''
+              desc: pain.painDescription ?? '',
+              moment: isPainMoment(pain.painMoment) ? pain.painMoment : null,
             };
           }
           return acc;
-        }, {} as Record<string, { level: number; desc: string }>);
-      }
+        },
+        {} as Record<string, LastPain>,
+      );
+    }
 
-      // 2️- Exercices réalisés
-      const completed = await this.actRepo.find({
-        where: { user: { id: user.id }, type: ActivityType.PAUSE_COMPLETED },
-        order: { createdAt: 'DESC' },
-        take: 10,
-      });
-  
-      // 3- Exercices réalisés (type pause_completed ou autre)
-    const exercises = await Promise.all(
-      completed.map(async act => {
-        const meta = JSON.parse(act.metadata || '{}');
-        const exercise = await this.exerciseRepo.findOne({
-          where: {
-            id: meta.exerciceId,
-          },
-        });
-        if (!exercise) {
-          return null
-        }
-        return {
+    // 2️- Exercices réalisés
+    const completed = await this.actRepo.find({
+      where: { user: { id: user.id }, type: ActivityType.PAUSE_COMPLETED },
+      order: { createdAt: 'DESC' },
+      take: 10,
+    });
+
+    /**
+     * MET-11 : une seule requête au lieu d'un findOne par activité, et lecture
+     * défensive de la métadonnée — un JSON malformé faisait tomber la route.
+     */
+    const exerciseIds = [
+      ...new Set(
+        completed
+          .map((act) => parseActivityMetadata(act.metadata).exerciceId)
+          .filter((id): id is string => id !== undefined && id !== null),
+      ),
+    ];
+
+    const foundExercises = exerciseIds.length
+      ? await this.exerciseRepo.find({ where: { id: In(exerciseIds) } })
+      : [];
+    const exerciseById = new Map(foundExercises.map((e) => [e.id, e]));
+
+    /**
+     * Une activité dont l'exercice a disparu du catalogue, ou dont la
+     * métadonnée ne porte pas d'identifiant, ne produit rien : ces trous
+     * étaient auparavant renvoyés tels quels sous forme de `null`, et le
+     * client tombait dessus en lisant `exercise.id`.
+     */
+    const exercises = completed.flatMap((act) => {
+      const { exerciceId } = parseActivityMetadata(act.metadata);
+      const exercise = exerciceId ? exerciseById.get(exerciceId) : undefined;
+      if (!exercise) {
+        return [];
+      }
+      return [
+        {
           id: exercise.id,
           title: exercise.title,
-          image: exercise.image
-        };
-      })
-    );
+          image: exercise.image,
+        },
+      ];
+    });
     return {
       lastPainByLocation,
-      exercises
-    }
+      exercises,
+    };
   }
 
-  setHydratation(size: string) {
+  /**
+   * Le relevé était enregistré sans rattachement à un utilisateur : il
+   * n'était donc jamais relu par latestHydratation(), qui filtre par user.
+   */
+  setHydratation(size: string, user: User) {
     return this.hydrationRecordRepository.save({
       bottleSize: size,
+      user,
       recordedAt: new Date(),
-    })
+    });
   }
 
   async latestHydratation(user: User) {
-     const healths = await this.hydrationRecordRepository.find({
-        where: { user: { id: user.id } },
-        order: { recordedAt: 'DESC' },
-        take: 2,
-      });
+    const healths = await this.hydrationRecordRepository.find({
+      where: { user: { id: user.id } },
+      order: { recordedAt: 'DESC' },
+      take: 2,
+    });
 
-      // Dernier niveau de d'ydrataion
-      const lastBottle = healths.length > 0 ? healths[0].bottleSize : null;
-      return lastBottle;
+    // Dernier niveau de d'ydrataion
+    const lastBottle = healths.length > 0 ? healths[0].bottleSize : null;
+    return lastBottle;
   }
 
-  findAll() {
-    return `This action returns all health`;
+  /**
+   * Compteurs du jour affichés sur l'accueil patient. Les deux valeurs sont
+   * de simples comptages de lignes existantes sur la journée en cours : aucune
+   * colonne ni table supplémentaire n'est nécessaire.
+   *
+   * `done` n'est pas plafonné : l'ancienne saisie d'hydratation pouvait
+   * enregistrer plus de cinq relevés dans la journée, et il vaut mieux que
+   * l'interface décide de l'affichage que de perdre l'information ici.
+   */
+  async getDailyCounters(user: User) {
+    const { start, end } = dayRange();
+
+    const [pauses, hydration] = await Promise.all([
+      this.actRepo.count({
+        where: {
+          user: { id: user.id },
+          type: ActivityType.PAUSE_COMPLETED,
+          createdAt: Between(start, end),
+        },
+      }),
+      this.hydrationRecordRepository.count({
+        where: {
+          user: { id: user.id },
+          recordedAt: Between(start, end),
+        },
+      }),
+    ]);
+
+    return {
+      date: dayKey(start),
+      pauses: { done: pauses, goal: DAILY_PAUSE_GOAL },
+      hydration: { done: hydration, goal: DAILY_HYDRATION_GOAL },
+    };
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} health`;
-  }
+  /**
+   * Règle le total d'hydratation du jour sur `glasses`. La maquette présente
+   * un compteur absolu (« 3 / 5 verres ») : on réconcilie donc les lignes de
+   * la journée, en ajoutant celles qui manquent ou en retirant les plus
+   * récentes en trop, ce qui permet de corriger une saisie accidentelle.
+   */
+  async setDailyHydration(glasses: number, user: User) {
+    const target = Math.max(
+      0,
+      Math.min(Math.trunc(glasses), DAILY_HYDRATION_GOAL),
+    );
+    const { start, end } = dayRange();
 
-  update(id: number, updateHealthDto: PainInputDto) {
-    // Update the health record with the new data
-    return `This action updates a #${id} health`;
-  }
+    const todayRecords = await this.hydrationRecordRepository.find({
+      where: { user: { id: user.id }, recordedAt: Between(start, end) },
+      order: { recordedAt: 'ASC' },
+    });
 
-  remove(id: number) {
-    return `This action removes a #${id} health`;
+    if (target > todayRecords.length) {
+      const recordedAt = new Date();
+      await this.hydrationRecordRepository.save(
+        Array.from({ length: target - todayRecords.length }, () => ({
+          bottleSize: GLASS_SIZE,
+          user,
+          recordedAt,
+        })),
+      );
+    } else if (target < todayRecords.length) {
+      const surplus = todayRecords.slice(target).map((record) => record.id);
+      await this.hydrationRecordRepository.delete(surplus);
+    }
+
+    return { done: target, goal: DAILY_HYDRATION_GOAL };
   }
 }

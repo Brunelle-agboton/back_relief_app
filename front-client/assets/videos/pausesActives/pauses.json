@@ -1,0 +1,685 @@
+{
+ "version": 1,
+ "format": {
+  "video": "MP4 H.264, 1080x1440 (3:4), 30 i/s, sans son",
+  "poster": "JPG 1080x1440, image à 20 s"
+ },
+ "pauses": [
+  {
+   "id": "mur",
+   "theme": "Mur",
+   "nom": "Recharge au mur",
+   "slug": "Recharge-au-mur",
+   "duree": "3 min",
+   "accessibilite": "Recharge-au-mur/textes-accessibilite.json",
+   "exercices": [
+    {
+     "ordre": 1,
+     "nom": "Squat au mur",
+     "zone": "Jambes",
+     "video": "Recharge-au-mur/1-Squat-au-mur.mp4",
+     "poster": "Recharge-au-mur/1-Squat-au-mur.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3497,
+     "consignes": [
+      "Dos au mur",
+      "Genoux à 90°",
+      "Genoux dans l’axe"
+     ]
+    },
+    {
+     "ordre": 2,
+     "nom": "Pompes au mur",
+     "zone": "Tronc",
+     "video": "Recharge-au-mur/2-Pompes-au-mur.mp4",
+     "poster": "Recharge-au-mur/2-Pompes-au-mur.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3501,
+     "consignes": [
+      "Corps aligné",
+      "Ventre serré",
+      "Coudes à 45°"
+     ]
+    },
+    {
+     "ordre": 3,
+     "nom": "Élévation des bras",
+     "zone": "Bras",
+     "video": "Recharge-au-mur/3-Elevation-des-bras.mp4",
+     "poster": "Recharge-au-mur/3-Elevation-des-bras.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3502,
+     "consignes": [
+      "Dos au mur",
+      "Bras tendus",
+      "Lent et contrôlé"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mur2",
+   "theme": "Mur",
+   "nom": "Tonus au mur",
+   "slug": "Tonus-au-mur",
+   "duree": "3 min",
+   "accessibilite": "Tonus-au-mur/textes-accessibilite.json",
+   "exercices": [
+    {
+     "ordre": 1,
+     "nom": "Squat au mur",
+     "zone": "Jambes",
+     "video": "Tonus-au-mur/1-Squat-au-mur.mp4",
+     "poster": "Tonus-au-mur/1-Squat-au-mur.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3491,
+     "consignes": [
+      "Dos au mur",
+      "Genoux à 90°",
+      "Genoux dans l’axe"
+     ]
+    },
+    {
+     "ordre": 2,
+     "nom": "Bras en W",
+     "zone": "Dos",
+     "video": "Tonus-au-mur/2-Bras-en-W.mp4",
+     "poster": "Tonus-au-mur/2-Bras-en-W.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3490,
+     "consignes": [
+      "Dos au mur",
+      "Coudes au mur",
+      "Glisse lentement"
+     ]
+    },
+    {
+     "ordre": 3,
+     "nom": "Ouverture des bras",
+     "zone": "Bras",
+     "video": "Tonus-au-mur/3-Ouverture-des-bras.mp4",
+     "poster": "Tonus-au-mur/3-Ouverture-des-bras.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3509,
+     "consignes": [
+      "Bras tendus",
+      "Épaules basses",
+      "Mouvement ample"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mur3",
+   "theme": "Mur",
+   "nom": "Posture au mur",
+   "slug": "Posture-au-mur",
+   "duree": "3 min",
+   "accessibilite": "Posture-au-mur/textes-accessibilite.json",
+   "exercices": [
+    {
+     "ordre": 1,
+     "nom": "Squat au mur",
+     "zone": "Jambes",
+     "video": "Posture-au-mur/1-Squat-au-mur.mp4",
+     "poster": "Posture-au-mur/1-Squat-au-mur.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3498,
+     "consignes": [
+      "Dos au mur",
+      "Genoux à 90°",
+      "Genoux dans l’axe"
+     ]
+    },
+    {
+     "ordre": 2,
+     "nom": "Pompes au mur",
+     "zone": "Tronc",
+     "video": "Posture-au-mur/2-Pompes-au-mur.mp4",
+     "poster": "Posture-au-mur/2-Pompes-au-mur.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3503,
+     "consignes": [
+      "Corps aligné",
+      "Ventre serré",
+      "Coudes à 45°"
+     ]
+    },
+    {
+     "ordre": 3,
+     "nom": "Bras en W",
+     "zone": "Dos",
+     "video": "Posture-au-mur/3-Bras-en-W.mp4",
+     "poster": "Posture-au-mur/3-Bras-en-W.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3495,
+     "consignes": [
+      "Dos au mur",
+      "Coudes au mur",
+      "Glisse lentement"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "chaise",
+   "theme": "Chaise",
+   "nom": "Élan sur chaise",
+   "slug": "Elan-sur-chaise",
+   "duree": "3 min",
+   "accessibilite": "Elan-sur-chaise/textes-accessibilite.json",
+   "exercices": [
+    {
+     "ordre": 1,
+     "nom": "Assis-debout",
+     "zone": "Jambes",
+     "video": "Elan-sur-chaise/1-Assis-debout.mp4",
+     "poster": "Elan-sur-chaise/1-Assis-debout.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3497,
+     "consignes": [
+      "Pieds à plat",
+      "Dos droit",
+      "Pousse sur les talons"
+     ]
+    },
+    {
+     "ordre": 2,
+     "nom": "Rotation du buste",
+     "zone": "Tronc",
+     "video": "Elan-sur-chaise/2-Rotation-du-buste.mp4",
+     "poster": "Elan-sur-chaise/2-Rotation-du-buste.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3499,
+     "consignes": [
+      "Dos droit",
+      "Bassin immobile",
+      "Tourne lentement"
+     ]
+    },
+    {
+     "ordre": 3,
+     "nom": "Bras au ciel",
+     "zone": "Bras",
+     "video": "Elan-sur-chaise/3-Bras-au-ciel.mp4",
+     "poster": "Elan-sur-chaise/3-Bras-au-ciel.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3507,
+     "consignes": [
+      "Dos droit",
+      "Épaules basses",
+      "Bras tendus"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "chaise2",
+   "theme": "Chaise",
+   "nom": "Réveil sur chaise",
+   "slug": "Reveil-sur-chaise",
+   "duree": "3 min",
+   "accessibilite": "Reveil-sur-chaise/textes-accessibilite.json",
+   "exercices": [
+    {
+     "ordre": 1,
+     "nom": "Extension du genou",
+     "zone": "Jambes",
+     "video": "Reveil-sur-chaise/1-Extension-du-genou.mp4",
+     "poster": "Reveil-sur-chaise/1-Extension-du-genou.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3494,
+     "consignes": [
+      "Dos droit",
+      "Jambe tendue",
+      "Pointe vers toi"
+     ]
+    },
+    {
+     "ordre": 2,
+     "nom": "Coude-genou",
+     "zone": "Tronc",
+     "video": "Reveil-sur-chaise/2-Coude-genou.mp4",
+     "poster": "Reveil-sur-chaise/2-Coude-genou.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3498,
+     "consignes": [
+      "Dos droit",
+      "Coude vers genou",
+      "Alterne les côtés"
+     ]
+    },
+    {
+     "ordre": 3,
+     "nom": "Montée de genou",
+     "zone": "Jambes",
+     "video": "Reveil-sur-chaise/3-Montee-de-genou.mp4",
+     "poster": "Reveil-sur-chaise/3-Montee-de-genou.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3502,
+     "consignes": [
+      "Main au dossier",
+      "Dos droit",
+      "Genou hauteur hanche"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "chaise3",
+   "theme": "Chaise",
+   "nom": "Circulation sur chaise",
+   "slug": "Circulation-sur-chaise",
+   "duree": "3 min",
+   "accessibilite": "Circulation-sur-chaise/textes-accessibilite.json",
+   "exercices": [
+    {
+     "ordre": 1,
+     "nom": "Montée sur pointes",
+     "zone": "Mollets",
+     "video": "Circulation-sur-chaise/1-Montee-sur-pointes.mp4",
+     "poster": "Circulation-sur-chaise/1-Montee-sur-pointes.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3494,
+     "consignes": [
+      "Main au dossier",
+      "Monte sur pointes",
+      "Redescends lentement"
+     ]
+    },
+    {
+     "ordre": 2,
+     "nom": "Extension du genou",
+     "zone": "Jambes",
+     "video": "Circulation-sur-chaise/2-Extension-du-genou.mp4",
+     "poster": "Circulation-sur-chaise/2-Extension-du-genou.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3496,
+     "consignes": [
+      "Dos droit",
+      "Jambe tendue",
+      "Pointe vers toi"
+     ]
+    },
+    {
+     "ordre": 3,
+     "nom": "Rotation du buste",
+     "zone": "Tronc",
+     "video": "Circulation-sur-chaise/3-Rotation-du-buste.mp4",
+     "poster": "Circulation-sur-chaise/3-Rotation-du-buste.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3504,
+     "consignes": [
+      "Dos droit",
+      "Bassin immobile",
+      "Tourne lentement"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "chaise4",
+   "theme": "Chaise",
+   "nom": "Mobilité sur chaise",
+   "slug": "Mobilite-sur-chaise",
+   "duree": "3 min",
+   "accessibilite": "Mobilite-sur-chaise/textes-accessibilite.json",
+   "exercices": [
+    {
+     "ordre": 1,
+     "nom": "Assis-debout",
+     "zone": "Jambes",
+     "video": "Mobilite-sur-chaise/1-Assis-debout.mp4",
+     "poster": "Mobilite-sur-chaise/1-Assis-debout.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3496,
+     "consignes": [
+      "Pieds à plat",
+      "Dos droit",
+      "Pousse sur les talons"
+     ]
+    },
+    {
+     "ordre": 2,
+     "nom": "Coude-genou",
+     "zone": "Tronc",
+     "video": "Mobilite-sur-chaise/2-Coude-genou.mp4",
+     "poster": "Mobilite-sur-chaise/2-Coude-genou.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3501,
+     "consignes": [
+      "Dos droit",
+      "Coude vers genou",
+      "Alterne les côtés"
+     ]
+    },
+    {
+     "ordre": 3,
+     "nom": "Bras au ciel",
+     "zone": "Bras",
+     "video": "Mobilite-sur-chaise/3-Bras-au-ciel.mp4",
+     "poster": "Mobilite-sur-chaise/3-Bras-au-ciel.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3508,
+     "consignes": [
+      "Dos droit",
+      "Épaules basses",
+      "Bras tendus"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bureau",
+   "theme": "Bureau",
+   "nom": "Énergie au bureau",
+   "slug": "Energie-au-bureau",
+   "duree": "3 min",
+   "accessibilite": "Energie-au-bureau/textes-accessibilite.json",
+   "exercices": [
+    {
+     "ordre": 1,
+     "nom": "Montées de genou",
+     "zone": "Jambes",
+     "video": "Energie-au-bureau/1-Montees-de-genou.mp4",
+     "poster": "Energie-au-bureau/1-Montees-de-genou.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3512,
+     "consignes": [
+      "Mains au bureau",
+      "Dos droit",
+      "Genou vers la poitrine"
+     ]
+    },
+    {
+     "ordre": 2,
+     "nom": "Gainage au bureau",
+     "zone": "Tronc",
+     "video": "Energie-au-bureau/2-Gainage-au-bureau.mp4",
+     "poster": "Energie-au-bureau/2-Gainage-au-bureau.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3513,
+     "consignes": [
+      "Corps aligné",
+      "Ventre serré",
+      "Tiens la position"
+     ]
+    },
+    {
+     "ordre": 3,
+     "nom": "Pompes au bureau",
+     "zone": "Bras",
+     "video": "Energie-au-bureau/3-Pompes-au-bureau.mp4",
+     "poster": "Energie-au-bureau/3-Pompes-au-bureau.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3531,
+     "consignes": [
+      "Corps aligné",
+      "Mains largeur épaules",
+      "Coudes à 45°"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bureau2",
+   "theme": "Bureau",
+   "nom": "Force au bureau",
+   "slug": "Force-au-bureau",
+   "duree": "3 min",
+   "accessibilite": "Force-au-bureau/textes-accessibilite.json",
+   "exercices": [
+    {
+     "ordre": 1,
+     "nom": "Montées de genou",
+     "zone": "Jambes",
+     "video": "Force-au-bureau/1-Montees-de-genou.mp4",
+     "poster": "Force-au-bureau/1-Montees-de-genou.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3512,
+     "consignes": [
+      "Mains au bureau",
+      "Dos droit",
+      "Genou vers la poitrine"
+     ]
+    },
+    {
+     "ordre": 2,
+     "nom": "Gainage bras levé",
+     "zone": "Tronc",
+     "video": "Force-au-bureau/2-Gainage-bras-leve.mp4",
+     "poster": "Force-au-bureau/2-Gainage-bras-leve.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3500,
+     "consignes": [
+      "Corps aligné",
+      "Ventre serré",
+      "Bassin immobile"
+     ]
+    },
+    {
+     "ordre": 3,
+     "nom": "Pompes au bureau",
+     "zone": "Bras",
+     "video": "Force-au-bureau/3-Pompes-au-bureau.mp4",
+     "poster": "Force-au-bureau/3-Pompes-au-bureau.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3526,
+     "consignes": [
+      "Corps aligné",
+      "Mains largeur épaules",
+      "Coudes à 45°"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bureau3",
+   "theme": "Bureau",
+   "nom": "Tronc solide au bureau",
+   "slug": "Tronc-solide-au-bureau",
+   "duree": "3 min",
+   "accessibilite": "Tronc-solide-au-bureau/textes-accessibilite.json",
+   "exercices": [
+    {
+     "ordre": 1,
+     "nom": "Gainage au bureau",
+     "zone": "Tronc",
+     "video": "Tronc-solide-au-bureau/1-Gainage-au-bureau.mp4",
+     "poster": "Tronc-solide-au-bureau/1-Gainage-au-bureau.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3513,
+     "consignes": [
+      "Corps aligné",
+      "Ventre serré",
+      "Tiens la position"
+     ]
+    },
+    {
+     "ordre": 2,
+     "nom": "Gainage bras levé",
+     "zone": "Tronc",
+     "video": "Tronc-solide-au-bureau/2-Gainage-bras-leve.mp4",
+     "poster": "Tronc-solide-au-bureau/2-Gainage-bras-leve.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3500,
+     "consignes": [
+      "Corps aligné",
+      "Ventre serré",
+      "Bassin immobile"
+     ]
+    },
+    {
+     "ordre": 3,
+     "nom": "Pompes au bureau",
+     "zone": "Bras",
+     "video": "Tronc-solide-au-bureau/3-Pompes-au-bureau.mp4",
+     "poster": "Tronc-solide-au-bureau/3-Pompes-au-bureau.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3531,
+     "consignes": [
+      "Corps aligné",
+      "Mains largeur épaules",
+      "Coudes à 45°"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mix1",
+   "theme": "Mixte",
+   "nom": "Réveil express",
+   "slug": "Reveil-express",
+   "duree": "3 min",
+   "accessibilite": "Reveil-express/textes-accessibilite.json",
+   "exercices": [
+    {
+     "ordre": 1,
+     "nom": "Montée sur pointes",
+     "zone": "Mollets",
+     "video": "Reveil-express/1-Montee-sur-pointes.mp4",
+     "poster": "Reveil-express/1-Montee-sur-pointes.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3495,
+     "consignes": [
+      "Main au dossier",
+      "Monte sur pointes",
+      "Redescends lentement"
+     ]
+    },
+    {
+     "ordre": 2,
+     "nom": "Rotation du buste",
+     "zone": "Tronc",
+     "video": "Reveil-express/2-Rotation-du-buste.mp4",
+     "poster": "Reveil-express/2-Rotation-du-buste.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3495,
+     "consignes": [
+      "Dos droit",
+      "Bassin immobile",
+      "Tourne lentement"
+     ]
+    },
+    {
+     "ordre": 3,
+     "nom": "Pompes au mur",
+     "zone": "Tronc",
+     "video": "Reveil-express/3-Pompes-au-mur.mp4",
+     "poster": "Reveil-express/3-Pompes-au-mur.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3510,
+     "consignes": [
+      "Corps aligné",
+      "Ventre serré",
+      "Coudes à 45°"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mix2",
+   "theme": "Mixte",
+   "nom": "Pause complète",
+   "slug": "Pause-complete",
+   "duree": "3 min",
+   "accessibilite": "Pause-complete/textes-accessibilite.json",
+   "exercices": [
+    {
+     "ordre": 1,
+     "nom": "Squat au mur",
+     "zone": "Jambes",
+     "video": "Pause-complete/1-Squat-au-mur.mp4",
+     "poster": "Pause-complete/1-Squat-au-mur.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3496,
+     "consignes": [
+      "Dos au mur",
+      "Genoux à 90°",
+      "Genoux dans l’axe"
+     ]
+    },
+    {
+     "ordre": 2,
+     "nom": "Gainage au bureau",
+     "zone": "Tronc",
+     "video": "Pause-complete/2-Gainage-au-bureau.mp4",
+     "poster": "Pause-complete/2-Gainage-au-bureau.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3514,
+     "consignes": [
+      "Corps aligné",
+      "Ventre serré",
+      "Tiens la position"
+     ]
+    },
+    {
+     "ordre": 3,
+     "nom": "Élévation des bras",
+     "zone": "Bras",
+     "video": "Pause-complete/3-Elevation-des-bras.mp4",
+     "poster": "Pause-complete/3-Elevation-des-bras.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3505,
+     "consignes": [
+      "Dos au mur",
+      "Bras tendus",
+      "Lent et contrôlé"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mix3",
+   "theme": "Mixte",
+   "nom": "Corps en éveil",
+   "slug": "Corps-en-eveil",
+   "duree": "3 min",
+   "accessibilite": "Corps-en-eveil/textes-accessibilite.json",
+   "exercices": [
+    {
+     "ordre": 1,
+     "nom": "Montées de genou",
+     "zone": "Jambes",
+     "video": "Corps-en-eveil/1-Montees-de-genou.mp4",
+     "poster": "Corps-en-eveil/1-Montees-de-genou.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3510,
+     "consignes": [
+      "Mains au bureau",
+      "Dos droit",
+      "Genou vers la poitrine"
+     ]
+    },
+    {
+     "ordre": 2,
+     "nom": "Coude-genou",
+     "zone": "Tronc",
+     "video": "Corps-en-eveil/2-Coude-genou.mp4",
+     "poster": "Corps-en-eveil/2-Coude-genou.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3500,
+     "consignes": [
+      "Dos droit",
+      "Coude vers genou",
+      "Alterne les côtés"
+     ]
+    },
+    {
+     "ordre": 3,
+     "nom": "Bras en W",
+     "zone": "Dos",
+     "video": "Corps-en-eveil/3-Bras-en-W.mp4",
+     "poster": "Corps-en-eveil/3-Bras-en-W.jpg",
+     "duree_s": 60.0,
+     "taille_ko": 3496,
+     "consignes": [
+      "Dos au mur",
+      "Coudes au mur",
+      "Glisse lentement"
+     ]
+    }
+   ]
+  }
+ ]
+}
