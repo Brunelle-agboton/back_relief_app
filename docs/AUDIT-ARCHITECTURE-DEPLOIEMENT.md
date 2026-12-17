@@ -1,6 +1,6 @@
 # Audit d'architecture, de logique métier et de déploiement — BackRelief
 
-**Périmètre** : `backend/` (NestJS 11 / TypeORM / PostgreSQL) et `front-client/` (Expo SDK 53 / React Native 0.79), infrastructure (`docker-compose.yml`, `render.yaml`, CI GitHub Actions).
+**Périmètre** : `backend/` (NestJS 11 / TypeORM / PostgreSQL) et `front-client/` (Expo SDK 53 / React Native 0.79), infrastructure (`docker-compose.yml`, `backend/Dockerfile`, CI GitHub Actions).
 **Objectif** : évaluer la maturité technique en vue d'une publication complète sur l'App Store et le Google Play Store, pour les marchés canadien et français.
 **Date de l'audit initial** : 2026-08-21 — **commit analysé** : `f3d2ff4`
 **Revérification** : 2026-12-17 — **commit analysé** : `8fc41b8` (branche `videos-pauses-actives`)
@@ -77,7 +77,7 @@ répondent explicitement aux constats de cet audit. Chaque point ci-dessous a é
 | MET-02 | Typo `practitionerPofile` | Corrigée, plus aucune occurrence |
 | MET-03 | Hydratation non rattachée à un utilisateur | `setHydratation(dto.size, user)` |
 | MET-04 | Seed avec PII réelles à chaque démarrage | Conditionné à `SEED_ON_BOOT`, erreur bloquante au lieu d'être avalée |
-| DEP-05 | API absente de `render.yaml` | Service `back-relief-api` déclaré (`type: web`, `runtime: docker`) |
+| DEP-05 | API non décrite en infrastructure-as-code | ✅ Le service avait été déclaré en septembre. **Le descripteur Render a été supprimé le 17/12/2026**, l'hébergement passant sur OVHcloud : le déploiement est à redécrire pour la nouvelle cible (§6.3) |
 | **§6.2** | Identifiants auto-incrémentés | **Passés en `@PrimaryGeneratedColumn('uuid')`** — la recommandation est appliquée, le futur partitionnement par cellule est débloqué |
 | — | Aucun test de l'API | 31 fichiers `*.spec.ts`, suite e2e étoffée (+279 lignes) |
 | — | Aucune documentation de production | `backend/PRODUCTION.md`, 208 lignes |
@@ -92,7 +92,7 @@ qu'une route ajoutée demain soit ouverte par oubli, sans que rien ne le signale
 
 | Réf. | Constat | État au 17/12/2026 |
 |---|---|---|
-| **DEP-03** | Image Docker de développement en production | ✅ **Corrigé le 17/12/2026.** L'étape `production` est rétablie à l'identique (build multi-étapes, `npm prune --omit=dev`, `USER node`, `HEALTHCHECK`, `CMD ["node","dist/main.js"]`, `COPY` des illustrations) et **replacée en dernière position**. Le blueprint Render n'exposant aucun champ de *build target*, c'est l'ordre des étapes qui détermine celle qui est construite : l'invariant est désormais documenté dans `render.yaml`. Reste non vérifié : la construction de l'image elle-même, faute de démon Docker dans l'environnement d'audit |
+| **DEP-03** | Image Docker de développement en production | ✅ **Corrigé le 17/12/2026.** L'étape `production` est rétablie à l'identique (build multi-étapes, `npm prune --omit=dev`, `USER node`, `HEALTHCHECK`, `CMD ["node","dist/main.js"]`, `COPY` des illustrations) et **replacée en dernière position**. Sans `--target`, Docker construit la dernière étape : l'invariant d'ordre est documenté en tête du `Dockerfile` lui-même, avec la commande de build explicite. Reste non vérifié : la construction de l'image elle-même, faute de démon Docker dans l'environnement d'audit |
 | **DEP-04** | Médias absents de l'image | ✅ **Corrigé le 17/12/2026** avec DEP-03 — le `COPY front-client/assets/images` est revenu avec l'étape `production`. Vérifié : `join('/api/dist','..','..','front-client','assets','images')` résout bien vers la cible du `COPY` |
 | **SEC-06** | Mot de passe PostgreSQL versionné | ⚠️ Retiré du dépôt par `b94b145`, mais **toujours présent dans l'historique git** (introduit par `9830c53`, encore la tête de `main`). La valeur reste récupérable : **rotation et purge d'historique restent obligatoires** |
 | **MET-01** | Course sur la réservation de créneau | 🔴 Inchangé. `appointment.service.ts` lit `isBooked` puis écrit, sans transaction ni `SELECT … FOR UPDATE` : deux réservations simultanées du même créneau passent toutes les deux |
@@ -153,7 +153,7 @@ bande passante n'a pas pu être vérifiée depuis cet environnement d'audit.
 | Application mobile | Expo SDK 53, React Native 0.79, expo-router 5, New Architecture | Fonctionnelle, buildable |
 | API | NestJS 11, TypeORM 0.3, PostgreSQL | Fonctionnelle en dev, non déployable en prod |
 | Temps réel | Socket.IO (`/webrtc`), signalisation WebRTC | Signalisation seule, sans client |
-| Base de données | PostgreSQL + PgBouncer (Render) | Provisionnée, schéma non versionné |
+| Base de données | PostgreSQL + PgBouncer | Provisionnée, schéma non versionné |
 | Monitoring | Sentry (front) | Intégré |
 | CI | GitHub Actions (build, tests, lint) | Partielle |
 
@@ -232,7 +232,7 @@ Ce sont des **données de santé au sens de l'art. 9 du RGPD** (catégorie parti
 - des types inattendus atteignent directement TypeORM.
 
 #### SEC-06 — Secret de production versionné *(bloquant)*
-`render.yaml:12` contient en clair la chaîne de connexion PostgreSQL :
+Le descripteur de déploiement contenait en clair la chaîne de connexion PostgreSQL :
 ```
 postgresql://backrelief:8oZs…KV0@dpg-d7h6ve67r5hc73duiu1g-a/healthtracker_51um
 ```
@@ -369,8 +369,10 @@ Attendu : build multi-étapes, `npm ci --omit=dev` sur l'étage final, utilisate
 
 Les médias doivent être déplacés vers un stockage objet (S3 / Scaleway Object Storage) servi par un CDN.
 
-#### DEP-05 — Aucun service web déclaré dans `render.yaml` *(critique)*
-Le fichier ne définit qu'une base de données et un PgBouncer. **L'API elle-même n'est pas décrite en infrastructure-as-code** — son déploiement est donc manuel et non reproductible.
+#### DEP-05 — API non décrite en infrastructure-as-code *(critique)*
+Le descripteur de déploiement ne définissait qu'une base de données et un PgBouncer. **L'API elle-même n'y figurait pas** — son déploiement était donc manuel et non reproductible.
+
+> **Révision du 17/12/2026.** Le service avait été déclaré en septembre, puis le descripteur a été supprimé du dépôt, l'hébergement passant sur OVHcloud. Le constat redevient donc ouvert pour la nouvelle cible : voir §6.3.
 
 #### DEP-06 — Mise à l'échelle horizontale impossible *(critique)*
 L'état des salons WebRTC vit dans des `Map` en mémoire du processus. Au-delà d'une instance, deux participants d'une même consultation peuvent atterrir sur des processus différents et ne jamais se voir. Nécessite `@socket.io/redis-adapter` et des sessions persistantes (sticky sessions).
@@ -390,7 +392,7 @@ Cette section relève des exigences applicables ; elle ne constitue pas un avis 
 |---|---|---|
 | **Nature des données** | Les relevés de douleur, l'hydratation et les rendez-vous avec un praticien sont des **données de santé** (RGPD art. 9) | Traitées sans protection (§2) |
 | **Base légale** | Consentement explicite, recueilli séparément des CGU | Absent |
-| **Hébergement (HDS)** | L'hébergement de données de santé produites dans un contexte de **prévention, diagnostic ou soin** impose un hébergeur **certifié HDS** (art. L1111-8 CSP) | **Render n'est pas certifié HDS** |
+| **Hébergement (HDS)** | L'hébergement de données de santé produites dans un contexte de **prévention, diagnostic ou soin** impose un hébergeur **certifié HDS** (art. L1111-8 CSP) | Sans objet tant que la téléconsultation est désactivée (§5.3). OVHcloud est certifié HDS sur ses régions françaises, ce qui ouvre la cellule France sans changer de fournisseur |
 | **Résidence des données** | Non obligatoire, mais fortement attendue en UE pour ce type de service | Base actuellement hors UE |
 | **Droits des personnes** | Accès, rectification, effacement, portabilité | Aucun mécanisme |
 | **Sous-traitants** | DPA signés (hébergeur, Sentry), registre des traitements | À constituer |
@@ -549,6 +551,24 @@ Le passage d'une base managée à une base auto-hébergée **ajoute des tâches 
 Compter **2 à 3 jours** d'infrastructure en plus du P0 existant.
 
 > **Un instantané système n'est pas une sauvegarde de base.** Il photographie un disque en cours d'écriture et ne garantit pas une base exploitable à la restauration. Le `pg_dump` externe n'est pas optionnel.
+
+#### Ce que la suppression du descripteur Render emporte avec elle
+
+`render.yaml` a été supprimé du dépôt le 17/12/2026, l'hébergement passant sur
+OVHcloud. Les **17 variables d'environnement de production** qu'il déclarait sont
+toutes documentées dans `backend/PRODUCTION.md` — vérifié variable par variable :
+rien d'essentiel n'est perdu de ce côté. Deux éléments n'existaient en revanche
+que là, et sont repris ici pour mémoire.
+
+| Élément | Valeur | À reprendre ? |
+|---|---|---|
+| Étape de migration | `npm run migration:run:prod`, exécutée **avant** la bascule du trafic | **Oui, impérativement** — c'est ce qui garantit DEP-01. Sur l'instance OVHcloud, ce sera une étape explicite du script de déploiement, jamais le démarrage de l'application |
+| Réglages PgBouncer | `POOL_MODE=transaction`, `SERVER_RESET_QUERY=DISCARD ALL`, `MAX_CLIENT_CONN=500`, `DEFAULT_POOL_SIZE=50` | **Pas au lancement.** Avec une seule instance d'API et la base sur la même machine, le pool interne de TypeORM suffit : interposer PgBouncer ajouterait un composant à exploiter sans bénéfice. Ces valeurs restent le point de départ le jour où la base est déplacée ou l'API dupliquée |
+
+**DEP-05 redevient ouvert** : l'API n'est plus décrite en infrastructure-as-code.
+Sur une instance unique, la forme attendue n'est plus un descripteur de
+plateforme managée mais un `docker-compose.prod.yml` versionné accompagné d'un
+script de déploiement idempotent — à produire avec les actions 7 à 10 du P0.
 
 #### Simplification acquise
 
@@ -720,7 +740,7 @@ ci-dessous. Reste :
 
 | # | Action | Réf. | Charge |
 |---|---|---|---|
-| ~~1~~ | ~~Rétablir l'étape `production` du Dockerfile~~ — **fait le 17/12/2026**. L'image de production est rétablie et placée en dernière étape ; l'invariant d'ordre est documenté dans `render.yaml`. Reste à construire l'image une fois sur un hôte disposant de Docker | DEP-03, DEP-04 | ✅ |
+| ~~1~~ | ~~Rétablir l'étape `production` du Dockerfile~~ — **fait le 17/12/2026**. L'image de production est rétablie et placée en dernière étape ; l'invariant d'ordre est documenté en tête du `Dockerfile`. Reste à construire l'image une fois sur un hôte disposant de Docker | DEP-03, DEP-04 | ✅ |
 | 2 | Faire tourner le secret PostgreSQL et **purger l'historique git** — il est encore récupérable dans `9830c53` | SEC-06 | 0,5 j |
 | 3 | Transaction + verrou `FOR UPDATE` sur la réservation de créneau | MET-01 | 1 j |
 | 4 | Remplacer l'URL ngrok en dur par `EXPO_PUBLIC_API_URL` dans `SocketContext.tsx` | ARC-06 | 0,25 j |

@@ -5,13 +5,16 @@
 # Historique : l'étape `production` avait été introduite par ce28842, puis
 # supprimée par c3dcf2f (« separe dev to prod file ») sans que le fichier
 # annoncé soit créé. Le Dockerfile s'arrêtait alors à l'étape `development`.
-# Comme render.yaml ne précise aucun `target`, Docker construit la DERNIÈRE
-# étape du fichier : la production tournait donc `npm run start:dev`, en root,
-# en recompilant à chaque démarrage. Cette étape est ici rétablie, et
-# `target: production` est déclaré explicitement côté déploiement.
 #
-# Le contexte de build est la RACINE du dépôt (cf. render.yaml / docker-compose),
-# car l'API sert aussi les illustrations d'exercices depuis front-client/.
+# INVARIANT À NE PAS CASSER : `production` doit rester la DERNIÈRE étape de ce
+# fichier. Sans `--target`, Docker construit la dernière étape — c'est le seul
+# levier dont disposent certaines plateformes managées. Si une étape est ajoutée
+# après celle-ci, c'est elle qui partira en production.
+#
+# Le contexte de build est la RACINE du dépôt (cf. docker-compose.yml), car
+# l'API sert aussi les illustrations d'exercices depuis front-client/.
+# Construction explicite :
+#   docker build --target production -t back-relief-api -f backend/Dockerfile .
 
 # Version épinglée : une reconstruction produit la même base qu'aujourd'hui.
 FROM node:20.20.2-bookworm-slim AS base
