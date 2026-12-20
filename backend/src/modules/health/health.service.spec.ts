@@ -443,4 +443,77 @@ describe('HealthService', () => {
       );
     });
   });
+  describe('getProgress', () => {
+    const NOW = new Date(2026, 11, 16, 15, 0, 0);
+    const at = (day: number, hour = 10) => new Date(2026, 11, day, hour);
+
+    it('assemble assiduité, pauses du mois, douleur et hydratation', async () => {
+      const user = { id: UUID_A } as User;
+      mockActivityRepository.find.mockResolvedValue([
+        { id: UUID_B, createdAt: at(2) },
+        { id: UUID_C, createdAt: at(14) },
+        { id: UUID_D, createdAt: at(16) },
+      ]);
+      mockPainRecordRepository.find.mockResolvedValue([
+        { id: UUID_B, painLevel: 8, recordedAt: at(14) },
+        { id: UUID_C, painLevel: 6, recordedAt: at(16) },
+      ]);
+      mockHydrationRecordRepository.find.mockResolvedValue([
+        { id: UUID_B, recordedAt: at(14) },
+        { id: UUID_C, recordedAt: at(14) },
+        { id: UUID_D, recordedAt: at(15) },
+      ]);
+
+      const result = await service.getProgress(user, 'week', NOW);
+
+      expect(result.week.activeDays).toBe(2);
+      expect(result.pausesThisMonth).toBe(3);
+      expect(result.pain.points.map((point) => point.value)).toEqual([
+        8,
+        null,
+        6,
+        null,
+        null,
+        null,
+        null,
+      ]);
+      expect(result.pain.trend).toBe(-25);
+      expect(result.hydration.points.map((point) => point.value)).toEqual([
+        2,
+        1,
+        0,
+        null,
+        null,
+        null,
+        null,
+      ]);
+      expect(result.hydration.average).toBe(1);
+      expect(result.hydration.goal).toBe(DAILY_HYDRATION_GOAL);
+
+      // Les trois requêtes restent limitées à l'utilisateur du jeton.
+      for (const repo of [
+        mockActivityRepository,
+        mockPainRecordRepository,
+        mockHydrationRecordRepository,
+      ]) {
+        expect(repo.find.mock.calls[0][0].where.user).toEqual({ id: UUID_A });
+      }
+    });
+
+    it('découpe la douleur selon la période demandée', async () => {
+      mockActivityRepository.find.mockResolvedValue([]);
+      mockPainRecordRepository.find.mockResolvedValue([]);
+      mockHydrationRecordRepository.find.mockResolvedValue([]);
+
+      const year = await service.getProgress(
+        { id: UUID_A } as User,
+        'year',
+        NOW,
+      );
+
+      expect(year.pain.points).toHaveLength(12);
+      expect(year.pain.trend).toBeNull();
+      expect(year.week.activeDays).toBe(0);
+    });
+  });
 });

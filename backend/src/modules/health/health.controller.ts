@@ -4,6 +4,7 @@ import {
   Get,
   Post,
   Put,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -15,6 +16,7 @@ import { HydrationInputDto } from './dto/hydration-input.dto';
 import { HydrationDailyDto } from './dto/hydration-daily.dto';
 import { UserService } from '../user/user.service';
 import { AuthenticatedRequest } from '../../common/types/authenticated-request.interface';
+import { isProgressRange } from './progress';
 
 /**
  * Données de santé au sens de l'article 9 du RGPD : toutes les routes exigent
@@ -80,6 +82,23 @@ export class HealthController {
   async dailyCounters(@Req() req: AuthenticatedRequest) {
     const user = await this.userService.findOne(req.user.userId);
     return this.healthService.getDailyCounters(user);
+  }
+
+  /**
+   * Données de l'écran Progression. `range` vaut `week`, `month` ou `year` ;
+   * une valeur absente ou inconnue retombe sur la semaine plutôt que
+   * d'échouer, l'écran restant utilisable.
+   */
+  @Get('progress')
+  async progress(
+    @Req() req: AuthenticatedRequest,
+    @Query('range') range?: string,
+  ) {
+    const user = await this.userService.findOne(req.user.userId);
+    return this.healthService.getProgress(
+      user,
+      isProgressRange(range) ? range : 'week',
+    );
   }
 
   /** Règle le total d'hydratation du jour (compteur absolu de la maquette). */
