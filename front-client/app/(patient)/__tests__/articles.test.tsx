@@ -1,0 +1,68 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import React from 'react';
+import { Linking } from 'react-native';
+
+import ContentCatalog from '@/app/(patient)/content-catalog';
+import { ArticleView } from '@/components/ArticleView';
+import { findArticle } from '@/constants/articles';
+
+const mockPush = jest.fn();
+
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush, back: jest.fn(), replace: jest.fn() }),
+}));
+
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  multiGet: jest.fn(() => Promise.resolve([])),
+  setItem: jest.fn(() => Promise.resolve()),
+}));
+
+jest.unmock('@react-navigation/native');
+
+beforeEach(() => jest.clearAllMocks());
+
+describe('catalogue', () => {
+  it('ouvre l’article touché sur sa route, avec son identifiant', () => {
+    render(<ContentCatalog />);
+
+    expect(screen.getByText('Hydratation')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('article-110'));
+
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/screens/ArticleHydratation',
+      params: { article: '110' },
+    });
+  });
+});
+
+describe('ArticleView', () => {
+  it('affiche une affiche avec sa description', () => {
+    render(<ArticleView article={findArticle('5')} />);
+
+    expect(screen.getByText('Pourquoi prendre des pauses actives ?')).toBeTruthy();
+    expect(screen.getByTestId('article-poster').props.accessibilityLabel).toMatch(
+      /Pourquoi prendre Paus’Active/,
+    );
+  });
+
+  it('met en forme un article rédigé et ouvre ses sources', () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    render(<ArticleView article={findArticle('109')} />);
+
+    expect(screen.getByText('Calcul basé sur le poids corporel')).toBeTruthy();
+    expect(screen.getByText(/boire entre 1,3 litre et 2 litres/)).toBeTruthy();
+
+    fireEvent.press(screen.getByText('Cieau'));
+    expect(openURL).toHaveBeenCalledWith(expect.stringContaining('cieau.com'));
+  });
+
+  it('affiche les sous-listes de l’article sur les moments où boire', () => {
+    render(<ArticleView article={findArticle('110')} />);
+    expect(screen.getByText(/Boire 200 à 300 ml toutes les 20 minutes/)).toBeTruthy();
+  });
+
+  it('signale un article introuvable au lieu de rendre un écran vide', () => {
+    render(<ArticleView article={undefined} />);
+    expect(screen.getByText('Cet article est introuvable.')).toBeTruthy();
+  });
+});

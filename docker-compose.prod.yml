@@ -130,8 +130,8 @@ services:
         condition: service_completed_successfully
     # Le HEALTHCHECK est défini dans l'image (backend/Dockerfile) : il n'est pas
     # redéclaré ici pour éviter qu'une copie diverge de l'original.
-    ports: 
-      - "3000:3000"
+    ports:
+      - "127.0.0.1:3000:3000"
     networks: [back]
     logging: *logging
     deploy:
@@ -141,46 +141,48 @@ services:
     security_opt: ["no-new-privileges:true"]
     cap_drop: ["ALL"]
 
+  
   # --------------------------------------------------------- reverse proxy
-  nginx:
-    image: nginx:1.29-alpine
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-    environment:
-      # Substituée dans le gabarit au démarrage par l'entrypoint de l'image
-      # officielle. Les variables nginx (`$host`, `$scheme`…) sont écrites sans
-      # accolades et ne sont donc pas touchées.
-      DOMAIN: ${DOMAIN}
-    volumes:
-      # Gabarit : l'entrypoint nginx substitue ${DOMAIN} et écrit le résultat
-      # dans /etc/nginx/conf.d/default.conf.
-      - ./deploy/nginx/backrelief.conf.template:/etc/nginx/templates/default.conf.template:ro
-      # Hors de conf.d/, que nginx.conf inclut déjà en bloc.
-      - ./deploy/nginx/proxy_common.conf:/etc/nginx/proxy_common.conf:ro
-      - certbot-conf:/etc/letsencrypt:ro
-      - certbot-www:/var/www/certbot:ro
-    depends_on:
-      api:
-        condition: service_started
-    networks: [back]
-    logging: *logging
-    security_opt: ["no-new-privileges:true"]
+  # nginx:
+  #   image: nginx:1.29-alpine
+  #   restart: unless-stopped
+  #   ports:
+  #     - "80:80"
+  #     - "443:443"
+  #   environment:
+  #     # Substituée dans le gabarit au démarrage par l'entrypoint de l'image
+  #     # officielle. Les variables nginx (`$host`, `$scheme`…) sont écrites sans
+  #     # accolades et ne sont donc pas touchées.
+  #     DOMAIN: ${DOMAIN}
+  #   volumes:
+  #     # Gabarit : l'entrypoint nginx substitue ${DOMAIN} et écrit le résultat
+  #     # dans /etc/nginx/conf.d/default.conf.
+  #     - ./deploy/nginx/backrelief.conf.template:/etc/nginx/templates/default.conf.template:ro
+  #     # Hors de conf.d/, que nginx.conf inclut déjà en bloc.
+  #     - ./deploy/nginx/proxy_common.conf:/etc/nginx/proxy_common.conf:ro
+  #     - certbot-conf:/etc/letsencrypt:ro
+  #     - certbot-www:/var/www/certbot:ro
+  #   command: ["/bin/sh", "-c", "while :; do sleep 6h; nginx -s reload; done & exec /docker-entrypoint.sh nginx -g 'daemon off;'"]
+  #   depends_on:
+  #     api:
+  #       condition: service_started
+  #   networks: [back]
+  #   logging: *logging
+  #   security_opt: ["no-new-privileges:true"]
 
   # ------------------------------------------------------ renouvellement TLS
-  certbot:
-    image: certbot/certbot:latest
-    restart: unless-stopped
-    volumes:
-      - certbot-conf:/etc/letsencrypt
-      - certbot-www:/var/www/certbot
-    # Tente un renouvellement toutes les 12 h, comme le recommande Let's
-    # Encrypt. La PREMIÈRE émission se fait à la main (cf. deploy/README.md) :
-    # ce service ne fait que renouveler un certificat déjà obtenu.
-    entrypoint: ["sh", "-c", "trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h; done"]
-    networks: [back]
-    logging: *logging
+  # certbot:
+  #   image: certbot/certbot:latest
+  #   restart: unless-stopped
+  #   volumes:
+  #     - certbot-conf:/etc/letsencrypt
+  #     - certbot-www:/var/www/certbot
+  #   # Tente un renouvellement toutes les 12 h, comme le recommande Let's
+  #   # Encrypt. La PREMIÈRE émission se fait à la main (cf. deploy/README.md) :
+  #   # ce service ne fait que renouveler un certificat déjà obtenu.
+  #   entrypoint: ["sh", "-c", "trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h; done"]
+  #   networks: [back]
+  #   logging: *logging
 
 networks:
   back:
@@ -188,5 +190,5 @@ networks:
 
 volumes:
   pgdata:
-  certbot-conf:
-  certbot-www:
+#  certbot-conf:
+#  certbot-www:

@@ -50,7 +50,6 @@ export default function TabLayout() {
           let headerTitle = '';
           switch (name) {
             case 'pauseActive':       headerTitle = 'Exercices';         break;
-            case 'statsChart':        headerTitle = 'Progression';       break;
             case 'my-space':           headerTitle = 'Mon espace';           break;
             default:                  headerTitle = '';                 break;
           }
@@ -132,8 +131,10 @@ export default function TabLayout() {
                   return <Ionicons name={tab.icon} size={24} color={color} />;
                 }
               },
-              // L'accueil et Pause Active portent leur propre en-tête.
-              ...((tab.name === 'pauseActive' || tab.name === 'index') && {
+              // L'accueil, Pause Active et Progression portent leur propre en-tête.
+              ...((tab.name === 'pauseActive' ||
+                tab.name === 'index' ||
+                tab.name === 'statsChart') && {
                 headerShown: false,
               }),
             }}

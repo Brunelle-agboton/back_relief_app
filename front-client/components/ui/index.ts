@@ -13,6 +13,8 @@
  */
 export { Button, MIN_HIT_TARGET } from './Button';
 export type { ButtonProps, ButtonSize, ButtonVariant } from './Button';
+export { ArticleCard } from './ArticleCard';
+export type { ArticleCardProps } from './ArticleCard';
 export { Avatar, initialsOf } from './Avatar';
 export { BottomSheet } from './BottomSheet';
 export type { BottomSheetProps } from './BottomSheet';
@@ -38,6 +40,8 @@ export type { HeartProps } from './Heart';
 export { IconButton } from './IconButton';
 export type { IconButtonProps, IconButtonVariant } from './IconButton';
 export type { HeaderProps } from './Header';
+export { LineChart } from './LineChart';
+export type { LineChartPoint, LineChartProps } from './LineChart';
 export { MediaFrame } from './MediaFrame';
 export type { MediaFrameProps } from './MediaFrame';
 export { OptionRow } from './OptionRow';
