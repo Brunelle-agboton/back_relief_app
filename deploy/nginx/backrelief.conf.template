@@ -1,0 +1,142 @@
+# =============================================================================
+#  nginx — terminaison TLS et reverse proxy devant l'API Back Relief
+#
+#  Ce fichier est un GABARIT. L'image officielle nginx substitue les variables
+#  d'environnement de la forme ${NOM} dans /etc/nginx/templates/*.template au
+#  démarrage, puis écrit le résultat dans /etc/nginx/conf.d/.
+#  Seules les variables présentes dans l'environnement du conteneur sont
+#  remplacées : les variables nginx (`$host`, `$scheme`, `$remote_addr`…),
+#  écrites sans accolades, sont laissées telles quelles.
+#
+#  Variable attendue : ${DOMAIN} — ex. api.backrelief.ca
+# =============================================================================
+
+# Quota dédié aux routes d'authentification.
+#
+# POURQUOI EN PLUS du quota applicatif : la politique de mot de passe est
+# encore `MinLength(6)` (PRODUCTION.md §7). Le quota global de l'API est de
+# 120 requêtes/minute, ce qui autorise 120 essais de mot de passe par minute.
+# Ce quota-ci ramène la connexion à 5/s en rafale courte, sans gêner un usage
+# normal (un humain se connecte une fois).
+limit_req_zone $binary_remote_addr zone=auth:10m rate=5r/s;
+
+# nginx rejette en 503 par défaut, ce qui signifie « service indisponible » et
+# invite le client à réessayer. 429 est le code correct, et c'est déjà celui que
+# renvoie le quota applicatif : les deux niveaux parlent ainsi le même langage.
+limit_req_status 429;
+
+upstream api {
+    server api:3000;
+    keepalive 32;
+}
+
+# ----------------------------------------------------------------- HTTP (80)
+server {
+    # Écoute en IPv4 seulement, DÉLIBÉRÉMENT.
+    # `listen [::]:80` ferait échouer le démarrage de nginx (« Address family
+    # not supported by protocol ») sur un réseau Docker où IPv6 n'est pas
+    # activé — ce qui est le cas par défaut. Le conteneur n'a de toute façon
+    # besoin que d'IPv4 sur le réseau interne : c'est la publication de port
+    # côté hôte qui expose la pile en IPv6, si l'instance en dispose.
+    listen 80;
+    server_name ${DOMAIN};
+
+    server_tokens off;
+
+    # Vérification Let's Encrypt : doit rester accessible en clair, sinon le
+    # renouvellement automatique échoue.
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+# ---------------------------------------------------------------- HTTPS (443)
+server {
+    # IPv4 seulement, même raison qu'au bloc HTTP ci-dessus.
+    listen 443 ssl;
+    # `http2 on;` exige nginx >= 1.25.1 — l'image de la pile est en 1.29.
+    # Sur une version antérieure, écrire `listen 443 ssl http2;` à la place.
+    http2 on;
+    server_name ${DOMAIN};
+
+    server_tokens off;
+
+    ssl_certificate     /etc/letsencrypt/live/${DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${DOMAIN}/privkey.pem;
+
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+
+    # Agrafage OCSP : évite au client une requête vers l'autorité de
+    # certification à chaque établissement de connexion.
+    ssl_stapling on;
+    ssl_stapling_verify on;
+    ssl_trusted_certificate /etc/letsencrypt/live/${DOMAIN}/chain.pem;
+    resolver 127.0.0.11 valid=30s;
+
+    # HSTS : nginx en est l'UNIQUE émetteur.
+    # helmet envoie déjà cet en-tête côté application ; sans `proxy_hide_header`
+    # la réponse en porterait deux exemplaires. On masque celui de l'amont et
+    # on le réémet ici, pour qu'il couvre aussi les erreurs générées par nginx.
+    proxy_hide_header Strict-Transport-Security;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+
+    # L'API ne reçoit que du JSON : aucun téléversement de fichier n'existe
+    # dans le code (vérifié — ni FileInterceptor, ni multer). 1 Mo est déjà
+    # très large et réduit la surface d'abus.
+    client_max_body_size 1m;
+
+    # La compression est assurée par le middleware `compression` de
+    # l'application. L'activer ici aussi recompresserait un flux déjà compressé.
+    gzip off;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    # Sonde de disponibilité : exemptée du journal, elle est appelée en continu.
+    location = /health {
+        proxy_pass http://api;
+        include /etc/nginx/proxy_common.conf;
+        access_log off;
+    }
+
+    # Routes d'authentification : quota resserré (voir limit_req_zone ci-dessus).
+    # `burst=10 nodelay` laisse passer une petite rafale — un client mobile qui
+    # rejoue une requête — sans ouvrir la porte au bourrage de mots de passe.
+    location ~ ^/(user/login|user/register|auth/login|auth/refresh|auth/register-practitioner)$ {
+        limit_req zone=auth burst=10 nodelay;
+        proxy_pass http://api;
+        include /etc/nginx/proxy_common.conf;
+    }
+
+    location / {
+        proxy_pass http://api;
+        include /etc/nginx/proxy_common.conf;
+    }
+
+    # --- Visioconférence : hors périmètre de la V1 -----------------------------
+    # La passerelle WebRTC (WebrtcModule) est montée côté API, mais la
+    # fonctionnalité est désactivée côté application. Tant qu'elle l'est, le
+    # trafic WebSocket n'a pas à être relayé : ne pas le proxifier réduit
+    # d'autant la surface exposée (les failles DoS d'engine.io/socket.io
+    # deviennent inatteignables depuis l'extérieur).
+    # Pour l'activer le jour venu, décommenter :
+    #
+    # location /socket.io/ {
+    #     proxy_pass http://api;
+    #     include /etc/nginx/proxy_common.conf;
+    #     proxy_http_version 1.1;
+    #     proxy_set_header Upgrade $http_upgrade;
+    #     proxy_set_header Connection "upgrade";
+    #     proxy_read_timeout 3600s;
+    # }
+}

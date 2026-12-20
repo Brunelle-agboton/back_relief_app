@@ -1,1 +1,7 @@
 dbData/
+
+# Variables de la pile de production : secrets en clair, jamais versionnées.
+# Le gabarit .env.prod.example, lui, est suivi.
+.env.prod
+.env.prod.*
+!.env.prod.example

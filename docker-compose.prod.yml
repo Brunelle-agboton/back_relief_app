@@ -1,0 +1,190 @@
+# =============================================================================
+#  Pile de production — Back Relief API
+#
+#  Usage :
+#    docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build
+#
+#  Différences essentielles avec docker-compose.yml (développement) :
+#    - étape `production` du Dockerfile (utilisateur `node`, dist/ compilé,
+#      sans devDependencies ni compilateurs) ;
+#    - AUCUN montage du code source : le conteneur exécute l'image, pas l'hôte ;
+#    - AUCUN port publié par l'API ni par la base — seul nginx expose 80/443 ;
+#    - ni adminer, ni serveur de développement Expo ;
+#    - les migrations sont jouées par un service dédié AVANT le démarrage de
+#      l'API, ce qui remplace le `preDeployCommand` de l'ancien descripteur.
+#
+#  Les illustrations d'exercices et les pages légales sont EMBARQUÉES dans
+#  l'image (cf. backend/Dockerfile) : aucun volume n'est nécessaire pour elles.
+# =============================================================================
+
+x-logging: &logging
+  # Sans cette section, le pilote json-file grossit sans limite jusqu'à
+  # saturer le disque de l'instance.
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-api-image: &api-image
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+    target: production
+  image: back-relief-api:${IMAGE_TAG:-latest}
+
+services:
+
+  # ---------------------------------------------------------------- base
+  db:
+    # Version ÉPINGLÉE : avec `postgres` (= latest), un `docker compose pull`
+    # peut passer de 16 à 17, et PostgreSQL refuse alors de démarrer sur un
+    # PGDATA existant (« database files are incompatible with server »).
+    image: postgres:16.10-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      # L'image officielle ne connaît que POSTGRES_DB ; l'application lit
+      # POSTGRES_DATABASE. Les deux proviennent ici de la MÊME variable, pour
+      # qu'elles ne puissent pas diverger.
+      POSTGRES_DB: ${POSTGRES_DATABASE}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      # Volume nommé, et non un bind mount dans l'arbre de travail : une purge
+      # des fichiers non suivis par git ne peut pas effacer la base.
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\" -q"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks: [back]
+    logging: *logging
+    deploy:
+      resources:
+        limits:
+          memory: ${DB_MEM_LIMIT:-1g}
+    security_opt: ["no-new-privileges:true"]
+
+  # ------------------------------------------------- migrations (one-shot)
+  migrate:
+    <<: *api-image
+    restart: "no"
+    command: ["npm", "run", "migration:run:prod"]
+    environment: &db-env
+      MODE: PROD
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DATABASE: ${POSTGRES_DATABASE}
+      # `disable` est un choix EXPLICITE et documenté (PRODUCTION.md §1.2) :
+      # la base n'est joignable que par le réseau interne de la pile, elle
+      # n'écoute sur aucune interface de l'hôte. À passer à `verify-full` avec
+      # POSTGRES_SSL_CA si la base est un jour externalisée.
+      POSTGRES_SSL_MODE: disable
+      # Le CLI TypeORM charge dist/database/data-source.js, qui instancie la
+      # configuration complète : les secrets JWT doivent être présents pour que
+      # le module de configuration ne rejette pas le démarrage.
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [back]
+    logging: *logging
+    security_opt: ["no-new-privileges:true"]
+
+  # ----------------------------------------------------------------- API
+  api:
+    <<: *api-image
+    restart: unless-stopped
+    # AUCUN `ports:` — l'API n'est joignable que par nginx, via le réseau
+    # interne. C'est ce qui garantit que tout trafic passe par TLS.
+    environment:
+      <<: *db-env
+      PORT: "3000"
+      # Jamais `true` en production : le schéma est géré par les migrations.
+      DB_SYNCHRONIZE: "false"
+      SEED_ON_BOOT: "false"
+      SWAGGER_ENABLED: "false"
+      # nginx est l'unique proxy devant l'API : sans ce réglage, tous les
+      # utilisateurs partageraient un seul quota de débit.
+      TRUST_PROXY_HOPS: "1"
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      JWT_ACCESS_EXPIRES_IN: ${JWT_ACCESS_EXPIRES_IN:-1h}
+      JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-30d}
+      THROTTLE_TTL_MS: ${THROTTLE_TTL_MS:-60000}
+      THROTTLE_LIMIT: ${THROTTLE_LIMIT:-120}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      PUBLIC_PRACTITIONER_EMAILS: ${PUBLIC_PRACTITIONER_EMAILS}
+      ONBOARDING_PRACTITIONER_EMAIL: ${ONBOARDING_PRACTITIONER_EMAIL}
+    depends_on:
+      db:
+        condition: service_healthy
+      # L'API ne démarre pas tant que les migrations n'ont pas abouti. Si une
+      # migration échoue, la pile s'arrête ici au lieu de servir un schéma
+      # incomplet.
+      migrate:
+        condition: service_completed_successfully
+    # Le HEALTHCHECK est défini dans l'image (backend/Dockerfile) : il n'est pas
+    # redéclaré ici pour éviter qu'une copie diverge de l'original.
+    networks: [back]
+    logging: *logging
+    deploy:
+      resources:
+        limits:
+          memory: ${API_MEM_LIMIT:-768m}
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+
+  # --------------------------------------------------------- reverse proxy
+  nginx:
+    image: nginx:1.29-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      # Substituée dans le gabarit au démarrage par l'entrypoint de l'image
+      # officielle. Les variables nginx (`$host`, `$scheme`…) sont écrites sans
+      # accolades et ne sont donc pas touchées.
+      DOMAIN: ${DOMAIN}
+    volumes:
+      # Gabarit : l'entrypoint nginx substitue ${DOMAIN} et écrit le résultat
+      # dans /etc/nginx/conf.d/default.conf.
+      - ./deploy/nginx/backrelief.conf.template:/etc/nginx/templates/default.conf.template:ro
+      # Hors de conf.d/, que nginx.conf inclut déjà en bloc.
+      - ./deploy/nginx/proxy_common.conf:/etc/nginx/proxy_common.conf:ro
+      - certbot-conf:/etc/letsencrypt:ro
+      - certbot-www:/var/www/certbot:ro
+    depends_on:
+      api:
+        condition: service_started
+    networks: [back]
+    logging: *logging
+    security_opt: ["no-new-privileges:true"]
+
+  # ------------------------------------------------------ renouvellement TLS
+  certbot:
+    image: certbot/certbot:latest
+    restart: unless-stopped
+    volumes:
+      - certbot-conf:/etc/letsencrypt
+      - certbot-www:/var/www/certbot
+    # Tente un renouvellement toutes les 12 h, comme le recommande Let's
+    # Encrypt. La PREMIÈRE émission se fait à la main (cf. deploy/README.md) :
+    # ce service ne fait que renouveler un certificat déjà obtenu.
+    entrypoint: ["sh", "-c", "trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h; done"]
+    networks: [back]
+    logging: *logging
+
+networks:
+  back:
+    driver: bridge
+
+volumes:
+  pgdata:
+  certbot-conf:
+  certbot-www:
