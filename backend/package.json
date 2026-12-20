@@ -104,5 +104,9 @@
     ],
     "coverageDirectory": "../coverage",
     "testEnvironment": "node"
+  },
+  "allowScripts": {
+    "bcrypt@5.1.1": true,
+    "@swc/core@1.11.21": true
   }
 }
