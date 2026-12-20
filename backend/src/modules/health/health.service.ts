@@ -10,6 +10,18 @@ import { Exercise } from '../exercise/entities/exercise.entity';
 import { parseActivityMetadata } from '../activity/activity-metadata';
 import { PainMoment, isPainMoment } from './pain-moments';
 import {
+  ProgressRange,
+  averagePerBucket,
+  countPerBucket,
+  meanOfKnown,
+  rangeBuckets,
+  startOfMonth,
+  startOfWeek,
+  trendPercent,
+  weekActivity,
+  weekBuckets,
+} from './progress';
+import {
   DAILY_HYDRATION_GOAL,
   DAILY_PAUSE_GOAL,
   GLASS_SIZE,
@@ -224,5 +236,87 @@ export class HealthService {
     }
 
     return { done: target, goal: DAILY_HYDRATION_GOAL };
+  }
+  /**
+   * Données de l'écran Progression : assiduité de la semaine, pauses du mois,
+   * courbe de douleur sur la période choisie et courbe d'hydratation de la
+   * semaine. Tout est dérivé des relevés existants, sans colonne nouvelle.
+   */
+  async getProgress(user: User, range: ProgressRange, now: Date = new Date()) {
+    const week = weekBuckets(now);
+    const weekStart = startOfWeek(now);
+    const weekEnd = week[week.length - 1].end;
+    const monthStart = startOfMonth(now);
+    const painBuckets = rangeBuckets(range, now);
+
+    const pausesFrom = weekStart < monthStart ? weekStart : monthStart;
+    const pausesTo = weekEnd > now ? weekEnd : now;
+
+    const [pauses, pains, glasses] = await Promise.all([
+      this.actRepo.find({
+        where: {
+          user: { id: user.id },
+          type: ActivityType.PAUSE_COMPLETED,
+          createdAt: Between(pausesFrom, pausesTo),
+        },
+        select: { id: true, createdAt: true },
+      }),
+      this.painRecordRepository.find({
+        where: {
+          user: { id: user.id },
+          recordedAt: Between(
+            painBuckets[0].start,
+            painBuckets[painBuckets.length - 1].end,
+          ),
+        },
+        select: { id: true, painLevel: true, recordedAt: true },
+      }),
+      this.hydrationRecordRepository.find({
+        where: {
+          user: { id: user.id },
+          recordedAt: Between(weekStart, weekEnd),
+        },
+        select: { id: true, recordedAt: true },
+      }),
+    ]);
+
+    const pauseDates = pauses.map((activity) => activity.createdAt);
+    const days = weekActivity(now, pauseDates);
+    const painValues = averagePerBucket(
+      painBuckets,
+      pains.map((pain) => ({ at: pain.recordedAt, value: pain.painLevel })),
+    );
+    const glassValues = countPerBucket(
+      week,
+      glasses.map((glass) => glass.recordedAt),
+    );
+
+    return {
+      week: {
+        days: days.map((day) => ({
+          label: day.label,
+          active: day.active,
+          future: day.future,
+        })),
+        activeDays: days.filter((day) => day.active).length,
+      },
+      pausesThisMonth: pauseDates.filter((at) => at >= monthStart).length,
+      pain: {
+        range,
+        points: painBuckets.map((bucket, index) => ({
+          label: bucket.label,
+          value: painValues[index],
+        })),
+        trend: trendPercent(painValues),
+      },
+      hydration: {
+        points: week.map((bucket, index) => ({
+          label: bucket.label,
+          value: glassValues[index],
+        })),
+        average: meanOfKnown(glassValues),
+        goal: DAILY_HYDRATION_GOAL,
+      },
+    };
   }
 }

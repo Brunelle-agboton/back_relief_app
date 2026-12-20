@@ -38,6 +38,8 @@ export type { HeartProps } from './Heart';
 export { IconButton } from './IconButton';
 export type { IconButtonProps, IconButtonVariant } from './IconButton';
 export type { HeaderProps } from './Header';
+export { LineChart } from './LineChart';
+export type { LineChartPoint, LineChartProps } from './LineChart';
 export { MediaFrame } from './MediaFrame';
 export type { MediaFrameProps } from './MediaFrame';
 export { OptionRow } from './OptionRow';

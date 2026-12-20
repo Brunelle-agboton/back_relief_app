@@ -35,6 +35,7 @@ describe('HealthController', () => {
     latestHydratation: jest.fn(),
     getDailyCounters: jest.fn(),
     setDailyHydration: jest.fn(),
+    getProgress: jest.fn(),
   };
 
   const mockUserService = {
@@ -179,6 +180,35 @@ describe('HealthController', () => {
 
       expect(healthService.setDailyHydration).toHaveBeenCalledWith(4, user);
       expect(result).toEqual({ done: 4, goal: 5 });
+    });
+  });
+  describe('progress', () => {
+    it('transmet la période demandée', async () => {
+      const user = { id: UUID_A } as User;
+      mockUserService.findOne.mockResolvedValue(user);
+
+      await controller.progress(asUser(UUID_A), 'month');
+
+      expect(healthService.getProgress).toHaveBeenCalledWith(user, 'month');
+    });
+
+    it('retombe sur la semaine pour une période absente ou inconnue', async () => {
+      const user = { id: UUID_A } as User;
+      mockUserService.findOne.mockResolvedValue(user);
+
+      await controller.progress(asUser(UUID_A), 'decade');
+      await controller.progress(asUser(UUID_A));
+
+      expect(mockHealthService.getProgress).toHaveBeenNthCalledWith(
+        1,
+        user,
+        'week',
+      );
+      expect(mockHealthService.getProgress).toHaveBeenNthCalledWith(
+        2,
+        user,
+        'week',
+      );
     });
   });
 });
