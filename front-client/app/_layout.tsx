@@ -188,42 +188,36 @@ function RootLayout() {
             <Stack.Screen name="(pro)" options={{ headerShown: false }} />
 
             <Stack.Screen name="_home/index" options={{ headerShown: false }} />
-            <Stack.Screen name="screens/LogoutScreen" options={{ headerShown: false }} />
-            <Stack.Screen name="screens/ActivityLogScreen" options={{ headerShown: false }} />
-            <Stack.Screen name="screens/mine" options={{ headerLeft:  () => <BackButton />, headerTitle: 'Compte', headerTitleAlign: 'center', headerStyle: { backgroundColor: '#CDFBE2' }}}/>
+            <Stack.Screen name="screens/mine" options={{ headerLeft:  () => <BackButton />, headerTitle: 'Compte', headerTitleAlign: 'center' }}/>
             <Stack.Screen 
               name="screens/UserInfos1" 
               options={{
                 headerLeft: () => <BackButton />,
                 headerTitle: 'Compte', 
-                headerTitleAlign: 'center', 
-                headerStyle: { backgroundColor: '#CDFBE2' } }}/>
+                headerTitleAlign: 'center' }}/>
             <Stack.Screen 
               name="screens/UserInfos2" 
               options={{
                 headerLeft: () => <BackButton />,
                 headerTitle: 'Informations', 
-                headerTitleAlign: 'center', headerStyle: { backgroundColor: '#CDFBE2' }}}/>
+                headerTitleAlign: 'center' }}/>
             <Stack.Screen
               name="screens/DeleteAccountScreen"
               options={{
                 headerLeft: () => <BackButton />,
                 headerTitle: 'Compte',
-                headerTitleAlign: 'center',
-                headerStyle: { backgroundColor: '#CDFBE2' } }}/>
+                headerTitleAlign: 'center' }}/>
             <Stack.Screen name="screens/ReminderSettingsScreen" 
               options={{ 
                 headerLeft: () => <BackButton />,
                 headerTitle: 'Notifications', 
-                headerTitleAlign: 'center', 
-                headerStyle: { backgroundColor: '#CDFBE2' }}}/>      
+                headerTitleAlign: 'center' }}/>      
             <Stack.Screen 
               name="screens/ArticlePauseActive" 
               options={{ 
                 headerLeft:  () => <BackButton />, 
                 headerTitle: 'Articles', 
-                headerTitleAlign: 'center', 
-                headerStyle: { backgroundColor: '#CDFBE2' }
+                headerTitleAlign: 'center',
                 }}
             />
             <Stack.Screen 
@@ -231,8 +225,7 @@ function RootLayout() {
               options={{ 
                 headerLeft:  () => <BackButton />, 
                 headerTitle: 'Articles', 
-                headerTitleAlign: 'center', 
-                headerStyle: { backgroundColor: '#CDFBE2' }
+                headerTitleAlign: 'center',
                 }}
             />
             <Stack.Screen name="+not-found" />

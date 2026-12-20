@@ -13,6 +13,8 @@
  */
 export { Button, MIN_HIT_TARGET } from './Button';
 export type { ButtonProps, ButtonSize, ButtonVariant } from './Button';
+export { ArticleCard } from './ArticleCard';
+export type { ArticleCardProps } from './ArticleCard';
 export { Avatar, initialsOf } from './Avatar';
 export { BottomSheet } from './BottomSheet';
 export type { BottomSheetProps } from './BottomSheet';
