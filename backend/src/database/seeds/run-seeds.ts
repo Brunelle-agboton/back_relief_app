@@ -50,7 +50,7 @@ export async function runSeeds(dataSource: DataSource): Promise<void> {
       logger.log("Catalogue d'exercices déjà présent.");
     }
 
-    await seedDemoPractitioner(dataSource);
+    //await seedDemoPractitioner(dataSource);
   } finally {
     await dataSource.query('SELECT pg_advisory_unlock($1);', [
       SEED_ADVISORY_LOCK_KEY,
