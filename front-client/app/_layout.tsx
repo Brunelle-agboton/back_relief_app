@@ -28,7 +28,7 @@ import NotificationService from '../services/NotificationService';
 import BackButton from '../components/BackButton';
 
 
-import { SafeAreaView } from 'react-native-safe-area-context'; // Importation ajoutée
+import { AppFrame } from '@/components/AppFrame';
 import { ThemeProvider, toNavigationTheme, useTheme } from '@/theme';
 
 /**
@@ -176,8 +176,8 @@ function RootLayout() {
 
   return (
     <ErrorBoundary>
-    <SafeAreaView style={{ flex: 1 }}>
       <ThemeProvider>
+        <AppFrame>
         <ThemedChrome>
         <AuthProvider>
           <SocketProvider>
@@ -235,8 +235,8 @@ function RootLayout() {
         </SocketProvider>
         </AuthProvider>
         </ThemedChrome>
+        </AppFrame>
       </ThemeProvider>
-    </SafeAreaView>
     </ErrorBoundary>
   );
 }

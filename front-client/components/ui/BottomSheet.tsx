@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useWindowInsets } from '@/components/AppFrame';
 import { makeStyles, px, useTheme } from '@/theme';
 
 import { Button, MIN_HIT_TARGET } from './Button';
@@ -124,7 +124,7 @@ export function BottomSheet({
 }: BottomSheetProps) {
   const styles = useStyles();
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
+  const insets = useWindowInsets();
 
   const closeHitSlop = Math.max(0, (MIN_HIT_TARGET - px(26)) / 2);
 
