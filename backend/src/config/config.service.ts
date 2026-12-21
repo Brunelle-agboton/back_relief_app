@@ -129,7 +129,7 @@ class ConfigService {
 
   /** Le seed de démonstration ne doit jamais s'exécuter sur une base de production. */
   public isSeedEnabled(): boolean {
-    return this.getBoolean('SEED_ON_BOOT', true);
+    return this.getBoolean('SEED_ON_BOOT', !this.isProduction());
   }
 
   /**

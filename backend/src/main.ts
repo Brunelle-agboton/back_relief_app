@@ -70,7 +70,7 @@ async function bootstrap() {
   // SEC-05 : validation globale (voir common/pipes/validation.pipe.ts).
   app.useGlobalPipes(buildValidationPipe());
 
-  // Seed des pauses actives
+  // Seed des pauses actives 1 fois pour rendreles pauses disponibles en prod
   if (configService.isSeedEnabled()) {
     await runSeeds(app.get(DataSource));
   } else {
