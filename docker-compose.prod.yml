@@ -107,7 +107,7 @@ services:
       PORT: "3000"
       # Jamais `true` en production : le schéma est géré par les migrations.
       DB_SYNCHRONIZE: "false"
-      SEED_ON_BOOT: "false"
+      SEED_ON_BOOT: "true"
       SWAGGER_ENABLED: "false"
       # nginx est l'unique proxy devant l'API : sans ce réglage, tous les
       # utilisateurs partageraient un seul quota de débit.
