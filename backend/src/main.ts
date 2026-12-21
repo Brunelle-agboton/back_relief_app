@@ -70,8 +70,7 @@ async function bootstrap() {
   // SEC-05 : validation globale (voir common/pipes/validation.pipe.ts).
   app.useGlobalPipes(buildValidationPipe());
 
-  // MET-04 : le seed ne s'exécute qu'en développement, sous verrou, et une
-  // erreur interrompt le démarrage au lieu d'être avalée.
+  // Seed des pauses actives
   if (configService.isSeedEnabled()) {
     await runSeeds(app.get(DataSource));
   } else {
