@@ -38,6 +38,8 @@ export default function PauseActiveLayout() {
       <Stack.Screen name="ProgramLineScreen" options={{ headerShown: false }} />
       {/* Fin de séance : pas de retour en arrière vers le minuteur. */}
       <Stack.Screen name="PauseDoneScreen" options={{ headerShown: false }} />
+      {/* Ouvert en touchant un rappel de pause : il porte son propre titre. */}
+      <Stack.Screen name="PauseTimeScreen" options={{ headerShown: false }} />
     </Stack>
   );
 }

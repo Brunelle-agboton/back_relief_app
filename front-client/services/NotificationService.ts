@@ -137,7 +137,8 @@ export default class NotificationService {
         const { title, body } = pool[Math.floor(Math.random() * pool.length)];
 
         await Notifications.scheduleNotificationAsync({
-          content: { title, body },
+          // `data.type` indique au toucher où mener l'utilisateur.
+          content: { title, body, data: { type } },
           trigger: {
             type: 'daily',
             hour: slot.hour,
@@ -146,6 +147,23 @@ export default class NotificationService {
         });
       }
     }
+  }
+
+  /**
+   * Reporte la pause : un rappel unique, dans `minutes` minutes. Il s'ajoute
+   * aux rappels quotidiens sans les modifier.
+   */
+  static async snooze(minutes: number) {
+    const pool = MESSAGES.pause;
+    const { title, body } = pool[Math.floor(Math.random() * pool.length)];
+    await Notifications.scheduleNotificationAsync({
+      content: { title, body, data: { type: 'pause' } },
+      trigger: {
+        type: 'timeInterval',
+        seconds: Math.max(1, Math.round(minutes * 60)),
+        repeats: false,
+      } as Notifications.TimeIntervalTriggerInput,
+    });
   }
 
   static async saveSettings(settings: ReminderSettings) {

@@ -150,3 +150,27 @@ describe('réglages persistés', () => {
     expect(await NotificationService.loadSettings()).toBeNull();
   });
 });
+
+describe('type et report des rappels', () => {
+  it('indique le type de chaque rappel, pour orienter le toucher', async () => {
+    scheduled.mockClear();
+    await NotificationService.scheduleReminders(
+      settings({ startTime: '09:00', endTime: '10:00', intervalHours: 1, pause: true, water: true }),
+    );
+
+    const types = scheduled.mock.calls.map(([request]) => request.content.data.type);
+    expect(types).toContain('pause');
+    expect(types).toContain('water');
+  });
+
+  it('reporte une pause par un rappel unique, sans toucher aux rappels quotidiens', async () => {
+    scheduled.mockClear();
+    await NotificationService.snooze(15);
+
+    expect(scheduled).toHaveBeenCalledTimes(1);
+    const [request] = scheduled.mock.calls[0];
+    expect(request.content.data).toEqual({ type: 'pause' });
+    expect(request.trigger).toMatchObject({ type: 'timeInterval', seconds: 900, repeats: false });
+  });
+});
+
