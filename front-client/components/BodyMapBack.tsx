@@ -1,5 +1,7 @@
 import Svg, { Path } from 'react-native-svg';
 
+import { HitTestSvg } from './HitTestSvg';
+
 type BodyMapProps = {
     onSelect: (zone: string) => void;
     pains?: Record<string, { level: number }>;
@@ -147,6 +149,7 @@ export default function BodyMapBack({
   };
 
    return (
+      <HitTestSvg accessibilityLabel="Silhouette : touchez une zone pour noter une douleur" testID="body-map-svg">
       <Svg 
         width="184" 
         height="346" 
@@ -319,6 +322,7 @@ export default function BodyMapBack({
              stroke-width="0.5"
               {...bodyPartProps['abdos']}/>
         </Svg>
+      </HitTestSvg>
     );
   
 }

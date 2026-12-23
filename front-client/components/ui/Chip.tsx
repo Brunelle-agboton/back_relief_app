@@ -37,6 +37,9 @@ const useStyles = makeStyles((theme) => ({
   pressed: {
     opacity: 0.85,
   },
+  disabled: {
+    opacity: 0.4,
+  },
 }));
 
 const LABEL_COLOR = {
@@ -53,9 +56,19 @@ export interface ChipProps extends ViewProps {
   onPress?: () => void;
   /** Marque la puce comme sélectionnée pour les technologies d'assistance. */
   selected?: boolean;
+  /** Puce actionnable mais momentanément sans effet : atténuée et inerte. */
+  disabled?: boolean;
 }
 
-export function Chip({ label, variant = 'default', onPress, selected, style, ...rest }: ChipProps) {
+export function Chip({
+  label,
+  variant = 'default',
+  onPress,
+  selected,
+  disabled = false,
+  style,
+  ...rest
+}: ChipProps) {
   const styles = useStyles();
   const content = (
     <Text variant="label" color={LABEL_COLOR[variant]}>
@@ -74,12 +87,20 @@ export function Chip({ label, variant = 'default', onPress, selected, style, ...
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ selected }}
+      accessibilityState={{ selected, disabled }}
+      {...rest}
       onPress={onPress}
+      disabled={disabled}
       // Une puce mesure 33 pt de haut : l'agrandir déformerait le composant,
       // `hitSlop` porte sa seule zone tactile aux 44 pt du design system.
       hitSlop={6}
-      style={({ pressed }) => [styles.base, styles[variant], pressed && styles.pressed, style]}
+      style={({ pressed }) => [
+        styles.base,
+        styles[variant],
+        pressed && styles.pressed,
+        disabled && styles.disabled,
+        style,
+      ]}
     >
       {content}
     </Pressable>

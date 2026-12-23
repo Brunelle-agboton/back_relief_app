@@ -185,13 +185,27 @@ describe('HydrationSheet', () => {
     expect(onSave).toHaveBeenCalledWith(1);
   });
 
-  it('plafonne les puces de raccourci à l’objectif', () => {
-    const { onSave } = setup({ value: 4 });
+  it('« + 500 ml » ajoute deux verres tant qu’il en reste deux', () => {
+    const { onSave } = setup({ value: 3 });
 
-    // « + 500 ml » vaut deux verres : à 4/5 il n'en reste qu'un.
     fireEvent.press(screen.getByText('+ 500 ml'));
     fireEvent.press(screen.getByText('Enregistrer'));
 
+    expect(onSave).toHaveBeenCalledWith(5);
+  });
+
+  it('désactive une puce qui ne peut plus ajouter ce qu’elle annonce', () => {
+    // Cette puce ajoutait auparavant un seul verre à 4 sur 5, et aucun à 5,
+    // sans rien montrer : elle paraissait ne pas fonctionner.
+    const { onSave } = setup({ value: 4 });
+
+    const halfLitre = screen.getByTestId('chip-half-litre');
+    expect(halfLitre.props.accessibilityState.disabled).toBe(true);
+    fireEvent.press(halfLitre);
+
+    // Le dernier verre s'ajoute avec « + 1 verre ».
+    fireEvent.press(screen.getByText('+ 1 verre'));
+    fireEvent.press(screen.getByText('Enregistrer'));
     expect(onSave).toHaveBeenCalledWith(5);
   });
 

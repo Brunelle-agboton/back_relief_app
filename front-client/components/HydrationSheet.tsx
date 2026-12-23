@@ -138,8 +138,24 @@ export function HydrationSheet({
       </View>
 
       <View style={styles.chips}>
-        <Chip label="+ 1 verre" variant="on" onPress={() => bump(1)} />
-        <Chip label="+ 500 ml" onPress={() => bump(HALF_LITRE_GLASSES)} />
+        {/*
+          Une puce n'ajoute que ce qu'elle annonce : à 4 verres sur 5,
+          « + 500 ml » n'en aurait ajouté qu'un, et à 5 aucun, sans le
+          montrer. Elle se désactive donc dès qu'elle ne peut plus tenir
+          sa promesse ; le dernier verre s'ajoute avec « + 1 verre ».
+        */}
+        <Chip
+          label="+ 1 verre"
+          variant="on"
+          disabled={draft + 1 > goal}
+          onPress={() => bump(1)}
+        />
+        <Chip
+          label="+ 500 ml"
+          disabled={draft + HALF_LITRE_GLASSES > goal}
+          onPress={() => bump(HALF_LITRE_GLASSES)}
+          testID="chip-half-litre"
+        />
       </View>
     </BottomSheet>
   );
