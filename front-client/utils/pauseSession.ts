@@ -43,3 +43,19 @@ export function formatClock(seconds: number): string {
   const safe = Math.max(0, Math.round(Number.isFinite(seconds) ? seconds : 0));
   return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, '0')}`;
 }
+
+/**
+ * Message de confirmation. La maquette annonce que la séance « ne sera pas
+ * comptée » ; ici, chaque exercice terminé est enregistré au moment où son
+ * décompte arrive à zéro : seul l'exercice en cours est perdu.
+ */
+export function quitMessage(done: number, total: number, currentUnfinished: boolean): string {
+  const current = currentUnfinished ? " L'exercice en cours ne sera pas compté." : '';
+  if (done === 0) {
+    return "Aucun exercice n'est encore terminé : l'exercice en cours ne sera pas compté.";
+  }
+  const plural = done > 1;
+  return `Vous avez réalisé ${done} exercice${plural ? 's' : ''} sur ${total} : ${
+    plural ? 'ils restent enregistrés' : 'il reste enregistré'
+  }.${current}`;
+}

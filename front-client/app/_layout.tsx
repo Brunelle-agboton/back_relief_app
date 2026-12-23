@@ -1,5 +1,6 @@
 import { initSentry, Sentry } from '../utils/sentry';
 import { HealthDisclaimerGate } from '@/components/HealthDisclaimerGate';
+import { notificationTarget } from '@/utils/notificationTarget';
 import { ThemeProvider as NavigationThemeProvider } from '@react-navigation/native';
 
 initSentry();
@@ -62,6 +63,9 @@ SplashScreen.preventAutoHideAsync();
  */
 const FONT_LOADING_TIMEOUT_MS = 4000;
 
+/** Notifications déjà ouvertes : un même toucher ne navigue qu'une fois. */
+const handledNotifications = new Set<string>();
+
 function RootLayout() {
     const router = useRouter();
     const [lastNotification, setLastNotification] = useState<Notifications.Notification | null>(null);
@@ -121,6 +125,7 @@ function RootLayout() {
   }, [ready]);
 
   useEffect(() => {
+    let responseSub: Notifications.EventSubscription | undefined;
     (async () => {
       const { status } = await Notifications.requestPermissionsAsync();
       if (status !== 'granted') {
@@ -150,22 +155,35 @@ function RootLayout() {
       if (settings) {
         await NotificationService.scheduleReminders(settings);}
       
-      Notifications.addNotificationResponseReceivedListener(response => {
-        const data = response.notification.request.content;
-        console.log("Notification tapée:", data);
-        const type = 'pause';
+      /*
+       * Toucher une notification : un rappel de pause ouvre « C'est l'heure
+       * de votre pause », un rappel d'hydratation l'accueil. Le type était
+       * codé en dur à « pause », si bien que tout rappel menait au catalogue.
+       *
+       * La notification qui a lancé l'application fermée est lue à part :
+       * l'écouteur, enregistré après les réglages ci-dessus, la manquait. Un
+       * même toucher n'est traité qu'une fois.
+       */
+      const openFromNotification = (response: Notifications.NotificationResponse) => {
+        const id = response.notification.request.identifier;
+        if (handledNotifications.has(id)) return;
+        handledNotifications.add(id);
+        router.push(notificationTarget(response.notification.request.content.data) as never);
+      };
 
-        if(type === 'pause') {
-          router.push('/(tabs)/pauseActive')
-        }
-      });
+      responseSub = Notifications.addNotificationResponseReceivedListener(openFromNotification);
+      const launch = await Notifications.getLastNotificationResponseAsync();
+      if (launch) openFromNotification(launch);
     })();
 
     const sub = Notifications.addNotificationReceivedListener(notification => {
       setLastNotification(notification);
       setTimeout(() => setLastNotification(null), 5000);
     });
-    return () => sub.remove();
+    return () => {
+      sub.remove();
+      responseSub?.remove();
+    };
     // Cet effet n'a plus à dépendre du chargement des polices : il s'exécutait
     // deux fois, enregistrant deux fois l'écouteur de notification tapée.
   }, [router]);

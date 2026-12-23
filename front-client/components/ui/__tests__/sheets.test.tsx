@@ -216,6 +216,21 @@ describe('HydrationSheet', () => {
     expect(onSave).toHaveBeenCalledWith(3);
   });
 
+  it('désactive une puce qui ne peut plus ajouter ce qu’elle annonce', () => {
+    // Cette puce ajoutait auparavant un seul verre à 4 sur 5, et aucun à 5,
+    // sans rien montrer : elle paraissait ne pas fonctionner.
+    const { onSave } = setup({ value: 4 });
+
+    const halfLitre = screen.getByTestId('chip-half-litre');
+    expect(halfLitre.props.accessibilityState.disabled).toBe(true);
+    fireEvent.press(halfLitre);
+
+    // Le dernier verre s'ajoute avec « + 1 verre ».
+    fireEvent.press(screen.getByText('+ 1 verre'));
+    fireEvent.press(screen.getByText('Enregistrer'));
+    expect(onSave).toHaveBeenCalledWith(5);
+  });
+
   it('repart du total serveur à chaque ouverture', () => {
     const { onSave, rerender } = setup();
 

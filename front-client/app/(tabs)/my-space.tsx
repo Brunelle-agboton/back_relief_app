@@ -1,15 +1,21 @@
+import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { useRouter } from 'expo-router';
 import React from 'react';
 import { View } from 'react-native';
 
 import NextMeetingCard from '@/components/NextMeetingCard';
-import { Card, ScrollScreen, SettingRow, Text } from '@/components/ui';
+import { Card, IconButton, ScrollScreen, SettingRow, Text } from '@/components/ui';
 import { isEnabled } from '@/config/featureFlags';
 import { useAuth } from '@/context/AuthContext';
 import useAppointments from '@/hooks/useAppointments';
-import { makeStyles } from '@/theme';
+import { makeStyles, px, useTheme } from '@/theme';
 
 const useStyles = makeStyles((theme) => ({
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
   section: {
     gap: theme.spacing.xxs,
   },
@@ -21,6 +27,7 @@ const useStyles = makeStyles((theme) => ({
 export default function MySpace() {
   const router = useRouter();
   const styles = useStyles();
+  const theme = useTheme();
   const { authState } = useAuth();
   // `sub` est un nombre dans le jeton, le hook attend l'identifiant en texte ;
   // `undefined` doit le rester, c'est ce qui empêche l'appel prématuré.
@@ -37,6 +44,26 @@ export default function MySpace() {
 
   return (
     <ScrollScreen>
+      {/*
+        Titre porté par l'écran, comme sur les autres onglets : le bandeau
+        natif blanc est retiré. Le bouton de demande de consultation qu'il
+        portait le suit ici, toujours masqué tant que la fonction est coupée.
+      */}
+      <View style={styles.header}>
+        <Text variant="h1" accessibilityRole="header">
+          Mon espace
+        </Text>
+        {isEnabled('asyncConsultation') ? (
+          <IconButton
+            accessibilityLabel="Envoyer une demande de consultation"
+            variant="soft"
+            onPress={() => router.push('/teleconsultation/async-request')}
+          >
+            <FontAwesome name="send" size={px(16)} color={theme.colors.accent} />
+          </IconButton>
+        ) : null}
+      </View>
+
       {/* La téléconsultation est hors du périmètre V1 : ce bloc reste masqué. */}
       {isEnabled('teleconsultation') ? (
         <View style={styles.section}>

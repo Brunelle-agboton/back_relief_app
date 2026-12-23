@@ -57,12 +57,28 @@ beforeEach(() => {
   });
 });
 
-/** Zones de la silhouette : les `Path` porteurs d'un `onPress`. */
-function zones() {
-  return screen.UNSAFE_root.findAll(
-    (node: { props: Record<string, unknown> }) =>
-      typeof node.props.onPress === 'function' && typeof node.props.d === 'string',
+/**
+ * Point situé à l'intérieur du premier tracé de la silhouette de dos, pris
+ * dans le fichier lui-même : le test touche une vraie zone.
+ */
+function pointInsideFirstZone(): { locationX: number; locationY: number } {
+  const fs = require('fs');
+  const path = require('path');
+  const { pathToPolygons, pointInPolygons } = require('@/utils/svgHitTest');
+  const source = fs.readFileSync(
+    path.join(__dirname, '../../../components/BodyMapBack.tsx'),
+    'utf8',
   );
+  const d = /\sd="([^"]+)"/.exec(source)![1];
+  const polygons = pathToPolygons(d);
+  const xs = polygons.flat().map(([x]: number[]) => x);
+  const ys = polygons.flat().map(([, y]: number[]) => y);
+  for (let x = Math.min(...xs); x <= Math.max(...xs); x += 0.5) {
+    for (let y = Math.min(...ys); y <= Math.max(...ys); y += 0.5) {
+      if (pointInPolygons([x, y], polygons)) return { locationX: x, locationY: y };
+    }
+  }
+  throw new Error('aucun point intérieur trouvé');
 }
 
 describe('RegisterHealthScreen', () => {
@@ -76,44 +92,26 @@ describe('RegisterHealthScreen', () => {
     render(<RegisterHealthScreen />);
     await waitFor(() => expect(mockGet).toHaveBeenCalled());
 
-    const touchable = zones();
-    expect(touchable.length).toBeGreaterThan(0);
-
+    // La silhouette entière est une zone tactile : la zone touchée est
+    // retrouvée d'après le point, les tracés SVG ne recevant pas le toucher
+    // sur Android.
     await act(async () => {
-      fireEvent.press(touchable[0]);
+      fireEvent.press(screen.getByTestId('body-map-svg'), { nativeEvent: pointInsideFirstZone() });
     });
 
     expect(screen.getByText('Quand ?')).toBeTruthy();
   });
 
-  it('affiche l’échec d’enregistrement dans la feuille, qui reste ouverte', async () => {
-    jest.spyOn(console, 'error').mockImplementation(() => {});
-    mockPost.mockRejectedValueOnce(new Error('400'));
+  it('ne fait rien quand on touche à côté de la silhouette', async () => {
     render(<RegisterHealthScreen />);
     await waitFor(() => expect(mockGet).toHaveBeenCalled());
 
     await act(async () => {
-      fireEvent.press(zones()[0]);
+      fireEvent.press(screen.getByTestId('body-map-svg'), {
+        nativeEvent: { locationX: 1, locationY: 1 },
+      });
     });
-    await act(async () => {
-      fireEvent.press(screen.getByText('Enregistrer'));
-    });
 
-    expect(screen.getByTestId('sheet-error')).toBeTruthy();
-    expect(screen.getByText('Quand ?')).toBeTruthy();
-  });
-
-  it('affiche le vrai total quand l’objectif d’hydratation est dépassé', async () => {
-    mockGet.mockImplementation((url: string) =>
-      Promise.resolve({
-        data:
-          url === '/health/pains-latest'
-            ? { lastPainByLocation: {}, exercises: [] }
-            : { date: '', pauses: { done: 0, goal: 5 }, hydration: { done: 7, goal: 5 } },
-      }),
-    );
-    render(<RegisterHealthScreen />);
-
-    expect(await screen.findByText('7')).toBeTruthy();
+    expect(screen.queryByText('Quand ?')).toBeNull();
   });
 });

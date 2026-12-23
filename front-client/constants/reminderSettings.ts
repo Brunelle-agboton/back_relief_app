@@ -81,3 +81,11 @@ export function findFrequencyLabel(intervalHours: number): string {
   );
   return option ? option.label : `Toutes les ${intervalHours} h`;
 }
+
+/**
+ * Report d'une pause depuis l'écran « C'est l'heure de votre pause » :
+ * de 5 minutes à 1 heure, par pas de 5 minutes, 15 minutes par défaut comme
+ * dans la maquette.
+ */
+export const SNOOZE_MINUTES = { min: 5, max: 60, step: 5, initial: 15 } as const;
+

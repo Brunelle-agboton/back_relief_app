@@ -83,6 +83,7 @@ export function Chip({ label, variant = 'default', onPress, selected, disabled =
       accessibilityState={{ selected, disabled }}
       disabled={disabled}
       onPress={onPress}
+      disabled={disabled}
       // Une puce mesure 33 pt de haut : l'agrandir déformerait le composant,
       // `hitSlop` porte sa seule zone tactile aux 44 pt du design system.
       hitSlop={6}

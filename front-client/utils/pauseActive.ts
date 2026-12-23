@@ -52,3 +52,26 @@ export function matchesQuery(query: string, ...fields: (string | undefined)[]): 
   if (!needle) return true;
   return fields.some((field) => field && normalize(field).includes(needle));
 }
+
+/**
+ * Programme proposé quand un rappel de pause est touché : le premier favori
+ * qui contient des exercices, sinon le premier programme du catalogue qui en
+ * contient. `undefined` si aucun ne convient.
+ */
+export function suggestProgram(
+  programs: Program[],
+  favoriteIds: string[],
+): Program | undefined {
+  const playable = programs.filter((program) => (program.lines ?? []).length > 0);
+  return (
+    playable.find((program) => favoriteIds.includes(String(program.id))) ?? playable[0]
+  );
+}
+
+/** « 5 exercices · 8 min · Assis » : la catégorie vient du premier exercice. */
+export function programSummary(program: Program): string {
+  const category = program.lines?.[0]?.exercise?.category;
+  const label = category ? category.charAt(0).toUpperCase() + category.slice(1) : undefined;
+  return [programMeta(program), label].filter(Boolean).join(' · ');
+}
+
