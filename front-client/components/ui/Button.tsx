@@ -98,6 +98,12 @@ export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> 
   loading?: boolean;
   /** Élément affiché avant le libellé — une icône, typiquement. */
   icon?: React.ReactNode;
+  /**
+   * `danger` colore le libellé d'un bouton discret (`ghost`) en rouge :
+   * l'action destructive secondaire d'une fenêtre, comme « Quitter quand
+   * même ». Sans effet sur les variantes pleines, qui ont leur propre couleur.
+   */
+  tone?: 'default' | 'danger';
 }
 
 /** Couleur du libellé pour chaque variante. */
@@ -125,12 +131,14 @@ export function Button({
   loading = false,
   disabled = false,
   icon,
+  tone = 'default',
   ...rest
 }: ButtonProps) {
   const styles = useStyles();
   const theme = useTheme();
   const isInactive = disabled || loading;
-  const labelColor = LABEL_COLOR[variant];
+  const labelColor =
+    tone === 'danger' && variant === 'ghost' ? 'dangerDeep' : LABEL_COLOR[variant];
 
   return (
     <Pressable
