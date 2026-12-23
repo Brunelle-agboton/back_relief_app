@@ -52,6 +52,8 @@ export interface StepperProps {
   onChange: (next: number) => void;
   min?: number;
   max: number;
+  /** Objectif affiché après le total, s'il diffère du maximum. */
+  goal?: number;
   /** Unité affichée après le total — « verres », « pauses ». */
   unit?: string;
   /** Nommé pour les technologies d'assistance : « Hydratation », par exemple. */
@@ -70,6 +72,7 @@ export function Stepper({
   onChange,
   min = 0,
   max,
+  goal = max,
   unit,
   accessibilityLabel,
   testID,
@@ -116,7 +119,7 @@ export function Stepper({
           {String(value)}
         </Text>
         <Text variant="bodySm" color="muted">
-          / {max}
+          / {goal}
           {unit ? ` ${unit}` : ''}
         </Text>
       </View>

@@ -35,7 +35,7 @@ const useStyles = makeStyles((theme) => ({
 
 export interface LineChartPoint {
   label: string;
-  /** `null` : pas de valeur pour cette période — la courbe s'interrompt. */
+  /** `null` : pas de valeur pour cette période — aucun point n'y est posé. */
   value: number | null;
 }
 
@@ -54,9 +54,9 @@ export interface LineChartProps {
  * Courbe d'évolution de l'écran Progression : aire dégradée, trait de marque,
  * point final accentué.
  *
- * Une période sans valeur interrompt le trait au lieu de le faire plonger à
- * zéro : relier deux relevés par-dessus une semaine vide laisserait croire à
- * une évolution qu'on n'a pas mesurée.
+ * Une période sans valeur ne porte pas de point, mais le trait relie les
+ * relevés de part et d'autre. L'interrompre laissait des points isolés, sans
+ * aucun tracé, dès que la douleur n'était pas notée deux jours de suite.
  */
 export function LineChart({
   points,
@@ -81,22 +81,12 @@ export function LineChart({
   const y = (value: number) =>
     top + (1 - Math.min(Math.max(value, 0), safeMax) / safeMax) * (height - top - bottom);
 
-  // Tronçons de valeurs consécutives : chacun est tracé séparément.
-  const runs: { index: number; value: number }[][] = [];
-  points.forEach((point, index) => {
-    if (point.value === null) {
-      if (runs.length && runs[runs.length - 1].length) runs.push([]);
-      return;
-    }
-    if (!runs.length) runs.push([]);
-    runs[runs.length - 1].push({ index, value: point.value });
-  });
-  const segments = runs.filter((run) => run.length > 0);
-
-  const lastKnown = points.reduce<number>(
-    (found, point, index) => (point.value !== null ? index : found),
-    -1,
+  const known = points.flatMap((point, index) =>
+    point.value === null ? [] : [{ index, value: point.value }],
   );
+  const lastKnown = known.length ? known[known.length - 1].index : -1;
+  const line = known.map((point) => `${x(point.index)},${y(point.value)}`).join(' ');
+  const base = height - bottom;
 
   const onLayout = (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width);
 
@@ -144,32 +134,22 @@ export function LineChart({
             />
           ) : null}
 
-          {segments.map((run, runIndex) => {
-            const line = run.map((point) => `${x(point.index)},${y(point.value)}`).join(' ');
-            const first = x(run[0].index);
-            const last = x(run[run.length - 1].index);
-            const base = height - bottom;
-            return (
-              <React.Fragment key={runIndex}>
-                {run.length > 1 ? (
-                  <>
-                    <Polygon
-                      points={`${first},${base} ${line} ${last},${base}`}
-                      fill="url(#chartArea)"
-                    />
-                    <Polyline
-                      points={line}
-                      fill="none"
-                      stroke={theme.colors.accent}
-                      strokeWidth={px(2.4)}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </>
-                ) : null}
-              </React.Fragment>
-            );
-          })}
+          {known.length > 1 ? (
+            <>
+              <Polygon
+                points={`${x(known[0].index)},${base} ${line} ${x(lastKnown)},${base}`}
+                fill="url(#chartArea)"
+              />
+              <Polyline
+                points={line}
+                fill="none"
+                stroke={theme.colors.accent}
+                strokeWidth={px(2.4)}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </>
+          ) : null}
 
           {points.map((point, index) =>
             point.value === null ? null : (

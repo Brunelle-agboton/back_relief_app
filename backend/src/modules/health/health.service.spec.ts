@@ -9,6 +9,7 @@ import { Repository } from 'typeorm';
 import { PainInputDto } from './dto/pain-input.dto';
 import {
   DAILY_HYDRATION_GOAL,
+  DAILY_HYDRATION_MAX,
   DAILY_PAUSE_GOAL,
   GLASS_SIZE,
 } from './daily-goals';
@@ -432,14 +433,25 @@ describe('HealthService', () => {
       expect(mockHydrationRecordRepository.delete).not.toHaveBeenCalled();
     });
 
-    it("borne la valeur reçue à l'objectif journalier", async () => {
+    it("accepte un total au-delà de l'objectif", async () => {
+      mockHydrationRecordRepository.find.mockResolvedValue([]);
+
+      const result = await service.setDailyHydration(8, user);
+
+      expect(result).toEqual({ done: 8, goal: DAILY_HYDRATION_GOAL });
+      expect(mockHydrationRecordRepository.save.mock.calls[0][0]).toHaveLength(
+        8,
+      );
+    });
+
+    it('borne la valeur reçue au plafond de saisie', async () => {
       mockHydrationRecordRepository.find.mockResolvedValue([]);
 
       const result = await service.setDailyHydration(42, user);
 
-      expect(result.done).toBe(DAILY_HYDRATION_GOAL);
+      expect(result.done).toBe(DAILY_HYDRATION_MAX);
       expect(mockHydrationRecordRepository.save.mock.calls[0][0]).toHaveLength(
-        DAILY_HYDRATION_GOAL,
+        DAILY_HYDRATION_MAX,
       );
     });
   });

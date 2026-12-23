@@ -185,13 +185,35 @@ describe('HydrationSheet', () => {
     expect(onSave).toHaveBeenCalledWith(1);
   });
 
-  it('« + 500 ml » ajoute deux verres tant qu’il en reste deux', () => {
-    const { onSave } = setup({ value: 3 });
+  it('laisse dépasser l’objectif', () => {
+    const { onSave } = setup({ value: 5 });
+    expect(screen.getByText('Objectif du jour atteint')).toBeTruthy();
+
+    fireEvent.press(screen.getByText('+ 500 ml'));
+    fireEvent.press(screen.getByLabelText('Ajouter'));
+    fireEvent.press(screen.getByText('Enregistrer'));
+
+    expect(onSave).toHaveBeenCalledWith(8);
+  });
+
+  it('plafonne les raccourcis au maximum saisissable', () => {
+    const { onSave } = setup({ value: 19 });
+
+    fireEvent.press(screen.getByText('+ 500 ml'));
+    expect(screen.getByText('Maximum de 20 verres atteint')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '+ 500 ml' })).toBeDisabled();
+    fireEvent.press(screen.getByText('Enregistrer'));
+
+    expect(onSave).toHaveBeenCalledWith(20);
+  });
+
+  it('ajoute deux verres avec « + 500 ml »', () => {
+    const { onSave } = setup({ value: 1 });
 
     fireEvent.press(screen.getByText('+ 500 ml'));
     fireEvent.press(screen.getByText('Enregistrer'));
 
-    expect(onSave).toHaveBeenCalledWith(5);
+    expect(onSave).toHaveBeenCalledWith(3);
   });
 
   it('désactive une puce qui ne peut plus ajouter ce qu’elle annonce', () => {
