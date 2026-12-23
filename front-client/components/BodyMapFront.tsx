@@ -1,4 +1,5 @@
 import Svg, { Path } from 'react-native-svg';
+import { HitTestSvg } from './HitTestSvg';
 
 import { withPressRetention } from '@/utils/bodyMapPress';
 
