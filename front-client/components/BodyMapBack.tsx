@@ -1,5 +1,7 @@
 import Svg, { Path } from 'react-native-svg';
 
+import { withPressRetention } from '@/utils/bodyMapPress';
+
 type BodyMapProps = {
     onSelect: (zone: string) => void;
     pains?: Record<string, { level: number }>;
@@ -35,7 +37,7 @@ export default function BodyMapBack({
    */
   const getColor = colorForLevel ?? defaultColorForLevel;
 
- const bodyPartProps: Record<string, { fill: string; onPress: () => void }> = {
+ const bodyPartProps = withPressRetention({
     abdos: {
       fill: pains['Abdos'] ? getColor(pains['Abdos'].level) : idleFill,
       onPress: () => onSelect('Abdos'),
@@ -144,7 +146,7 @@ export default function BodyMapBack({
       fill: pains['Triceps'] ? getColor(pains['Triceps'].level) : idleFillStrong,
       onPress: () => onSelect('Triceps'),
     },
-  };
+  });
 
    return (
       <Svg 
@@ -251,17 +253,17 @@ export default function BodyMapBack({
              stroke-width="0.5"
             {...bodyPartProps['mollet-gauche']}/>
         <Path 
-            id="tibiat_droit-1"
+            id="tibiat-droit-1"
              d="M166.803 221.104C169.54 219.599 174.603 216.424 174.603 215.767C174.603 214.946 177.477 218.23 177.477 223.567C177.477 228.904 174.192 251.485 171.319 258.053C168.445 264.622 146.686 313.067 143.812 322.92L130.319 326.39C130.005 326.49 129.712 326.561 129.443 326.615L130.319 326.39C132.391 325.725 135.365 323.759 138.475 316.762C143.401 305.677 149.735 279.812 158.181 269.959C168.034 258.464 166.803 254.358 168.445 248.2C170.196 241.631 170.908 223.978 166.803 221.104Z" 
              stroke="white" 
              stroke-width="0.5"
-            {...bodyPartProps['tibiat_droit-1']}/>
+            {...bodyPartProps['tibiat-droit-1']}/>
         <Path 
-            id="tibiat_droit"
+            id="tibiat-droit"
              d="M136.832 272.012C132.727 289.665 130.675 311.014 129.443 326.615C129.326 328.09 136.832 302.803 136.832 272.012Z" 
              stroke="white" 
              stroke-width="0.5"
-            {...bodyPartProps['tibiat_droit']}/>
+            {...bodyPartProps['tibiat-droit']}/>
         <Path 
             id="pied-droit"
              d="M143.809 322.92L129.44 327.025C126.977 329.626 125.337 334.087 125.337 336.057C125.337 338.521 124.105 335.647 126.979 341.805C128.704 345.5 138.472 345.911 143.809 343.447C150.378 343.721 173.941 344.104 179.524 343.447C186.504 342.626 180.759 336.057 179.937 336.057H175.834L143.809 322.92Z" 

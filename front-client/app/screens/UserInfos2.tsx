@@ -111,7 +111,8 @@ export default function UserInfos2() {
     } catch (e) {
       console.error(e);
       setError("L'enregistrement a échoué. Réessayez plus tard.");
-    } finally {
+      // Seulement en cas d'échec : au succès l'écran est en cours de retrait,
+      // et le redessiner pendant l'animation fait planter l'app sur Android.
       setSubmitting(false);
     }
   };

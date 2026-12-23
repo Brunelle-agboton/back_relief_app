@@ -79,7 +79,8 @@ export default function LoginScreen() {
     } catch (e) {
       console.log(e);
       setError('Identifiants invalides');
-    } finally {
+      // Seulement en cas d'échec : au succès l'écran est en cours de retrait,
+      // et le redessiner pendant l'animation fait planter l'app sur Android.
       setSubmitting(false);
     }
   };

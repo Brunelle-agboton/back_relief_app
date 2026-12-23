@@ -80,6 +80,16 @@ describe('LoginScreen', () => {
     });
   });
 
+  it('laisse le bouton en chargement après la redirection', async () => {
+    // Redessiner l'écran pendant son retrait fait planter l'app sur Android.
+    (api.post as jest.Mock).mockResolvedValue({ data: { access_token: 'token123' } });
+    render(<LoginScreen />);
+    fireEvent.press(screen.getByTestId('login-button'));
+
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(tabs)'));
+    expect(screen.getByTestId('login-button').props.accessibilityState.busy).toBe(true);
+  });
+
   it("renvoie un praticien vers l'espace patient tant que proDashboard est désactivé", async () => {
     mockRole = 'practitioner';
     (api.post as jest.Mock).mockResolvedValue({ data: { access_token: 'token123' } });
@@ -105,5 +115,6 @@ describe('LoginScreen', () => {
     // On attend que le message d'erreur apparaisse
     const errorMessage = await screen.findByText('Identifiants invalides');
     expect(errorMessage).toBeTruthy();
+    expect(screen.getByTestId('login-button').props.accessibilityState.busy).toBe(false);
   });
 });

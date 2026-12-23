@@ -195,6 +195,22 @@ describe('HydrationSheet', () => {
     expect(onSave).toHaveBeenCalledWith(5);
   });
 
+  it('ajoute deux verres avec « + 500 ml »', () => {
+    const { onSave } = setup({ value: 1 });
+
+    fireEvent.press(screen.getByText('+ 500 ml'));
+    fireEvent.press(screen.getByText('Enregistrer'));
+
+    expect(onSave).toHaveBeenCalledWith(3);
+  });
+
+  it('explique pourquoi les raccourcis sont inactifs à l’objectif', () => {
+    setup({ value: 5 });
+
+    expect(screen.getByText('Objectif du jour atteint')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '+ 500 ml' })).toBeDisabled();
+  });
+
   it('repart du total serveur à chaque ouverture', () => {
     const { onSave, rerender } = setup();
 

@@ -124,6 +124,7 @@ export default function ConnectedHome() {
   const [daily, setDaily] = useState<DailyCounters>(EMPTY_DAILY_COUNTERS);
   const [hydrationOpen, setHydrationOpen] = useState(false);
   const [savingHydration, setSavingHydration] = useState(false);
+  const [hydrationError, setHydrationError] = useState('');
 
   const scaleAnim = useRef(new Animated.Value(1)).current;
 
@@ -156,6 +157,7 @@ export default function ConnectedHome() {
    */
   const saveHydration = useCallback(async (glasses: number) => {
     setSavingHydration(true);
+    setHydrationError('');
     try {
       const { data } = await api.put('/health/hydration/today', { glasses });
       setDaily((current) => ({
@@ -168,6 +170,7 @@ export default function ConnectedHome() {
       setHydrationOpen(false);
     } catch (err) {
       console.error(err);
+      setHydrationError("L'enregistrement de l'hydratation a échoué.");
     } finally {
       setSavingHydration(false);
     }
@@ -318,7 +321,10 @@ export default function ConnectedHome() {
               accessibilityLabel="Enregistrer un verre"
               variant="soft"
               size={26}
-              onPress={() => setHydrationOpen(true)}
+              onPress={() => {
+                setHydrationError('');
+                setHydrationOpen(true);
+              }}
             >
               <Ionicons name="add" size={px(13)} color={theme.colors.accent} />
             </IconButton>
@@ -362,6 +368,7 @@ export default function ConnectedHome() {
         value={counterDisplay(daily.hydration)}
         goal={daily.hydration.goal}
         saving={savingHydration}
+        error={hydrationError}
         onClose={() => setHydrationOpen(false)}
         onSave={saveHydration}
       />

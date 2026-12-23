@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { BottomSheet, Chip, Stepper } from '@/components/ui';
+import { BottomSheet, Chip, Stepper, Text } from '@/components/ui';
 import { makeStyles, px, useTheme } from '@/theme';
 
 /** Un verre vaut 25 cl — même convention que l'API (`GLASS_SIZE`). */
@@ -51,6 +51,10 @@ const useStyles = makeStyles((theme) => ({
     marginTop: theme.spacing.md,
     marginBottom: theme.spacing.xs,
   },
+  goalReached: {
+    textAlign: 'center',
+    marginBottom: theme.spacing.xs,
+  },
 }));
 
 export interface HydrationSheetProps {
@@ -63,6 +67,8 @@ export interface HydrationSheetProps {
   /** Reçoit le total à enregistrer, pas un incrément. */
   onSave: (glasses: number) => void;
   saving?: boolean;
+  /** Échec du dernier enregistrement. */
+  error?: string;
 }
 
 /**
@@ -77,6 +83,7 @@ export function HydrationSheet({
   onClose,
   onSave,
   saving = false,
+  error,
 }: HydrationSheetProps) {
   const styles = useStyles();
   const theme = useTheme();
@@ -90,6 +97,7 @@ export function HydrationSheet({
   }, [visible, value]);
 
   const bump = (count: number) => setDraft((current) => Math.min(goal, current + count));
+  const goalReached = draft >= goal;
   const litres = ((goal * GLASS_CL) / 100).toLocaleString('fr-FR');
 
   return (
@@ -100,6 +108,7 @@ export function HydrationSheet({
       onClose={onClose}
       onSave={() => onSave(draft)}
       saving={saving}
+      error={error}
       testID="hydration-sheet"
     >
       <Stepper
@@ -138,9 +147,24 @@ export function HydrationSheet({
       </View>
 
       <View style={styles.chips}>
-        <Chip label="+ 1 verre" variant="on" onPress={() => bump(1)} />
-        <Chip label="+ 500 ml" onPress={() => bump(HALF_LITRE_GLASSES)} />
+        {/*
+          Les deux raccourcis ajoutent, aucun ne se sélectionne : une même
+          apparence évite que « + 1 verre » passe pour le choix actif.
+        */}
+        <Chip label="+ 1 verre" variant="cat" disabled={goalReached} onPress={() => bump(1)} />
+        <Chip
+          label="+ 500 ml"
+          variant="cat"
+          disabled={goalReached}
+          onPress={() => bump(HALF_LITRE_GLASSES)}
+        />
       </View>
+
+      {goalReached ? (
+        <Text variant="bodySm" color="goodDeep" style={styles.goalReached}>
+          Objectif du jour atteint
+        </Text>
+      ) : null}
     </BottomSheet>
   );
 }
