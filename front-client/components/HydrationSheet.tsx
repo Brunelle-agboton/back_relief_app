@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { BottomSheet, Chip, Stepper, Text } from '@/components/ui';
+import { MAX_DAILY_GLASSES } from '@/constants/dailyCounters';
 import { makeStyles, px, useTheme } from '@/theme';
 
 /** Un verre vaut 25 cl — même convention que l'API (`GLASS_SIZE`). */
@@ -87,17 +88,18 @@ export function HydrationSheet({
 }: HydrationSheetProps) {
   const styles = useStyles();
   const theme = useTheme();
-  const [draft, setDraft] = useState(value);
+  const [draft, setDraft] = useState(Math.min(value, MAX_DAILY_GLASSES));
 
   // Réaligne le brouillon sur le total serveur chaque fois qu'on rouvre la
   // feuille : sans cela, une saisie abandonnée réapparaîtrait à l'ouverture
   // suivante.
   useEffect(() => {
-    if (visible) setDraft(value);
+    if (visible) setDraft(Math.min(value, MAX_DAILY_GLASSES));
   }, [visible, value]);
 
-  const bump = (count: number) => setDraft((current) => Math.min(goal, current + count));
-  const goalReached = draft >= goal;
+  const bump = (count: number) =>
+    setDraft((current) => Math.min(MAX_DAILY_GLASSES, current + count));
+  const maxReached = draft >= MAX_DAILY_GLASSES;
   const litres = ((goal * GLASS_CL) / 100).toLocaleString('fr-FR');
 
   return (
@@ -114,7 +116,8 @@ export function HydrationSheet({
       <Stepper
         value={draft}
         onChange={setDraft}
-        max={goal}
+        max={MAX_DAILY_GLASSES}
+        goal={goal}
         unit="verres"
         accessibilityLabel="Verres bus aujourd'hui"
         testID="hydration-stepper"
@@ -151,18 +154,20 @@ export function HydrationSheet({
           Les deux raccourcis ajoutent, aucun ne se sélectionne : une même
           apparence évite que « + 1 verre » passe pour le choix actif.
         */}
-        <Chip label="+ 1 verre" variant="cat" disabled={goalReached} onPress={() => bump(1)} />
+        <Chip label="+ 1 verre" variant="cat" disabled={maxReached} onPress={() => bump(1)} />
         <Chip
           label="+ 500 ml"
           variant="cat"
-          disabled={goalReached}
+          disabled={maxReached}
           onPress={() => bump(HALF_LITRE_GLASSES)}
         />
       </View>
 
-      {goalReached ? (
+      {draft >= goal ? (
         <Text variant="bodySm" color="goodDeep" style={styles.goalReached}>
-          Objectif du jour atteint
+          {maxReached
+            ? `Maximum de ${MAX_DAILY_GLASSES} verres atteint`
+            : 'Objectif du jour atteint'}
         </Text>
       ) : null}
     </BottomSheet>

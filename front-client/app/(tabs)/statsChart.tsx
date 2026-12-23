@@ -277,7 +277,11 @@ export default function ProgressionScreen() {
             {progress && hasValues(progress.hydration.points) ? (
               <LineChart
                 points={progress.hydration.points}
-                max={progress.hydration.goal}
+                // L'objectif peut être dépassé : l'échelle suit le plus grand total.
+                max={Math.max(
+                  progress.hydration.goal,
+                  ...progress.hydration.points.map((point) => point.value ?? 0),
+                )}
                 goal={progress.hydration.goal}
                 goalLabel={`objectif ${progress.hydration.goal}`}
                 accessibilityLabel="Verres bus par jour"

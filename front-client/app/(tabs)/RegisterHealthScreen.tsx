@@ -261,7 +261,7 @@ export default function RegisterHealthScreen() {
           <StatTile
             testID="health-hydration"
             label="Hydratation"
-            value={String(counterDisplay(daily.hydration))}
+            value={String(daily.hydration.done)}
             unit={`/ ${daily.hydration.goal}`}
             icon={<Ionicons name="water-outline" size={px(16)} color={theme.colors.accent} />}
             action={
@@ -375,7 +375,7 @@ export default function RegisterHealthScreen() {
 
       <HydrationSheet
         visible={hydrationOpen}
-        value={counterDisplay(daily.hydration)}
+        value={daily.hydration.done}
         goal={daily.hydration.goal}
         saving={savingHydration}
         error={saveError}

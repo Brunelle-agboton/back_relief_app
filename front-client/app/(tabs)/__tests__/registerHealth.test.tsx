@@ -102,4 +102,18 @@ describe('RegisterHealthScreen', () => {
     expect(screen.getByTestId('sheet-error')).toBeTruthy();
     expect(screen.getByText('Quand ?')).toBeTruthy();
   });
+
+  it('affiche le vrai total quand l’objectif d’hydratation est dépassé', async () => {
+    mockGet.mockImplementation((url: string) =>
+      Promise.resolve({
+        data:
+          url === '/health/pains-latest'
+            ? { lastPainByLocation: {}, exercises: [] }
+            : { date: '', pauses: { done: 0, goal: 5 }, hydration: { done: 7, goal: 5 } },
+      }),
+    );
+    render(<RegisterHealthScreen />);
+
+    expect(await screen.findByText('7')).toBeTruthy();
+  });
 });

@@ -26,13 +26,19 @@ export interface DailyCounters {
  */
 export const DEFAULT_DAILY_GOAL = 5;
 
+/**
+ * Plus grand total d'hydratation saisissable (5 litres), même valeur que l'API
+ * (`DAILY_HYDRATION_MAX`). L'objectif, lui, peut être dépassé.
+ */
+export const MAX_DAILY_GLASSES = 20;
+
 export const EMPTY_DAILY_COUNTERS: DailyCounters = {
   date: '',
   pauses: { done: 0, goal: DEFAULT_DAILY_GOAL },
   hydration: { done: 0, goal: DEFAULT_DAILY_GOAL },
 };
 
-/** Valeur affichée : l'historique peut dépasser l'objectif, l'affichage non. */
+/** Valeur ramenée à l'objectif, pour les jauges et les pauses du jour. */
 export function counterDisplay(counter: DailyCounter): number {
   return Math.min(Math.max(0, counter.done), counter.goal);
 }

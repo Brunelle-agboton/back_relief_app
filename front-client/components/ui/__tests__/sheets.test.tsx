@@ -185,14 +185,26 @@ describe('HydrationSheet', () => {
     expect(onSave).toHaveBeenCalledWith(1);
   });
 
-  it('plafonne les puces de raccourci à l’objectif', () => {
-    const { onSave } = setup({ value: 4 });
+  it('laisse dépasser l’objectif', () => {
+    const { onSave } = setup({ value: 5 });
+    expect(screen.getByText('Objectif du jour atteint')).toBeTruthy();
 
-    // « + 500 ml » vaut deux verres : à 4/5 il n'en reste qu'un.
     fireEvent.press(screen.getByText('+ 500 ml'));
+    fireEvent.press(screen.getByLabelText('Ajouter'));
     fireEvent.press(screen.getByText('Enregistrer'));
 
-    expect(onSave).toHaveBeenCalledWith(5);
+    expect(onSave).toHaveBeenCalledWith(8);
+  });
+
+  it('plafonne les raccourcis au maximum saisissable', () => {
+    const { onSave } = setup({ value: 19 });
+
+    fireEvent.press(screen.getByText('+ 500 ml'));
+    expect(screen.getByText('Maximum de 20 verres atteint')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '+ 500 ml' })).toBeDisabled();
+    fireEvent.press(screen.getByText('Enregistrer'));
+
+    expect(onSave).toHaveBeenCalledWith(20);
   });
 
   it('ajoute deux verres avec « + 500 ml »', () => {
@@ -202,13 +214,6 @@ describe('HydrationSheet', () => {
     fireEvent.press(screen.getByText('Enregistrer'));
 
     expect(onSave).toHaveBeenCalledWith(3);
-  });
-
-  it('explique pourquoi les raccourcis sont inactifs à l’objectif', () => {
-    setup({ value: 5 });
-
-    expect(screen.getByText('Objectif du jour atteint')).toBeTruthy();
-    expect(screen.getByRole('button', { name: '+ 500 ml' })).toBeDisabled();
   });
 
   it('repart du total serveur à chaque ouverture', () => {
