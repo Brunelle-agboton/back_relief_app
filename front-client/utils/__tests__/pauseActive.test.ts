@@ -3,6 +3,8 @@ import {
   matchesQuery,
   programMeta,
   programSeconds,
+  programSummary,
+  suggestProgram,
   tintForIndex,
 } from '@/utils/pauseActive';
 
@@ -73,3 +75,31 @@ describe('matchesQuery', () => {
     expect(matchesQuery('   ', 'quoi que ce soit')).toBe(true);
   });
 });
+
+describe('suggestProgram', () => {
+  const line = { order: 1, duration: 60, exercise: { id: 'e', title: 'x', image: '', category: 'assis' } };
+  const programs = [
+    { id: 1, title: 'Vide', image: '', lines: [] },
+    { id: 2, title: 'Dos', image: '', lines: [line] },
+    { id: 3, title: 'Cou', image: '', lines: [line] },
+  ];
+
+  it('propose un programme favori en priorité', () => {
+    expect(suggestProgram(programs as never, ['3'])?.title).toBe('Cou');
+  });
+
+  it('retombe sur le premier programme jouable', () => {
+    // Un programme sans exercice ne peut pas être lancé : il est écarté.
+    expect(suggestProgram(programs as never, [])?.title).toBe('Dos');
+    expect(suggestProgram(programs as never, ['1'])?.title).toBe('Dos');
+  });
+
+  it('ne propose rien sans programme jouable', () => {
+    expect(suggestProgram([programs[0]] as never, [])).toBeUndefined();
+  });
+
+  it('résume le programme avec sa catégorie', () => {
+    expect(programSummary(programs[1] as never)).toBe('1 exercice · 1 min · Assis');
+  });
+});
+

@@ -25,6 +25,8 @@ export { Checkbox } from './Checkbox';
 export type { CheckboxProps } from './Checkbox';
 export { Chip } from './Chip';
 export type { ChipProps, ChipVariant } from './Chip';
+export { Dialog } from './Dialog';
+export type { DialogProps } from './Dialog';
 export { Divider } from './Divider';
 export { ExStep } from './ExStep';
 export type { ExStepProps } from './ExStep';
