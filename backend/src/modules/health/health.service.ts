@@ -23,6 +23,7 @@ import {
 } from './progress';
 import {
   DAILY_HYDRATION_GOAL,
+  DAILY_HYDRATION_MAX,
   DAILY_PAUSE_GOAL,
   GLASS_SIZE,
   dayKey,
@@ -212,7 +213,7 @@ export class HealthService {
   async setDailyHydration(glasses: number, user: User) {
     const target = Math.max(
       0,
-      Math.min(Math.trunc(glasses), DAILY_HYDRATION_GOAL),
+      Math.min(Math.trunc(glasses), DAILY_HYDRATION_MAX),
     );
     const { start, end } = dayRange();
 

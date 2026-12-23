@@ -1,4 +1,4 @@
-const AbdosSVG= require('@/assets/images/muscles/Abdos.svg');
+import AbdosSVG from '@/assets/images/muscles/Abdos.svg';
 import AvantBrasSVG from '@/assets/images/muscles/Avant-bras.svg';
 import BicepsSVG from '@/assets/images/muscles/Biceps.svg';
 import CarpeSVG from '@/assets/images/muscles/Carpe.svg';
@@ -108,8 +108,8 @@ export const MuscleSVGs: Record<string, SVGComponent> = {
   "Pectoral Gauche": PectoralGaucheSVG,
   "Pectoral Droit": PectoralDroitSVG,
   "Tête Face": HeadFaceSVG,
-  "Deltoid Gauche Lateral": DeltoidGaucheLateralSVG,
-  "Deltoid Droit Lateral": DeltoidDroitLateralSVG,
+  "Deltoïde Gauche Lateral": DeltoidGaucheLateralSVG,
+  "Deltoïde Droit Lateral": DeltoidDroitLateralSVG,
   "Quadriceps Droit": QuadricepsDroitsSVG,
   "Quadriceps Gauche": QuadricepsGaucheSVG,
   "Bicesps Femoral Droit": BicepsFemoralDroitSVG,

@@ -71,6 +71,8 @@ export interface PainSheetProps {
   onClose: () => void;
   onSave: () => void;
   saving?: boolean;
+  /** Échec du dernier enregistrement. */
+  error?: string;
 }
 
 /**
@@ -94,6 +96,7 @@ export function PainSheet({
   onClose,
   onSave,
   saving = false,
+  error,
 }: PainSheetProps) {
   const styles = useStyles();
   const theme = useTheme();
@@ -106,6 +109,7 @@ export function PainSheet({
       onClose={onClose}
       onSave={onSave}
       saving={saving}
+      error={error}
       testID="pain-sheet"
     >
       <View style={styles.moment}>

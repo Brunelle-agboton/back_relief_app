@@ -2,7 +2,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { BottomSheet, Chip, Stepper } from '@/components/ui';
+import { BottomSheet, Chip, Stepper, Text } from '@/components/ui';
+import { MAX_DAILY_GLASSES } from '@/constants/dailyCounters';
 import { makeStyles, px, useTheme } from '@/theme';
 
 /** Un verre vaut 25 cl — même convention que l'API (`GLASS_SIZE`). */
@@ -51,6 +52,10 @@ const useStyles = makeStyles((theme) => ({
     marginTop: theme.spacing.md,
     marginBottom: theme.spacing.xs,
   },
+  goalReached: {
+    textAlign: 'center',
+    marginBottom: theme.spacing.xs,
+  },
 }));
 
 export interface HydrationSheetProps {
@@ -63,6 +68,8 @@ export interface HydrationSheetProps {
   /** Reçoit le total à enregistrer, pas un incrément. */
   onSave: (glasses: number) => void;
   saving?: boolean;
+  /** Échec du dernier enregistrement. */
+  error?: string;
 }
 
 /**
@@ -77,19 +84,22 @@ export function HydrationSheet({
   onClose,
   onSave,
   saving = false,
+  error,
 }: HydrationSheetProps) {
   const styles = useStyles();
   const theme = useTheme();
-  const [draft, setDraft] = useState(value);
+  const [draft, setDraft] = useState(Math.min(value, MAX_DAILY_GLASSES));
 
   // Réaligne le brouillon sur le total serveur chaque fois qu'on rouvre la
   // feuille : sans cela, une saisie abandonnée réapparaîtrait à l'ouverture
   // suivante.
   useEffect(() => {
-    if (visible) setDraft(value);
+    if (visible) setDraft(Math.min(value, MAX_DAILY_GLASSES));
   }, [visible, value]);
 
-  const bump = (count: number) => setDraft((current) => Math.min(goal, current + count));
+  const bump = (count: number) =>
+    setDraft((current) => Math.min(MAX_DAILY_GLASSES, current + count));
+  const maxReached = draft >= MAX_DAILY_GLASSES;
   const litres = ((goal * GLASS_CL) / 100).toLocaleString('fr-FR');
 
   return (
@@ -100,12 +110,14 @@ export function HydrationSheet({
       onClose={onClose}
       onSave={() => onSave(draft)}
       saving={saving}
+      error={error}
       testID="hydration-sheet"
     >
       <Stepper
         value={draft}
         onChange={setDraft}
-        max={goal}
+        max={MAX_DAILY_GLASSES}
+        goal={goal}
         unit="verres"
         accessibilityLabel="Verres bus aujourd'hui"
         testID="hydration-stepper"
@@ -138,9 +150,26 @@ export function HydrationSheet({
       </View>
 
       <View style={styles.chips}>
-        <Chip label="+ 1 verre" variant="on" onPress={() => bump(1)} />
-        <Chip label="+ 500 ml" onPress={() => bump(HALF_LITRE_GLASSES)} />
+        {/*
+          Les deux raccourcis ajoutent, aucun ne se sélectionne : une même
+          apparence évite que « + 1 verre » passe pour le choix actif.
+        */}
+        <Chip label="+ 1 verre" variant="cat" disabled={maxReached} onPress={() => bump(1)} />
+        <Chip
+          label="+ 500 ml"
+          variant="cat"
+          disabled={maxReached}
+          onPress={() => bump(HALF_LITRE_GLASSES)}
+        />
       </View>
+
+      {draft >= goal ? (
+        <Text variant="bodySm" color="goodDeep" style={styles.goalReached}>
+          {maxReached
+            ? `Maximum de ${MAX_DAILY_GLASSES} verres atteint`
+            : 'Objectif du jour atteint'}
+        </Text>
+      ) : null}
     </BottomSheet>
   );
 }
