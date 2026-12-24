@@ -20,7 +20,7 @@
      "video": "Recharge-au-mur/1-Squat-au-mur.mp4",
      "poster": "Recharge-au-mur/1-Squat-au-mur.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3497,
+     "taille_ko": 3492,
      "consignes": [
       "Dos au mur",
       "Genoux à 90°",
@@ -34,7 +34,7 @@
      "video": "Recharge-au-mur/2-Pompes-au-mur.mp4",
      "poster": "Recharge-au-mur/2-Pompes-au-mur.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3501,
+     "taille_ko": 3495,
      "consignes": [
       "Corps aligné",
       "Ventre serré",
@@ -48,7 +48,7 @@
      "video": "Recharge-au-mur/3-Elevation-des-bras.mp4",
      "poster": "Recharge-au-mur/3-Elevation-des-bras.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3502,
+     "taille_ko": 3497,
      "consignes": [
       "Dos au mur",
       "Bras tendus",
@@ -72,7 +72,7 @@
      "video": "Tonus-au-mur/1-Squat-au-mur.mp4",
      "poster": "Tonus-au-mur/1-Squat-au-mur.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3491,
+     "taille_ko": 3485,
      "consignes": [
       "Dos au mur",
       "Genoux à 90°",
@@ -86,7 +86,7 @@
      "video": "Tonus-au-mur/2-Bras-en-W.mp4",
      "poster": "Tonus-au-mur/2-Bras-en-W.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3490,
+     "taille_ko": 3484,
      "consignes": [
       "Dos au mur",
       "Coudes au mur",
@@ -100,7 +100,7 @@
      "video": "Tonus-au-mur/3-Ouverture-des-bras.mp4",
      "poster": "Tonus-au-mur/3-Ouverture-des-bras.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3509,
+     "taille_ko": 3503,
      "consignes": [
       "Bras tendus",
       "Épaules basses",
@@ -124,7 +124,7 @@
      "video": "Posture-au-mur/1-Squat-au-mur.mp4",
      "poster": "Posture-au-mur/1-Squat-au-mur.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3498,
+     "taille_ko": 3492,
      "consignes": [
       "Dos au mur",
       "Genoux à 90°",
@@ -138,7 +138,7 @@
      "video": "Posture-au-mur/2-Pompes-au-mur.mp4",
      "poster": "Posture-au-mur/2-Pompes-au-mur.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3503,
+     "taille_ko": 3497,
      "consignes": [
       "Corps aligné",
       "Ventre serré",
@@ -152,7 +152,7 @@
      "video": "Posture-au-mur/3-Bras-en-W.mp4",
      "poster": "Posture-au-mur/3-Bras-en-W.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3495,
+     "taille_ko": 3489,
      "consignes": [
       "Dos au mur",
       "Coudes au mur",
@@ -176,7 +176,7 @@
      "video": "Elan-sur-chaise/1-Assis-debout.mp4",
      "poster": "Elan-sur-chaise/1-Assis-debout.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3497,
+     "taille_ko": 3492,
      "consignes": [
       "Pieds à plat",
       "Dos droit",
@@ -190,7 +190,7 @@
      "video": "Elan-sur-chaise/2-Rotation-du-buste.mp4",
      "poster": "Elan-sur-chaise/2-Rotation-du-buste.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3499,
+     "taille_ko": 3493,
      "consignes": [
       "Dos droit",
       "Bassin immobile",
@@ -204,7 +204,7 @@
      "video": "Elan-sur-chaise/3-Bras-au-ciel.mp4",
      "poster": "Elan-sur-chaise/3-Bras-au-ciel.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3507,
+     "taille_ko": 3501,
      "consignes": [
       "Dos droit",
       "Épaules basses",
@@ -228,7 +228,7 @@
      "video": "Reveil-sur-chaise/1-Extension-du-genou.mp4",
      "poster": "Reveil-sur-chaise/1-Extension-du-genou.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3494,
+     "taille_ko": 3488,
      "consignes": [
       "Dos droit",
       "Jambe tendue",
@@ -242,7 +242,7 @@
      "video": "Reveil-sur-chaise/2-Coude-genou.mp4",
      "poster": "Reveil-sur-chaise/2-Coude-genou.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3498,
+     "taille_ko": 3492,
      "consignes": [
       "Dos droit",
       "Coude vers genou",
@@ -256,7 +256,7 @@
      "video": "Reveil-sur-chaise/3-Montee-de-genou.mp4",
      "poster": "Reveil-sur-chaise/3-Montee-de-genou.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3502,
+     "taille_ko": 3497,
      "consignes": [
       "Main au dossier",
       "Dos droit",
@@ -280,7 +280,7 @@
      "video": "Circulation-sur-chaise/1-Montee-sur-pointes.mp4",
      "poster": "Circulation-sur-chaise/1-Montee-sur-pointes.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3494,
+     "taille_ko": 3488,
      "consignes": [
       "Main au dossier",
       "Monte sur pointes",
@@ -294,7 +294,7 @@
      "video": "Circulation-sur-chaise/2-Extension-du-genou.mp4",
      "poster": "Circulation-sur-chaise/2-Extension-du-genou.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3496,
+     "taille_ko": 3491,
      "consignes": [
       "Dos droit",
       "Jambe tendue",
@@ -308,7 +308,7 @@
      "video": "Circulation-sur-chaise/3-Rotation-du-buste.mp4",
      "poster": "Circulation-sur-chaise/3-Rotation-du-buste.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3504,
+     "taille_ko": 3498,
      "consignes": [
       "Dos droit",
       "Bassin immobile",
@@ -332,7 +332,7 @@
      "video": "Mobilite-sur-chaise/1-Assis-debout.mp4",
      "poster": "Mobilite-sur-chaise/1-Assis-debout.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3496,
+     "taille_ko": 3490,
      "consignes": [
       "Pieds à plat",
       "Dos droit",
@@ -346,7 +346,7 @@
      "video": "Mobilite-sur-chaise/2-Coude-genou.mp4",
      "poster": "Mobilite-sur-chaise/2-Coude-genou.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3501,
+     "taille_ko": 3495,
      "consignes": [
       "Dos droit",
       "Coude vers genou",
@@ -360,7 +360,7 @@
      "video": "Mobilite-sur-chaise/3-Bras-au-ciel.mp4",
      "poster": "Mobilite-sur-chaise/3-Bras-au-ciel.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3508,
+     "taille_ko": 3502,
      "consignes": [
       "Dos droit",
       "Épaules basses",
@@ -384,7 +384,7 @@
      "video": "Energie-au-bureau/1-Montees-de-genou.mp4",
      "poster": "Energie-au-bureau/1-Montees-de-genou.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3512,
+     "taille_ko": 3506,
      "consignes": [
       "Mains au bureau",
       "Dos droit",
@@ -398,7 +398,7 @@
      "video": "Energie-au-bureau/2-Gainage-au-bureau.mp4",
      "poster": "Energie-au-bureau/2-Gainage-au-bureau.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3513,
+     "taille_ko": 3507,
      "consignes": [
       "Corps aligné",
       "Ventre serré",
@@ -412,7 +412,7 @@
      "video": "Energie-au-bureau/3-Pompes-au-bureau.mp4",
      "poster": "Energie-au-bureau/3-Pompes-au-bureau.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3531,
+     "taille_ko": 3525,
      "consignes": [
       "Corps aligné",
       "Mains largeur épaules",
@@ -436,7 +436,7 @@
      "video": "Force-au-bureau/1-Montees-de-genou.mp4",
      "poster": "Force-au-bureau/1-Montees-de-genou.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3512,
+     "taille_ko": 3507,
      "consignes": [
       "Mains au bureau",
       "Dos droit",
@@ -450,7 +450,7 @@
      "video": "Force-au-bureau/2-Gainage-bras-leve.mp4",
      "poster": "Force-au-bureau/2-Gainage-bras-leve.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3500,
+     "taille_ko": 3494,
      "consignes": [
       "Corps aligné",
       "Ventre serré",
@@ -464,7 +464,7 @@
      "video": "Force-au-bureau/3-Pompes-au-bureau.mp4",
      "poster": "Force-au-bureau/3-Pompes-au-bureau.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3526,
+     "taille_ko": 3520,
      "consignes": [
       "Corps aligné",
       "Mains largeur épaules",
@@ -488,7 +488,7 @@
      "video": "Tronc-solide-au-bureau/1-Gainage-au-bureau.mp4",
      "poster": "Tronc-solide-au-bureau/1-Gainage-au-bureau.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3513,
+     "taille_ko": 3508,
      "consignes": [
       "Corps aligné",
       "Ventre serré",
@@ -502,7 +502,7 @@
      "video": "Tronc-solide-au-bureau/2-Gainage-bras-leve.mp4",
      "poster": "Tronc-solide-au-bureau/2-Gainage-bras-leve.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3500,
+     "taille_ko": 3495,
      "consignes": [
       "Corps aligné",
       "Ventre serré",
@@ -516,7 +516,7 @@
      "video": "Tronc-solide-au-bureau/3-Pompes-au-bureau.mp4",
      "poster": "Tronc-solide-au-bureau/3-Pompes-au-bureau.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3531,
+     "taille_ko": 3526,
      "consignes": [
       "Corps aligné",
       "Mains largeur épaules",
@@ -540,7 +540,7 @@
      "video": "Reveil-express/1-Montee-sur-pointes.mp4",
      "poster": "Reveil-express/1-Montee-sur-pointes.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3495,
+     "taille_ko": 3489,
      "consignes": [
       "Main au dossier",
       "Monte sur pointes",
@@ -554,7 +554,7 @@
      "video": "Reveil-express/2-Rotation-du-buste.mp4",
      "poster": "Reveil-express/2-Rotation-du-buste.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3495,
+     "taille_ko": 3489,
      "consignes": [
       "Dos droit",
       "Bassin immobile",
@@ -568,7 +568,7 @@
      "video": "Reveil-express/3-Pompes-au-mur.mp4",
      "poster": "Reveil-express/3-Pompes-au-mur.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3510,
+     "taille_ko": 3504,
      "consignes": [
       "Corps aligné",
       "Ventre serré",
@@ -592,7 +592,7 @@
      "video": "Pause-complete/1-Squat-au-mur.mp4",
      "poster": "Pause-complete/1-Squat-au-mur.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3496,
+     "taille_ko": 3491,
      "consignes": [
       "Dos au mur",
       "Genoux à 90°",
@@ -606,7 +606,7 @@
      "video": "Pause-complete/2-Gainage-au-bureau.mp4",
      "poster": "Pause-complete/2-Gainage-au-bureau.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3514,
+     "taille_ko": 3508,
      "consignes": [
       "Corps aligné",
       "Ventre serré",
@@ -620,7 +620,7 @@
      "video": "Pause-complete/3-Elevation-des-bras.mp4",
      "poster": "Pause-complete/3-Elevation-des-bras.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3505,
+     "taille_ko": 3499,
      "consignes": [
       "Dos au mur",
       "Bras tendus",
@@ -644,7 +644,7 @@
      "video": "Corps-en-eveil/1-Montees-de-genou.mp4",
      "poster": "Corps-en-eveil/1-Montees-de-genou.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3510,
+     "taille_ko": 3505,
      "consignes": [
       "Mains au bureau",
       "Dos droit",
@@ -658,7 +658,7 @@
      "video": "Corps-en-eveil/2-Coude-genou.mp4",
      "poster": "Corps-en-eveil/2-Coude-genou.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3500,
+     "taille_ko": 3495,
      "consignes": [
       "Dos droit",
       "Coude vers genou",
@@ -672,7 +672,7 @@
      "video": "Corps-en-eveil/3-Bras-en-W.mp4",
      "poster": "Corps-en-eveil/3-Bras-en-W.jpg",
      "duree_s": 60.0,
-     "taille_ko": 3496,
+     "taille_ko": 3491,
      "consignes": [
       "Dos au mur",
       "Coudes au mur",
