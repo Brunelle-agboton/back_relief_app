@@ -154,12 +154,19 @@ export function HydrationSheet({
           Les deux raccourcis ajoutent, aucun ne se sélectionne : une même
           apparence évite que « + 1 verre » passe pour le choix actif.
         */}
-        <Chip label="+ 1 verre" variant="cat" disabled={maxReached} onPress={() => bump(1)} />
+        <Chip
+          label="+ 1 verre"
+          variant="cat"
+          disabled={maxReached}
+          onPress={() => bump(1)}
+          testID="chip-one-glass"
+        />
         <Chip
           label="+ 500 ml"
           variant="cat"
           disabled={maxReached}
           onPress={() => bump(HALF_LITRE_GLASSES)}
+          testID="chip-half-litre"
         />
       </View>
 

@@ -1,10 +1,11 @@
-import { act, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import React from 'react';
 
 import BodyMapBack from '@/components/BodyMapBack';
 import BodyMapFront from '@/components/BodyMapFront';
+import { pathToPolygons, pointInPolygons } from '@/utils/svgHitTest';
 
 const MAPS = [
   ['dos', BodyMapBack],
@@ -13,34 +14,72 @@ const MAPS = [
 
 type Node = { props: Record<string, any> };
 
-/** Vues natives des zones : elles portent les gestionnaires tactiles. */
+/** Tracés natifs des zones, dans l'ordre où ils sont dessinés. */
 function nativeZones(): Node[] {
   return screen.UNSAFE_root.findAll(
     (node: any) => typeof node.type === 'string' && node.type === 'RNSVGPath',
   );
 }
 
-const touch = (pageX: number, pageY: number) => ({
-  persist: () => {},
-  // Avec la nouvelle architecture, un `Path` mesure 0 × 0 à l'origine du dessin.
-  currentTarget: { measure: (done: (...n: number[]) => void) => done(0, 0, 0, 0, 88, 300) },
-  nativeEvent: { pageX, pageY, touches: [{ pageX, pageY }], changedTouches: [] },
-});
+/**
+ * Point d'une zone qu'aucun tracé dessiné après elle ne recouvre : c'est là
+ * qu'un doigt la touche sans ambiguïté.
+ */
+function visiblePoint(index: number, all: string[]): { locationX: number; locationY: number } {
+  const own = pathToPolygons(all[index])!;
+  const above = all.slice(index + 1).map((d) => pathToPolygons(d)!);
+  const xs = own.flat().map(([x]) => x);
+  const ys = own.flat().map(([, y]) => y);
+  for (let x = Math.min(...xs); x <= Math.max(...xs); x += 0.5) {
+    for (let y = Math.min(...ys); y <= Math.max(...ys); y += 0.5) {
+      if (pointInPolygons([x, y], own) && !above.some((poly) => pointInPolygons([x, y], poly))) {
+        return { locationX: x, locationY: y };
+      }
+    }
+  }
+  throw new Error(`zone ${index} entièrement recouverte`);
+}
+
+/**
+ * Touche chaque zone de la silhouette et renvoie la zone que reçoit
+ * `onSelect`, une entrée par tracé.
+ *
+ * Les tracés ne portent plus le toucher eux-mêmes : sur Android, celui-ci ne
+ * leur parvenait pas. La silhouette entière est une zone tactile
+ * (`HitTestSvg`) qui retrouve la zone d'après le point touché ; c'est ce
+ * mécanisme que le test emprunte.
+ */
+function pressEachZone(BodyMap: (typeof MAPS)[number][1], props: Record<string, unknown> = {}) {
+  const selected: (string | undefined)[] = [];
+  let last: string | undefined;
+  const { unmount } = render(
+    <BodyMap
+      onSelect={(zone: string) => {
+        last = zone;
+      }}
+      {...props}
+    />,
+  );
+  const paths = nativeZones().map((node) => node.props.d as string);
+  const surface = screen.getByTestId('body-map-svg');
+  paths.forEach((_, index) => {
+    last = undefined;
+    fireEvent.press(surface, { nativeEvent: visiblePoint(index, paths) });
+    selected.push(last);
+  });
+  unmount();
+  return { paths, selected };
+}
 
 describe.each(MAPS)('silhouette de %s', (_name, BodyMap) => {
-  it('enregistre l’appui sur chaque zone même si le doigt bouge un peu', () => {
-    const onSelect = jest.fn();
-    render(<BodyMap onSelect={onSelect} />);
-    const zones = nativeZones();
-    expect(zones.length).toBeGreaterThan(20);
-
-    zones.forEach((zone, index) => {
-      act(() => {
-        zone.props.onResponderGrant(touch(200, 450));
-        zone.props.onResponderMove(touch(202, 451));
-        zone.props.onResponderRelease(touch(202, 451));
-      });
-      expect(onSelect).toHaveBeenCalledTimes(index + 1);
+  it('ouvre la zone touchée, pour chacune des zones', () => {
+    // Le test d'origine simulait l'appui sur chaque tracé, doigt légèrement
+    // déplacé compris. Le toucher passe désormais par une seule zone
+    // `Pressable`, qui tolère ce léger déplacement nativement.
+    const { paths, selected } = pressEachZone(BodyMap);
+    expect(paths.length).toBeGreaterThan(20);
+    selected.forEach((zone, index) => {
+      expect({ index, zone: typeof zone }).toEqual({ index, zone: 'string' });
     });
   });
 
@@ -71,11 +110,8 @@ describe.each(MAPS)('silhouette de %s', (_name, BodyMap) => {
 });
 
 function zoneNames(BodyMap: (typeof MAPS)[number][1]): string[] {
-  const names = new Set<string>();
-  const { unmount } = render(<BodyMap onSelect={(zone: string) => names.add(zone)} />);
-  screen.UNSAFE_root
-    .findAll((node: any) => typeof node.props.d === 'string' && typeof node.props.onPress === 'function')
-    .forEach((node: any) => node.props.onPress());
-  unmount();
-  return [...names];
+  const names = pressEachZone(BodyMap).selected.filter((zone): zone is string => Boolean(zone));
+  // Garde-fou : une liste vide ferait passer les vérifications à vide.
+  expect(names.length).toBeGreaterThan(20);
+  return [...new Set(names)];
 }

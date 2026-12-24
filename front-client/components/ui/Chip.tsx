@@ -81,7 +81,7 @@ export function Chip({ label, variant = 'default', onPress, selected, disabled =
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected, disabled }}
-      disabled={disabled}
+      {...rest}
       onPress={onPress}
       disabled={disabled}
       // Une puce mesure 33 pt de haut : l'agrandir déformerait le composant,
