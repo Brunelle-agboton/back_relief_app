@@ -36,6 +36,7 @@ describe('HealthController', () => {
     getDailyCounters: jest.fn(),
     setDailyHydration: jest.fn(),
     getProgress: jest.fn(),
+    getGoals: jest.fn(),
   };
 
   const mockUserService = {
@@ -209,6 +210,16 @@ describe('HealthController', () => {
         user,
         'week',
       );
+    });
+  });
+  describe('goals', () => {
+    it("délègue au service pour l'utilisateur du jeton", async () => {
+      const user = { id: UUID_A } as User;
+      mockUserService.findOne.mockResolvedValue(user);
+
+      await controller.goals(asUser(UUID_A));
+
+      expect(healthService.getGoals).toHaveBeenCalledWith(user);
     });
   });
 });

@@ -528,4 +528,26 @@ describe('HealthService', () => {
       expect(year.week.activeDays).toBe(0);
     });
   });
+  describe('getGoals', () => {
+    it("lit les pauses terminées de l'utilisateur et en déduit les objectifs", async () => {
+      const user = { id: UUID_A } as User;
+      mockActivityRepository.find.mockResolvedValue([
+        {
+          id: UUID_B,
+          createdAt: new Date(2026, 11, 14, 9),
+          metadata: JSON.stringify({ exerciceId: UUID_C }),
+        },
+      ]);
+
+      const result = await service.getGoals(user, new Date(2026, 11, 16, 15));
+
+      const where = mockActivityRepository.find.mock.calls[0][0].where;
+      expect(where.user).toEqual({ id: UUID_A });
+      expect(where.type).toBe(ActivityType.PAUSE_COMPLETED);
+      expect(result.week.done).toBe(1);
+      expect(
+        result.badges.find((entry) => entry.id === 'explorer')?.progress,
+      ).toBe(1);
+    });
+  });
 });

@@ -18,6 +18,7 @@ import {
   hasValues,
   parseProgress,
 } from '@/constants/progress';
+import { GoalsTab } from '@/components/GoalsTab';
 import api from '@/services/api';
 import { makeStyles, px, useTheme } from '@/theme';
 
@@ -147,23 +148,21 @@ export default function ProgressionScreen() {
         accessibilityLabel="Rubrique de la progression"
       />
 
-      {tab !== 'progress' ? (
+      {tab === 'goals' ? (
+        <GoalsTab />
+      ) : tab === 'rewards' ? (
         /*
-          Objectifs et Récompenses reposent sur des points et des badges que
-          l'application n'attribue pas encore : les onglets sont présents mais
-          marqués « à faire », plutôt que remplis de valeurs inventées.
+          Les récompenses consistent à dépenser des points : cela suppose de
+          les enregistrer, ce que l'application ne fait pas encore (les points
+          des objectifs sont recalculés à chaque lecture). L'onglet reste donc
+          marqué « à faire ».
         */
-        <Card testID={`todo-${tab}`}>
+        <Card testID="todo-rewards">
           <View style={styles.todo}>
-            <Ionicons
-              name={tab === 'goals' ? 'flag-outline' : 'trophy-outline'}
-              size={px(28)}
-              color={theme.colors.muted}
-            />
+            <Ionicons name="trophy-outline" size={px(28)} color={theme.colors.muted} />
             <Text variant="h3">À faire</Text>
             <Text variant="sub" color="muted" style={styles.title}>
-              {tab === 'goals' ? 'Les objectifs' : 'Les récompenses'} arriveront dans une
-              prochaine version.
+              Les récompenses arriveront dans une prochaine version.
             </Text>
           </View>
         </Card>

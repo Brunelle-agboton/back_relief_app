@@ -36,6 +36,8 @@ export { Dots } from './Dots';
 export type { DotsProps } from './Dots';
 export { FormMessage } from './FormMessage';
 export type { FormMessageProps, FormMessageTone } from './FormMessage';
+export { GoalBadge } from './GoalBadge';
+export type { GoalBadgeProps } from './GoalBadge';
 export { Header } from './Header';
 export { Heart } from './Heart';
 export type { HeartProps } from './Heart';

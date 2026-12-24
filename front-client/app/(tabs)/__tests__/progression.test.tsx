@@ -85,16 +85,15 @@ describe('ProgressionScreen', () => {
     });
   });
 
-  it('marque Objectifs et Récompenses « à faire »', async () => {
+  it('marque Récompenses « à faire »', async () => {
+    // Objectifs était aussi marqué « à faire » : il est désormais rempli
+    // (voir goals.test.tsx).
     render(<ProgressionScreen />);
     await waitFor(() => expect(mockGet).toHaveBeenCalled());
 
-    fireEvent.press(screen.getByText('Objectifs'));
-    expect(screen.getByTestId('todo-goals')).toBeTruthy();
-    expect(screen.getByText('À faire')).toBeTruthy();
-
     fireEvent.press(screen.getByText('Récompenses'));
     expect(screen.getByTestId('todo-rewards')).toBeTruthy();
+    expect(screen.getByText('À faire')).toBeTruthy();
   });
 
   it('explique une période sans relevé au lieu de tracer une courbe vide', async () => {
