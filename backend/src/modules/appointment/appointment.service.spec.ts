@@ -16,6 +16,7 @@ import {
   UUID_C,
   UUID_MISSING,
 } from '../../common/testing/uuid.fixtures';
+import { FUTURE_SLOT_START } from '../../common/testing/date.fixtures';
 
 describe('AppointmentService', () => {
   let service: AppointmentService;
@@ -79,7 +80,7 @@ describe('AppointmentService', () => {
       const createAppointmentDto: CreateAppointmentDto = {
         patientId: UUID_A,
         practitionerId: UUID_B,
-        startTime: new Date('2026-12-25T10:00:00.000Z').toISOString(),
+        startTime: FUTURE_SLOT_START.toISOString(),
         // end_at: new Date(),
         // notes: 'test note',
       };
@@ -113,7 +114,7 @@ describe('AppointmentService', () => {
       const createAppointmentDto: CreateAppointmentDto = {
         patientId: UUID_A,
         practitionerId: UUID_B,
-        startTime: new Date('2026-12-25T10:00:00.000Z').toISOString(),
+        startTime: FUTURE_SLOT_START.toISOString(),
       };
       mockUserService.findOne.mockResolvedValue(null);
 
@@ -126,7 +127,7 @@ describe('AppointmentService', () => {
       const createAppointmentDto: CreateAppointmentDto = {
         patientId: UUID_A,
         practitionerId: UUID_B,
-        startTime: new Date('2026-12-25T10:00:00.000Z').toISOString(),
+        startTime: FUTURE_SLOT_START.toISOString(),
       };
       const patient = new User();
       mockUserService.findOne.mockResolvedValue(patient);
@@ -173,7 +174,7 @@ describe('AppointmentService', () => {
       const createAppointmentDto: CreateAppointmentDto = {
         patientId: UUID_A,
         practitionerId: UUID_B,
-        startTime: new Date('2026-12-25T10:00:00.000Z').toISOString(),
+        startTime: FUTURE_SLOT_START.toISOString(),
       };
       const patient = new User();
       const practitioner = new PractitionerProfile();
@@ -190,7 +191,7 @@ describe('AppointmentService', () => {
       const createAppointmentDto: CreateAppointmentDto = {
         patientId: UUID_A,
         practitionerId: UUID_B,
-        startTime: new Date('2026-12-25T10:00:00.000Z').toISOString(),
+        startTime: FUTURE_SLOT_START.toISOString(),
       };
       const patient = new User();
       const practitioner = new PractitionerProfile();

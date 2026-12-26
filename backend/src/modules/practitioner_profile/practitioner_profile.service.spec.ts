@@ -23,6 +23,10 @@ import {
   UUID_E,
   UUID_MISSING,
 } from '../../common/testing/uuid.fixtures';
+import {
+  FUTURE_SLOT_END,
+  FUTURE_SLOT_START,
+} from '../../common/testing/date.fixtures';
 
 describe('PractitionerProfileService', () => {
   let service: PractitionerProfileService;
@@ -435,8 +439,8 @@ describe('PractitionerProfileService', () => {
   describe('addAvailability', () => {
     it('should add an availability to a practitioner profile', async () => {
       const dto: AddAvailabilityToPractitionerDto = {
-        startTime: new Date('2026-12-25T10:00:00.000Z').toISOString(),
-        endTime: new Date('2026-12-25T10:30:00.000Z').toISOString(),
+        startTime: FUTURE_SLOT_START.toISOString(),
+        endTime: FUTURE_SLOT_END.toISOString(),
         timezone: 'Canada/Québec',
         note: '',
       };
@@ -457,8 +461,8 @@ describe('PractitionerProfileService', () => {
 
     it('should throw a NotFoundException if the practitioner profile does not exist', async () => {
       const dto: AddAvailabilityToPractitionerDto = {
-        startTime: new Date('2026-12-25T10:00:00.000Z').toISOString(),
-        endTime: new Date('2026-12-25T10:30:00.000Z').toISOString(),
+        startTime: FUTURE_SLOT_START.toISOString(),
+        endTime: FUTURE_SLOT_END.toISOString(),
         timezone: 'Canada/Québec',
         note: '',
       };
@@ -471,8 +475,8 @@ describe('PractitionerProfileService', () => {
 
     it('should throw a BadRequestException if start time is not before end time', async () => {
       const dto: AddAvailabilityToPractitionerDto = {
-        startTime: new Date('2026-12-25T10:30:00.000Z').toISOString(),
-        endTime: new Date('2026-12-25T10:00:00.000Z').toISOString(),
+        startTime: FUTURE_SLOT_END.toISOString(),
+        endTime: FUTURE_SLOT_START.toISOString(),
         timezone: 'Canada/Québec',
         note: '',
       };
@@ -503,15 +507,15 @@ describe('PractitionerProfileService', () => {
 
     it('should throw a BadRequestException if availability slot already exists', async () => {
       const dto: AddAvailabilityToPractitionerDto = {
-        startTime: new Date('2026-12-25T10:00:00.000Z').toISOString(),
-        endTime: new Date('2026-12-25T10:30:00.000Z').toISOString(),
+        startTime: FUTURE_SLOT_START.toISOString(),
+        endTime: FUTURE_SLOT_END.toISOString(),
         timezone: 'Canada/Québec',
         note: '',
       };
       const profile = new PractitionerProfile();
       const existingAvailability = new Availability();
-      existingAvailability.startTime = new Date('2026-12-25T10:00:00.000Z');
-      existingAvailability.endTime = new Date('2026-12-25T10:30:00.000Z');
+      existingAvailability.startTime = FUTURE_SLOT_START;
+      existingAvailability.endTime = FUTURE_SLOT_END;
       profile.availabilities = [existingAvailability];
       mockRepository.findOne.mockResolvedValue(profile);
 
@@ -522,8 +526,8 @@ describe('PractitionerProfileService', () => {
 
     it('utilise une chaîne vide si note est undefined', async () => {
       const dto: AddAvailabilityToPractitionerDto = {
-        startTime: new Date('2027-06-01T10:00:00.000Z').toISOString(),
-        endTime: new Date('2027-06-01T10:30:00.000Z').toISOString(),
+        startTime: FUTURE_SLOT_START.toISOString(),
+        endTime: FUTURE_SLOT_END.toISOString(),
         timezone: 'Canada/Québec',
         note: undefined,
       };
