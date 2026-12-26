@@ -199,7 +199,8 @@ function RootLayout() {
         <ThemedChrome>
         <AuthProvider>
           <SocketProvider>
-          <Stack>
+          {/* Bandeaux sans ombre : ils se fondent dans le fond des pages. */}
+          <Stack screenOptions={{ headerShadowVisible: false }}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="(auth)" options={{ headerShown: false }} />
             <Stack.Screen name="(patient)" options={{ headerShown: false }} />   
