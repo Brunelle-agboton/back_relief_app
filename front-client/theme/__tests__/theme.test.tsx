@@ -14,11 +14,11 @@ import {
 } from '@/theme';
 import type { AmbianceName, ColorScheme, Theme } from '@/theme';
 
-// Le repo fournit un mock manuel global de `@react-navigation/native`
-// (`__mocks__/@react-navigation/native.tsx`) que Jest applique automatiquement
+// Le repo fournit un mock manuel global de `expo-router/react-navigation`
+// (`__mocks__/expo-router/react-navigation.tsx`) que Jest applique automatiquement
 // et qui n'exporte que `useNavigation` / `useRoute`. Le pont de thème s'appuie
 // sur `DefaultTheme` / `DarkTheme` : on exerce donc le vrai module.
-jest.unmock('@react-navigation/native');
+jest.unmock('expo-router/react-navigation');
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
   multiGet: jest.fn(() => Promise.resolve([])),
@@ -98,15 +98,15 @@ describe('système de thèmes', () => {
     expect(radius.pill).toBe(999);
   });
 
-  it('retombe sur l’ambiance par défaut en clair sans provider', () => {
+  it('retombe sur l’ambiance par défaut en clair sans provider', async () => {
     // Contrat indispensable : les tests d'écrans rendent les composants isolés,
     // sans ThemeProvider au-dessus.
-    render(<Probe />);
+    await render(<Probe />);
     expect(screen.getByTestId('probe')).toHaveTextContent(`${defaultAmbiance}-light`);
   });
 
-  it('applique le mode et l’ambiance demandés au provider', () => {
-    render(
+  it('applique le mode et l’ambiance demandés au provider', async () => {
+    await render(
       <ThemeProvider initialMode="dark" initialAmbiance="terracotta" persist={false}>
         <Probe />
       </ThemeProvider>,
@@ -114,8 +114,8 @@ describe('système de thèmes', () => {
     expect(screen.getByTestId('probe')).toHaveTextContent('terracotta-dark');
   });
 
-  it('démarre en clair par défaut tant que les écrans ne sont pas migrés', () => {
-    render(
+  it('démarre en clair par défaut tant que les écrans ne sont pas migrés', async () => {
+    await render(
       <ThemeProvider persist={false}>
         <Probe />
       </ThemeProvider>,
@@ -158,7 +158,7 @@ describe('système de thèmes', () => {
     expect(typography.body.fontWeight).toBe('400');
   });
 
-  it('mémoïse la feuille de styles par thème', () => {
+  it('mémoïse la feuille de styles par thème', async () => {
     const factory = jest.fn((theme: Theme) => ({
       box: { backgroundColor: theme.colors.surface },
     }));
@@ -169,9 +169,9 @@ describe('système de thèmes', () => {
       return <View testID="box" style={styles.box} />;
     }
 
-    const { rerender } = render(<Box />);
-    rerender(<Box />);
-    rerender(<Box />);
+    const { rerender } = await render(<Box />);
+    await rerender(<Box />);
+    await rerender(<Box />);
 
     // Une seule construction malgré trois rendus, et zéro par instance.
     expect(factory).toHaveBeenCalledTimes(1);

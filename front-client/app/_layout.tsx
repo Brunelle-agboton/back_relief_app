@@ -1,7 +1,7 @@
 import { initSentry, Sentry } from '../utils/sentry';
 import { HealthDisclaimerGate } from '@/components/HealthDisclaimerGate';
 import { notificationTarget } from '@/utils/notificationTarget';
-import { ThemeProvider as NavigationThemeProvider } from '@react-navigation/native';
+import { ThemeProvider as NavigationThemeProvider } from 'expo-router/react-navigation';
 
 initSentry();
 import {
@@ -199,7 +199,8 @@ function RootLayout() {
         <ThemedChrome>
         <AuthProvider>
           <SocketProvider>
-          <Stack>
+          {/* Bandeaux sans ombre : ils se fondent dans le fond des pages. */}
+          <Stack screenOptions={{ headerShadowVisible: false }}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="(auth)" options={{ headerShown: false }} />
             <Stack.Screen name="(patient)" options={{ headerShown: false }} />   

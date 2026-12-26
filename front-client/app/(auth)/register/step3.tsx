@@ -22,8 +22,11 @@ import {
 } from '@/constants/registerProfile';
 import { openLegalPage } from '@/config/legal';
 import { DEFAULT_REMINDER_SETTINGS } from '@/constants/reminderSettings';
+import { isAxiosError } from 'axios';
+
 import api from '@/services/api';
 import NotificationService from '@/services/NotificationService';
+import { getErrorMessage } from '@/utils/errorMessage';
 import { makeStyles, px } from '@/theme';
 import { toNumber, toText } from '@/utils/searchParams';
 
@@ -129,7 +132,13 @@ export default function RegisterStep3Screen() {
         },
       });
     } catch (e) {
-      setError("Erreur lors de l'inscription");
+      if (isAxiosError(e) && e.response?.status === 409) {
+        setError('Cette adresse email est déjà utilisée.');
+      } else if (isAxiosError(e) && e.response?.status === 400) {
+        setError('Vérifiez vos informations et réessayez.');
+      } else {
+        setError(getErrorMessage(e, "Erreur lors de l'inscription. Réessayez."));
+      }
     } finally {
       setSubmitting(false);
     }

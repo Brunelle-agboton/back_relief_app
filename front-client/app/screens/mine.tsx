@@ -2,10 +2,12 @@ import { useRouter } from 'expo-router';
 import React from 'react';
 import { View } from 'react-native';
 
-import { Avatar, Button, Card, ScrollScreen, SettingRow, Streak, Text } from '@/components/ui';
+import { Avatar, Button, Card, ScrollScreen, Segmented, SettingRow, Streak, Text } from '@/components/ui';
+import { APPEARANCE_OPTIONS } from '@/constants/appearance';
 import { openLegalPage } from '@/config/legal';
 import { useAuth } from '@/context/AuthContext';
-import { makeStyles } from '@/theme';
+import { makeStyles, useThemeController } from '@/theme';
+import type { ThemeMode } from '@/theme';
 
 const useStyles = makeStyles((theme) => ({
   identity: {
@@ -33,6 +35,7 @@ export default function UserProfileScreen() {
   const router = useRouter();
   const styles = useStyles();
   const { authState, logout } = useAuth();
+  const { mode, setMode } = useThemeController();
 
   const email = authState.user?.email;
 
@@ -66,6 +69,21 @@ export default function UserProfileScreen() {
             onPress={() => router.push('/screens/ReminderSettingsScreen')}
           />
         </Card>
+      </View>
+
+      {/*
+        Le thème sombre était prêt mais aucun réglage ne permettait de le
+        choisir. « Automatique » suit le réglage du téléphone ; le choix est
+        mémorisé d'une ouverture à l'autre.
+      */}
+      <View style={styles.group}>
+        <Text variant="h3">Apparence</Text>
+        <Segmented<ThemeMode>
+          options={APPEARANCE_OPTIONS}
+          value={mode}
+          onChange={setMode}
+          accessibilityLabel="Apparence de l'application"
+        />
       </View>
 
       <View style={styles.group}>

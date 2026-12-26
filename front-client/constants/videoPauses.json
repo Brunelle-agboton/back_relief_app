@@ -1,0 +1,600 @@
+[
+  {
+    "id": "mur",
+    "theme": "Mur",
+    "title": "Recharge au mur",
+    "exercises": [
+      {
+        "title": "Squat au mur",
+        "zone": "Jambes",
+        "video": "Recharge-au-mur/1-Squat-au-mur.mp4",
+        "poster": "Recharge-au-mur/1-Squat-au-mur.jpg",
+        "seconds": 60,
+        "cues": [
+          "Dos au mur",
+          "Genoux à 90°",
+          "Genoux dans l’axe"
+        ],
+        "altText": "Dos contre le mur, pieds avancés écartés à largeur de hanches, bras croisés sur la poitrine. Descends le long du mur jusqu’à ce que les genoux forment un angle droit, puis remonte. Genoux dans l’axe des pieds. 1 minute. Respire librement."
+      },
+      {
+        "title": "Pompes au mur",
+        "zone": "Tronc",
+        "video": "Recharge-au-mur/2-Pompes-au-mur.mp4",
+        "poster": "Recharge-au-mur/2-Pompes-au-mur.jpg",
+        "seconds": 60,
+        "cues": [
+          "Corps aligné",
+          "Ventre serré",
+          "Coudes à 45°"
+        ],
+        "altText": "Face au mur, mains à plat à hauteur d’épaules, pieds reculés. Corps droit et ventre serré, plie les coudes pour approcher la poitrine du mur, puis repousse. Coudes à environ 45° du corps. 1 minute. Respire librement."
+      },
+      {
+        "title": "Élévation des bras",
+        "zone": "Bras",
+        "video": "Recharge-au-mur/3-Elevation-des-bras.mp4",
+        "poster": "Recharge-au-mur/3-Elevation-des-bras.jpg",
+        "seconds": 60,
+        "cues": [
+          "Dos au mur",
+          "Bras tendus",
+          "Lent et contrôlé"
+        ],
+        "altText": "Dos au mur, bras tendus le long du corps. Monte les bras tendus devant toi jusqu’à toucher le mur au-dessus de la tête, puis redescends lentement. 1 minute. Respire librement."
+      }
+    ]
+  },
+  {
+    "id": "mur2",
+    "theme": "Mur",
+    "title": "Tonus au mur",
+    "exercises": [
+      {
+        "title": "Squat au mur",
+        "zone": "Jambes",
+        "video": "Tonus-au-mur/1-Squat-au-mur.mp4",
+        "poster": "Tonus-au-mur/1-Squat-au-mur.jpg",
+        "seconds": 60,
+        "cues": [
+          "Dos au mur",
+          "Genoux à 90°",
+          "Genoux dans l’axe"
+        ],
+        "altText": "Dos contre le mur, pieds avancés écartés à largeur de hanches, bras croisés sur la poitrine. Descends le long du mur jusqu’à ce que les genoux forment un angle droit, puis remonte. Genoux dans l’axe des pieds. 1 minute. Respire librement."
+      },
+      {
+        "title": "Bras en W",
+        "zone": "Dos",
+        "video": "Tonus-au-mur/2-Bras-en-W.mp4",
+        "poster": "Tonus-au-mur/2-Bras-en-W.jpg",
+        "seconds": 60,
+        "cues": [
+          "Dos au mur",
+          "Coudes au mur",
+          "Glisse lentement"
+        ],
+        "altText": "Dos, tête et coudes contre le mur, bras pliés en W. Fais glisser les bras vers le haut le long du mur, puis redescends lentement. 1 minute. Respire librement."
+      },
+      {
+        "title": "Ouverture des bras",
+        "zone": "Bras",
+        "video": "Tonus-au-mur/3-Ouverture-des-bras.mp4",
+        "poster": "Tonus-au-mur/3-Ouverture-des-bras.jpg",
+        "seconds": 60,
+        "cues": [
+          "Bras tendus",
+          "Épaules basses",
+          "Mouvement ample"
+        ],
+        "altText": "Dos au mur, bras tendus, épaules basses. Monte les bras tendus sur les côtés jusqu’au-dessus de la tête, puis redescends. 1 minute. Respire librement."
+      }
+    ]
+  },
+  {
+    "id": "mur3",
+    "theme": "Mur",
+    "title": "Posture au mur",
+    "exercises": [
+      {
+        "title": "Squat au mur",
+        "zone": "Jambes",
+        "video": "Posture-au-mur/1-Squat-au-mur.mp4",
+        "poster": "Posture-au-mur/1-Squat-au-mur.jpg",
+        "seconds": 60,
+        "cues": [
+          "Dos au mur",
+          "Genoux à 90°",
+          "Genoux dans l’axe"
+        ],
+        "altText": "Dos contre le mur, pieds avancés écartés à largeur de hanches, bras croisés sur la poitrine. Descends le long du mur jusqu’à ce que les genoux forment un angle droit, puis remonte. Genoux dans l’axe des pieds. 1 minute. Respire librement."
+      },
+      {
+        "title": "Pompes au mur",
+        "zone": "Tronc",
+        "video": "Posture-au-mur/2-Pompes-au-mur.mp4",
+        "poster": "Posture-au-mur/2-Pompes-au-mur.jpg",
+        "seconds": 60,
+        "cues": [
+          "Corps aligné",
+          "Ventre serré",
+          "Coudes à 45°"
+        ],
+        "altText": "Face au mur, mains à plat à hauteur d’épaules, pieds reculés. Corps droit et ventre serré, plie les coudes pour approcher la poitrine du mur, puis repousse. Coudes à environ 45° du corps. 1 minute. Respire librement."
+      },
+      {
+        "title": "Bras en W",
+        "zone": "Dos",
+        "video": "Posture-au-mur/3-Bras-en-W.mp4",
+        "poster": "Posture-au-mur/3-Bras-en-W.jpg",
+        "seconds": 60,
+        "cues": [
+          "Dos au mur",
+          "Coudes au mur",
+          "Glisse lentement"
+        ],
+        "altText": "Dos, tête et coudes contre le mur, bras pliés en W. Fais glisser les bras vers le haut le long du mur, puis redescends lentement. 1 minute. Respire librement."
+      }
+    ]
+  },
+  {
+    "id": "chaise",
+    "theme": "Chaise",
+    "title": "Élan sur chaise",
+    "exercises": [
+      {
+        "title": "Assis-debout",
+        "zone": "Jambes",
+        "video": "Elan-sur-chaise/1-Assis-debout.mp4",
+        "poster": "Elan-sur-chaise/1-Assis-debout.jpg",
+        "seconds": 60,
+        "cues": [
+          "Pieds à plat",
+          "Dos droit",
+          "Pousse sur les talons"
+        ],
+        "altText": "Assis au bord de la chaise, pieds à plat, bras croisés sur la poitrine. Lève-toi en poussant sur les talons, dos droit, puis rassieds-toi lentement. 1 minute. Respire librement."
+      },
+      {
+        "title": "Rotation du buste",
+        "zone": "Tronc",
+        "video": "Elan-sur-chaise/2-Rotation-du-buste.mp4",
+        "poster": "Elan-sur-chaise/2-Rotation-du-buste.jpg",
+        "seconds": 60,
+        "cues": [
+          "Dos droit",
+          "Bassin immobile",
+          "Tourne lentement"
+        ],
+        "altText": "Assis, dos droit, bras croisés sur la poitrine. Tourne le buste d’un côté puis de l’autre, le bassin reste immobile. 1 minute. Respire librement."
+      },
+      {
+        "title": "Bras au ciel",
+        "zone": "Bras",
+        "video": "Elan-sur-chaise/3-Bras-au-ciel.mp4",
+        "poster": "Elan-sur-chaise/3-Bras-au-ciel.jpg",
+        "seconds": 60,
+        "cues": [
+          "Dos droit",
+          "Épaules basses",
+          "Bras tendus"
+        ],
+        "altText": "Assis, dos droit, épaules basses. Monte les bras tendus au-dessus de la tête, puis redescends. 1 minute. Respire librement."
+      }
+    ]
+  },
+  {
+    "id": "chaise2",
+    "theme": "Chaise",
+    "title": "Réveil sur chaise",
+    "exercises": [
+      {
+        "title": "Extension du genou",
+        "zone": "Jambes",
+        "video": "Reveil-sur-chaise/1-Extension-du-genou.mp4",
+        "poster": "Reveil-sur-chaise/1-Extension-du-genou.jpg",
+        "seconds": 60,
+        "cues": [
+          "Dos droit",
+          "Jambe tendue",
+          "Pointe vers toi"
+        ],
+        "altText": "Assis, dos droit. Tends une jambe devant toi, pointe du pied vers toi, puis repose-la. Alterne les jambes. 1 minute. Respire librement."
+      },
+      {
+        "title": "Coude-genou",
+        "zone": "Tronc",
+        "video": "Reveil-sur-chaise/2-Coude-genou.mp4",
+        "poster": "Reveil-sur-chaise/2-Coude-genou.jpg",
+        "seconds": 60,
+        "cues": [
+          "Dos droit",
+          "Coude vers genou",
+          "Alterne les côtés"
+        ],
+        "altText": "Assis, dos droit, mains près des oreilles. Monte un genou et approche le coude opposé, puis change de côté. 1 minute. Respire librement."
+      },
+      {
+        "title": "Montée de genou",
+        "zone": "Jambes",
+        "video": "Reveil-sur-chaise/3-Montee-de-genou.mp4",
+        "poster": "Reveil-sur-chaise/3-Montee-de-genou.jpg",
+        "seconds": 60,
+        "cues": [
+          "Main au dossier",
+          "Dos droit",
+          "Genou hauteur hanche"
+        ],
+        "altText": "Debout, une main sur le dossier de la chaise, dos droit. Monte un genou à hauteur de hanche, puis l’autre. 1 minute. Respire librement."
+      }
+    ]
+  },
+  {
+    "id": "chaise3",
+    "theme": "Chaise",
+    "title": "Circulation sur chaise",
+    "exercises": [
+      {
+        "title": "Montée sur pointes",
+        "zone": "Mollets",
+        "video": "Circulation-sur-chaise/1-Montee-sur-pointes.mp4",
+        "poster": "Circulation-sur-chaise/1-Montee-sur-pointes.jpg",
+        "seconds": 60,
+        "cues": [
+          "Main au dossier",
+          "Monte sur pointes",
+          "Redescends lentement"
+        ],
+        "altText": "Debout, une main sur le dossier de la chaise, pieds écartés à largeur de hanches. Monte lentement sur la pointe des pieds, puis redescends en contrôlant. Le corps reste droit. 1 minute. Respire librement."
+      },
+      {
+        "title": "Extension du genou",
+        "zone": "Jambes",
+        "video": "Circulation-sur-chaise/2-Extension-du-genou.mp4",
+        "poster": "Circulation-sur-chaise/2-Extension-du-genou.jpg",
+        "seconds": 60,
+        "cues": [
+          "Dos droit",
+          "Jambe tendue",
+          "Pointe vers toi"
+        ],
+        "altText": "Assis, dos droit. Tends une jambe devant toi, pointe du pied vers toi, puis repose-la. Alterne les jambes. 1 minute. Respire librement."
+      },
+      {
+        "title": "Rotation du buste",
+        "zone": "Tronc",
+        "video": "Circulation-sur-chaise/3-Rotation-du-buste.mp4",
+        "poster": "Circulation-sur-chaise/3-Rotation-du-buste.jpg",
+        "seconds": 60,
+        "cues": [
+          "Dos droit",
+          "Bassin immobile",
+          "Tourne lentement"
+        ],
+        "altText": "Assis, dos droit, bras croisés sur la poitrine. Tourne le buste d’un côté puis de l’autre, le bassin reste immobile. 1 minute. Respire librement."
+      }
+    ]
+  },
+  {
+    "id": "chaise4",
+    "theme": "Chaise",
+    "title": "Mobilité sur chaise",
+    "exercises": [
+      {
+        "title": "Assis-debout",
+        "zone": "Jambes",
+        "video": "Mobilite-sur-chaise/1-Assis-debout.mp4",
+        "poster": "Mobilite-sur-chaise/1-Assis-debout.jpg",
+        "seconds": 60,
+        "cues": [
+          "Pieds à plat",
+          "Dos droit",
+          "Pousse sur les talons"
+        ],
+        "altText": "Assis au bord de la chaise, pieds à plat, bras croisés sur la poitrine. Lève-toi en poussant sur les talons, dos droit, puis rassieds-toi lentement. 1 minute. Respire librement."
+      },
+      {
+        "title": "Coude-genou",
+        "zone": "Tronc",
+        "video": "Mobilite-sur-chaise/2-Coude-genou.mp4",
+        "poster": "Mobilite-sur-chaise/2-Coude-genou.jpg",
+        "seconds": 60,
+        "cues": [
+          "Dos droit",
+          "Coude vers genou",
+          "Alterne les côtés"
+        ],
+        "altText": "Assis, dos droit, mains près des oreilles. Monte un genou et approche le coude opposé, puis change de côté. 1 minute. Respire librement."
+      },
+      {
+        "title": "Bras au ciel",
+        "zone": "Bras",
+        "video": "Mobilite-sur-chaise/3-Bras-au-ciel.mp4",
+        "poster": "Mobilite-sur-chaise/3-Bras-au-ciel.jpg",
+        "seconds": 60,
+        "cues": [
+          "Dos droit",
+          "Épaules basses",
+          "Bras tendus"
+        ],
+        "altText": "Assis, dos droit, épaules basses. Monte les bras tendus au-dessus de la tête, puis redescends. 1 minute. Respire librement."
+      }
+    ]
+  },
+  {
+    "id": "bureau",
+    "theme": "Bureau",
+    "title": "Énergie au bureau",
+    "exercises": [
+      {
+        "title": "Montées de genou",
+        "zone": "Jambes",
+        "video": "Energie-au-bureau/1-Montees-de-genou.mp4",
+        "poster": "Energie-au-bureau/1-Montees-de-genou.jpg",
+        "seconds": 60,
+        "cues": [
+          "Mains au bureau",
+          "Dos droit",
+          "Genou vers la poitrine"
+        ],
+        "altText": "Mains posées sur le bureau, corps incliné et dos droit. Monte un genou vers la poitrine, puis l’autre, en alternance. 1 minute. Respire librement."
+      },
+      {
+        "title": "Gainage au bureau",
+        "zone": "Tronc",
+        "video": "Energie-au-bureau/2-Gainage-au-bureau.mp4",
+        "poster": "Energie-au-bureau/2-Gainage-au-bureau.jpg",
+        "seconds": 60,
+        "cues": [
+          "Corps aligné",
+          "Ventre serré",
+          "Tiens la position"
+        ],
+        "altText": "Mains posées sur le bureau, bras tendus, pieds reculés. Garde le corps aligné des épaules aux chevilles, ventre serré, et tiens la position. 1 minute. Respire librement."
+      },
+      {
+        "title": "Pompes au bureau",
+        "zone": "Bras",
+        "video": "Energie-au-bureau/3-Pompes-au-bureau.mp4",
+        "poster": "Energie-au-bureau/3-Pompes-au-bureau.jpg",
+        "seconds": 60,
+        "cues": [
+          "Corps aligné",
+          "Mains largeur épaules",
+          "Coudes à 45°"
+        ],
+        "altText": "Mains sur le bord du bureau à largeur d’épaules, pieds reculés, corps aligné. Plie les coudes pour approcher la poitrine du bureau, puis repousse. Coudes à environ 45° du corps. 1 minute. Respire librement."
+      }
+    ]
+  },
+  {
+    "id": "bureau2",
+    "theme": "Bureau",
+    "title": "Force au bureau",
+    "exercises": [
+      {
+        "title": "Montées de genou",
+        "zone": "Jambes",
+        "video": "Force-au-bureau/1-Montees-de-genou.mp4",
+        "poster": "Force-au-bureau/1-Montees-de-genou.jpg",
+        "seconds": 60,
+        "cues": [
+          "Mains au bureau",
+          "Dos droit",
+          "Genou vers la poitrine"
+        ],
+        "altText": "Mains posées sur le bureau, corps incliné et dos droit. Monte un genou vers la poitrine, puis l’autre, en alternance. 1 minute. Respire librement."
+      },
+      {
+        "title": "Gainage bras levé",
+        "zone": "Tronc",
+        "video": "Force-au-bureau/2-Gainage-bras-leve.mp4",
+        "poster": "Force-au-bureau/2-Gainage-bras-leve.jpg",
+        "seconds": 60,
+        "cues": [
+          "Corps aligné",
+          "Ventre serré",
+          "Bassin immobile"
+        ],
+        "altText": "Mains sur le bureau, corps aligné, ventre serré. Lève un bras tendu dans l’axe du corps, repose-le, puis l’autre. Le bassin reste immobile. 1 minute. Respire librement."
+      },
+      {
+        "title": "Pompes au bureau",
+        "zone": "Bras",
+        "video": "Force-au-bureau/3-Pompes-au-bureau.mp4",
+        "poster": "Force-au-bureau/3-Pompes-au-bureau.jpg",
+        "seconds": 60,
+        "cues": [
+          "Corps aligné",
+          "Mains largeur épaules",
+          "Coudes à 45°"
+        ],
+        "altText": "Mains sur le bord du bureau à largeur d’épaules, pieds reculés, corps aligné. Plie les coudes pour approcher la poitrine du bureau, puis repousse. Coudes à environ 45° du corps. 1 minute. Respire librement."
+      }
+    ]
+  },
+  {
+    "id": "bureau3",
+    "theme": "Bureau",
+    "title": "Tronc solide au bureau",
+    "exercises": [
+      {
+        "title": "Gainage au bureau",
+        "zone": "Tronc",
+        "video": "Tronc-solide-au-bureau/1-Gainage-au-bureau.mp4",
+        "poster": "Tronc-solide-au-bureau/1-Gainage-au-bureau.jpg",
+        "seconds": 60,
+        "cues": [
+          "Corps aligné",
+          "Ventre serré",
+          "Tiens la position"
+        ],
+        "altText": "Mains posées sur le bureau, bras tendus, pieds reculés. Garde le corps aligné des épaules aux chevilles, ventre serré, et tiens la position. 1 minute. Respire librement."
+      },
+      {
+        "title": "Gainage bras levé",
+        "zone": "Tronc",
+        "video": "Tronc-solide-au-bureau/2-Gainage-bras-leve.mp4",
+        "poster": "Tronc-solide-au-bureau/2-Gainage-bras-leve.jpg",
+        "seconds": 60,
+        "cues": [
+          "Corps aligné",
+          "Ventre serré",
+          "Bassin immobile"
+        ],
+        "altText": "Mains sur le bureau, corps aligné, ventre serré. Lève un bras tendu dans l’axe du corps, repose-le, puis l’autre. Le bassin reste immobile. 1 minute. Respire librement."
+      },
+      {
+        "title": "Pompes au bureau",
+        "zone": "Bras",
+        "video": "Tronc-solide-au-bureau/3-Pompes-au-bureau.mp4",
+        "poster": "Tronc-solide-au-bureau/3-Pompes-au-bureau.jpg",
+        "seconds": 60,
+        "cues": [
+          "Corps aligné",
+          "Mains largeur épaules",
+          "Coudes à 45°"
+        ],
+        "altText": "Mains sur le bord du bureau à largeur d’épaules, pieds reculés, corps aligné. Plie les coudes pour approcher la poitrine du bureau, puis repousse. Coudes à environ 45° du corps. 1 minute. Respire librement."
+      }
+    ]
+  },
+  {
+    "id": "mix1",
+    "theme": "Mixte",
+    "title": "Réveil express",
+    "exercises": [
+      {
+        "title": "Montée sur pointes",
+        "zone": "Mollets",
+        "video": "Reveil-express/1-Montee-sur-pointes.mp4",
+        "poster": "Reveil-express/1-Montee-sur-pointes.jpg",
+        "seconds": 60,
+        "cues": [
+          "Main au dossier",
+          "Monte sur pointes",
+          "Redescends lentement"
+        ],
+        "altText": "Debout, une main sur le dossier de la chaise, pieds écartés à largeur de hanches. Monte lentement sur la pointe des pieds, puis redescends en contrôlant. Le corps reste droit. 1 minute. Respire librement."
+      },
+      {
+        "title": "Rotation du buste",
+        "zone": "Tronc",
+        "video": "Reveil-express/2-Rotation-du-buste.mp4",
+        "poster": "Reveil-express/2-Rotation-du-buste.jpg",
+        "seconds": 60,
+        "cues": [
+          "Dos droit",
+          "Bassin immobile",
+          "Tourne lentement"
+        ],
+        "altText": "Assis, dos droit, bras croisés sur la poitrine. Tourne le buste d’un côté puis de l’autre, le bassin reste immobile. 1 minute. Respire librement."
+      },
+      {
+        "title": "Pompes au mur",
+        "zone": "Tronc",
+        "video": "Reveil-express/3-Pompes-au-mur.mp4",
+        "poster": "Reveil-express/3-Pompes-au-mur.jpg",
+        "seconds": 60,
+        "cues": [
+          "Corps aligné",
+          "Ventre serré",
+          "Coudes à 45°"
+        ],
+        "altText": "Face au mur, mains à plat à hauteur d’épaules, pieds reculés. Corps droit et ventre serré, plie les coudes pour approcher la poitrine du mur, puis repousse. Coudes à environ 45° du corps. 1 minute. Respire librement."
+      }
+    ]
+  },
+  {
+    "id": "mix2",
+    "theme": "Mixte",
+    "title": "Pause complète",
+    "exercises": [
+      {
+        "title": "Squat au mur",
+        "zone": "Jambes",
+        "video": "Pause-complete/1-Squat-au-mur.mp4",
+        "poster": "Pause-complete/1-Squat-au-mur.jpg",
+        "seconds": 60,
+        "cues": [
+          "Dos au mur",
+          "Genoux à 90°",
+          "Genoux dans l’axe"
+        ],
+        "altText": "Dos contre le mur, pieds avancés écartés à largeur de hanches, bras croisés sur la poitrine. Descends le long du mur jusqu’à ce que les genoux forment un angle droit, puis remonte. Genoux dans l’axe des pieds. 1 minute. Respire librement."
+      },
+      {
+        "title": "Gainage au bureau",
+        "zone": "Tronc",
+        "video": "Pause-complete/2-Gainage-au-bureau.mp4",
+        "poster": "Pause-complete/2-Gainage-au-bureau.jpg",
+        "seconds": 60,
+        "cues": [
+          "Corps aligné",
+          "Ventre serré",
+          "Tiens la position"
+        ],
+        "altText": "Mains posées sur le bureau, bras tendus, pieds reculés. Garde le corps aligné des épaules aux chevilles, ventre serré, et tiens la position. 1 minute. Respire librement."
+      },
+      {
+        "title": "Élévation des bras",
+        "zone": "Bras",
+        "video": "Pause-complete/3-Elevation-des-bras.mp4",
+        "poster": "Pause-complete/3-Elevation-des-bras.jpg",
+        "seconds": 60,
+        "cues": [
+          "Dos au mur",
+          "Bras tendus",
+          "Lent et contrôlé"
+        ],
+        "altText": "Dos au mur, bras tendus le long du corps. Monte les bras tendus devant toi jusqu’à toucher le mur au-dessus de la tête, puis redescends lentement. 1 minute. Respire librement."
+      }
+    ]
+  },
+  {
+    "id": "mix3",
+    "theme": "Mixte",
+    "title": "Corps en éveil",
+    "exercises": [
+      {
+        "title": "Montées de genou",
+        "zone": "Jambes",
+        "video": "Corps-en-eveil/1-Montees-de-genou.mp4",
+        "poster": "Corps-en-eveil/1-Montees-de-genou.jpg",
+        "seconds": 60,
+        "cues": [
+          "Mains au bureau",
+          "Dos droit",
+          "Genou vers la poitrine"
+        ],
+        "altText": "Mains posées sur le bureau, corps incliné et dos droit. Monte un genou vers la poitrine, puis l’autre, en alternance. 1 minute. Respire librement."
+      },
+      {
+        "title": "Coude-genou",
+        "zone": "Tronc",
+        "video": "Corps-en-eveil/2-Coude-genou.mp4",
+        "poster": "Corps-en-eveil/2-Coude-genou.jpg",
+        "seconds": 60,
+        "cues": [
+          "Dos droit",
+          "Coude vers genou",
+          "Alterne les côtés"
+        ],
+        "altText": "Assis, dos droit, mains près des oreilles. Monte un genou et approche le coude opposé, puis change de côté. 1 minute. Respire librement."
+      },
+      {
+        "title": "Bras en W",
+        "zone": "Dos",
+        "video": "Corps-en-eveil/3-Bras-en-W.mp4",
+        "poster": "Corps-en-eveil/3-Bras-en-W.jpg",
+        "seconds": 60,
+        "cues": [
+          "Dos au mur",
+          "Coudes au mur",
+          "Glisse lentement"
+        ],
+        "altText": "Dos, tête et coudes contre le mur, bras pliés en W. Fais glisser les bras vers le haut le long du mur, puis redescends lentement. 1 minute. Respire librement."
+      }
+    ]
+  }
+]

@@ -23,6 +23,12 @@ const useStyles = makeStyles((theme) => ({
     width: '100%',
     aspectRatio: COVER_RATIO,
     backgroundColor: theme.colors.tints.t1,
+    overflow: 'hidden',
+  },
+  // Sans hauteur explicite, une image embarquée garde celle de son fichier.
+  image: {
+    width: '100%',
+    height: '100%',
   },
   caption: {
     padding: px(12),
@@ -51,7 +57,9 @@ export function ArticleCard({ title, subtitle, cover, onPress, testID }: Article
       style={({ pressed }) => [styles.root, pressed && styles.pressed]}
     >
       {/* Illustration décorative : le titre suffit à nommer l'article. */}
-      <Image source={cover} style={styles.cover} resizeMode="cover" accessible={false} />
+      <View style={styles.cover}>
+        <Image source={cover} style={styles.image} resizeMode="cover" accessible={false} />
+      </View>
       <View style={styles.caption}>
         <Text variant="h3">{title}</Text>
         {subtitle ? (

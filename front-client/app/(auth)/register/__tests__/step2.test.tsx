@@ -7,7 +7,7 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: jest.fn(),
 }));
 
-jest.mock('@react-navigation/native', () => ({
+jest.mock('expo-router/react-navigation', () => ({
   useNavigation: jest.fn(() => ({
     navigate: jest.fn(),
   })),
@@ -28,43 +28,43 @@ describe('step2', () => {
     });
   });
 
-  it('affiche le logo et la description', () => {
-    render(<RegisterStep2Screen />);
+  it('affiche le logo et la description', async () => {
+    await render(<RegisterStep2Screen />);
     expect(screen.getByTestId('logo-image')).toBeTruthy();
     expect(
       screen.getByText(/Personnalisez votre expérience pour des recommandations ciblées/i)
     ).toBeTruthy();
   });
 
-  it('permet de sélectionner le sexe', () => {
-    render(<RegisterStep2Screen />);
+  it('permet de sélectionner le sexe', async () => {
+    await render(<RegisterStep2Screen />);
     // Check if radio buttons are present by their testID
     expect(screen.getByTestId('radio-homme')).toBeTruthy();
     expect(screen.getByTestId('radio-femme')).toBeTruthy();
     expect(screen.getByTestId('radio-nonbinaire')).toBeTruthy();
   });
 
-  it('refuse une soumission incomplète', () => {
+  it('refuse une soumission incomplète', async () => {
     // Sans garde, l'API recevait `NaN` pour l'âge, la taille et le poids.
-    render(<RegisterStep2Screen />);
+    await render(<RegisterStep2Screen />);
 
-    fireEvent.press(screen.getByLabelText('Suivant'));
+    await fireEvent.press(screen.getByLabelText('Suivant'));
     expect(mockPush).not.toHaveBeenCalled();
 
-    fireEvent.press(screen.getByTestId('radio-femme'));
-    fireEvent.changeText(screen.getByPlaceholderText('Âge'), '30');
-    fireEvent.press(screen.getByLabelText('Suivant'));
+    await fireEvent.press(screen.getByTestId('radio-femme'));
+    await fireEvent.changeText(screen.getByPlaceholderText('Âge'), '30');
+    await fireEvent.press(screen.getByLabelText('Suivant'));
     expect(mockPush).not.toHaveBeenCalled();
   });
 
-  it('navigue vers RegisterStep3Screen avec les bonnes valeurs', () => {
-    render(<RegisterStep2Screen />);
+  it('navigue vers RegisterStep3Screen avec les bonnes valeurs', async () => {
+    await render(<RegisterStep2Screen />);
     // Sélectionne "Femme"
-    fireEvent.press(screen.getByTestId('radio-femme'));
-    fireEvent.changeText(screen.getByPlaceholderText('Âge'), '30');
-    fireEvent.changeText(screen.getByPlaceholderText('Taille'), '1.70');
-    fireEvent.changeText(screen.getByPlaceholderText('Poids'), '60');
-    fireEvent.press(screen.getByLabelText('Suivant'));
+    await fireEvent.press(screen.getByTestId('radio-femme'));
+    await fireEvent.changeText(screen.getByPlaceholderText('Âge'), '30');
+    await fireEvent.changeText(screen.getByPlaceholderText('Taille'), '1.70');
+    await fireEvent.changeText(screen.getByPlaceholderText('Poids'), '60');
+    await fireEvent.press(screen.getByLabelText('Suivant'));
 
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/register/step3',

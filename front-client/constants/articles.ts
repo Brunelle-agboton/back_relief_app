@@ -319,6 +319,8 @@ export function articleSections(): { title: string; articles: Article[] }[] {
 }
 
 /** Écran qui affiche l'article : les deux routes historiques sont conservées. */
-export function articleRoute(article: Article): string {
+export function articleRoute(
+  article: Article,
+): '/screens/ArticleHydratation' | '/screens/ArticlePauseActive' {
   return article.blocks ? '/screens/ArticleHydratation' : '/screens/ArticlePauseActive';
 }

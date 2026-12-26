@@ -91,7 +91,7 @@ const ProLayout = () => {
               // tab icon
               tabBarIcon: ({ color, focused }) => (
                 <View style={styles.tabIconWrap}>
-                  <Ionicons name={focused ? "home" : "home-outline"} size={22} color={color} />
+                  <Ionicons name={focused ? "home" : "home-outline"} size={22} color={color as string} />
                   <Text style={[styles.tabLabel, { color }]}>{/* no label */}</Text>
                 </View>
               ),
@@ -104,7 +104,7 @@ const ProLayout = () => {
             options={{
               title: "Agenda",
               tabBarIcon: ({ color, focused }) => (
-                <Ionicons name={focused ? "calendar" : "calendar-outline"} size={22} color={color} />
+                <Ionicons name={focused ? "calendar" : "calendar-outline"} size={22} color={color as string} />
               ),
               headerShown: false,
             }}
@@ -115,7 +115,7 @@ const ProLayout = () => {
             options={{
               title: "Profil",
               tabBarIcon: ({ color, focused }) => (
-                <Ionicons name={focused ? "folder-sharp" : "folder-outline"} size={22} color={color} />
+                <Ionicons name={focused ? "folder-sharp" : "folder-outline"} size={22} color={color as string} />
               ),
               headerShown: false
             }}
@@ -127,7 +127,7 @@ const ProLayout = () => {
             options={isEnabled('proMessaging') ? {
               title: "Messages",
               tabBarIcon: ({ color, focused }) => (
-                <MaterialCommunityIcons name={focused ? "message-badge" : "message-badge-outline"} size={22} color={color} />
+                <MaterialCommunityIcons name={focused ? "message-badge" : "message-badge-outline"} size={22} color={color as string} />
               ),
             } : {
               href: null,

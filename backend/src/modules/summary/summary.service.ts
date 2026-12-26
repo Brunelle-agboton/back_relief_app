@@ -5,7 +5,11 @@ import { PainRecord, HydrationRecord } from '../health/entities/health.entity';
 import { Activity, ActivityType } from '../activity/entities/activity.entity';
 import { User } from '../user/entities/user.entity';
 import { ProgramLine } from '../program-line/entities/program-line.entity';
-import { parseActivityMetadata } from '../activity/activity-metadata';
+import {
+  ActivityMetadata,
+  parseActivityMetadata,
+} from '../activity/activity-metadata';
+import { VIDEO_EXERCISE_SECONDS } from '../activity/video-exercises';
 
 @Injectable()
 export class SummaryService {
@@ -63,12 +67,21 @@ export class SummaryService {
     );
 
     const exercises = completed.map((act) => {
-      const meta = metadataByActivity.get(act.id) ?? {};
+      const meta: ActivityMetadata = metadataByActivity.get(act.id) ?? {};
       const progLine = lineByExerciseAndOrder.get(
         `${meta.exerciceId}:${meta.lineOrder}`,
       );
       const date = act.createdAt.toISOString().split('T')[0];
 
+      if (!progLine && meta.video) {
+        return {
+          id: act.id,
+          name: meta.video.title,
+          duration: `${VIDEO_EXERCISE_SECONDS} s`,
+          calories: 0,
+          date,
+        };
+      }
       if (!progLine) {
         return {
           id: act.id,

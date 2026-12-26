@@ -1,5 +1,5 @@
-import { DarkTheme, DefaultTheme } from '@react-navigation/native';
-import type { Theme as NavigationTheme } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme } from 'expo-router/react-navigation';
+import type { Theme as NavigationTheme } from 'expo-router/react-navigation';
 
 import type { Theme } from './types';
 
@@ -21,7 +21,10 @@ export function toNavigationTheme(theme: Theme): NavigationTheme {
       ...base.colors,
       primary: theme.colors.accent,
       background: theme.colors.bg,
-      card: theme.colors.surface,
+      // Fond des bandeaux natifs (Compte, Informations, Rappels, articles…) :
+      // celui des pages plutôt que la surface des cartes, pour que le
+      // bandeau se fonde dans l'écran au lieu de former une barre blanche.
+      card: theme.colors.bg,
       text: theme.colors.ink,
       border: theme.colors.line,
       notification: theme.colors.danger,

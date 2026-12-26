@@ -11,7 +11,7 @@ jest.mock('@/services/api', () => ({
   baseURL: 'http://example.test/',
 }));
 
-jest.mock('@react-navigation/native', () => {
+jest.mock('expo-router/react-navigation', () => {
   const React = require('react');
   return {
     useFocusEffect: (effect: () => void) => React.useEffect(effect, [effect]),
@@ -57,8 +57,8 @@ beforeEach(() => {
 
 describe('onglet Objectifs', () => {
   it('affiche les points, l’objectif de la semaine et les badges', async () => {
-    render(<ProgressionScreen />);
-    fireEvent.press(screen.getByText('Objectifs'));
+    await render(<ProgressionScreen />);
+    await fireEvent.press(screen.getByText('Objectifs'));
 
     await waitFor(() => expect(screen.getByTestId('goals-points')).toBeTruthy());
     expect(mockGet).toHaveBeenCalledWith('/health/goals');
@@ -69,9 +69,9 @@ describe('onglet Objectifs', () => {
     expect(screen.getByTestId('badge-persistent').props.accessibilityLabel).toMatch(/3 sur 7/);
   });
 
-  it('laisse Récompenses « à faire »', () => {
-    render(<ProgressionScreen />);
-    fireEvent.press(screen.getByText('Récompenses'));
+  it('laisse Récompenses « à faire »', async () => {
+    await render(<ProgressionScreen />);
+    await fireEvent.press(screen.getByText('Récompenses'));
     expect(screen.getByTestId('todo-rewards')).toBeTruthy();
   });
 
@@ -81,8 +81,8 @@ describe('onglet Objectifs', () => {
     );
     jest.spyOn(console, 'error').mockImplementation(() => undefined);
 
-    render(<ProgressionScreen />);
-    fireEvent.press(screen.getByText('Objectifs'));
+    await render(<ProgressionScreen />);
+    await fireEvent.press(screen.getByText('Objectifs'));
 
     await waitFor(() =>
       expect(screen.getByText('Impossible de charger vos objectifs.')).toBeTruthy(),

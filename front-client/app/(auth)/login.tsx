@@ -1,15 +1,19 @@
 import { Link, useRouter } from 'expo-router';
-import { NavigationProp, useNavigation } from '@react-navigation/native';
+import { NavigationProp, useNavigation } from 'expo-router/react-navigation';
 import React, { useState } from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
+import { BrandLogo } from '@/components/BrandLogo';
 import { Button, FormMessage, ScrollScreen, Text, TextField } from '@/components/ui';
 import { makeStyles, px } from '@/theme';
 
 import { isEnabled } from '../../config/featureFlags';
+import { isAxiosError } from 'axios';
+
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
-import { saveToken } from '../../utils/storage';
+import { saveRefreshToken, saveToken } from '../../utils/storage';
+import { getErrorMessage } from '../../utils/errorMessage';
 
 type RootStackParamList = {
   'screens/RegisterHealthScreen': undefined;
@@ -68,6 +72,8 @@ export default function LoginScreen() {
       // profil décodé : `authState` n'est pas encore à jour à cet instant.
       const user = login(token);
       await saveToken(token);
+      // Permet de prolonger la session quand le jeton d'accès expire.
+      if (res.data.refresh_token) await saveRefreshToken(res.data.refresh_token);
 
       // L'espace praticien n'est ouvert que si la feature est activée ;
       // sinon un praticien est renvoyé vers l'espace patient.
@@ -77,8 +83,11 @@ export default function LoginScreen() {
         router.replace('/(tabs)');
       }
     } catch (e) {
-      console.log(e);
-      setError('Identifiants invalides');
+      if (isAxiosError(e) && e.response?.status === 401) {
+        setError('Email ou mot de passe incorrect.');
+      } else {
+        setError(getErrorMessage(e, 'Connexion impossible. Réessayez.'));
+      }
       // Seulement en cas d'échec : au succès l'écran est en cours de retrait,
       // et le redessiner pendant l'animation fait planter l'app sur Android.
       setSubmitting(false);
@@ -88,7 +97,7 @@ export default function LoginScreen() {
   return (
     <ScrollScreen centered>
       <View style={styles.logoBadge}>
-        <Image source={require('@/assets/images/icon.png')} style={styles.logo} />
+        <BrandLogo variant="icon" style={styles.logo} />
       </View>
 
       <View>
@@ -143,13 +152,14 @@ export default function LoginScreen() {
           </Text>
         </Pressable>
 
-        <Text variant="caption">ou</Text>
+      {/* <Text variant="caption">ou</Text>
 
         <Pressable onPress={() => navigation.navigate('register-pro/step1-infos')}>
           <Text variant="bodyStrong" color="accentDeep">
             Créer un compte professionnel
           </Text>
         </Pressable>
+        */}
       </View>
     </ScrollScreen>
   );

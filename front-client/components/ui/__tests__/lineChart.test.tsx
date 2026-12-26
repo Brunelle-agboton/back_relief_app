@@ -8,8 +8,8 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   setItem: jest.fn(() => Promise.resolve()),
 }));
 
-function setup(values: (number | null)[]) {
-  render(
+async function setup(values: (number | null)[]) {
+  await render(
     <LineChart
       points={values.map((value, index) => ({ label: `J${index}`, value }))}
       max={10}
@@ -17,20 +17,22 @@ function setup(values: (number | null)[]) {
       testID="chart"
     />,
   );
-  fireEvent(screen.getByTestId('chart'), 'layout', { nativeEvent: { layout: { width: 320 } } });
-  // Seul le tracé porte `strokeLinejoin`.
-  const lines = screen.UNSAFE_root.findAll(
-    (node: any) => typeof node.props.points === 'string' && node.props.strokeLinejoin === 'round',
+  await fireEvent(screen.getByTestId('chart'), 'layout', { nativeEvent: { layout: { width: 320 } } });
+  // Seul le tracé porte `strokeLinejoin` (1 = `round` côté natif). Son attribut
+  // `d` vaut « Mx y x y… » : deux nombres par point.
+  const lines = screen.container.queryAll(
+    (node: any) => node.type === 'RNSVGPath' && node.props.strokeLinejoin === 1,
   );
-  return lines.length ? (lines[0].props.points as string).split(' ') : [];
+  const numbers = lines.length ? (lines[0].props.d as string).match(/-?[\d.]+/g) ?? [] : [];
+  return numbers.filter((_, index) => index % 2 === 0);
 }
 
 describe('LineChart', () => {
-  it('relie des relevés séparés par des jours sans valeur', () => {
-    expect(setup([4, null, 6, null, 3, null, null])).toHaveLength(3);
+  it('relie des relevés séparés par des jours sans valeur', async () => {
+    expect(await setup([4, null, 6, null, 3, null, null])).toHaveLength(3);
   });
 
-  it('ne trace rien pour un relevé unique', () => {
-    expect(setup([null, 5, null])).toHaveLength(0);
+  it('ne trace rien pour un relevé unique', async () => {
+    expect(await setup([null, 5, null])).toHaveLength(0);
   });
 });

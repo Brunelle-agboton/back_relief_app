@@ -216,6 +216,20 @@ describe('HealthService', () => {
       expect(result.exercises).toEqual([]);
     });
 
+    it('renvoie les exercices des pauses en vidéo, absents de la base', async () => {
+      const activity = new Activity();
+      activity.metadata = JSON.stringify({ videoId: 'mur/1', lineOrder: 1 });
+      mockPainRecordRepository.find.mockResolvedValue([]);
+      mockActivityRepository.find.mockResolvedValue([activity]);
+
+      const result = await service.getPainsLatest(new User());
+
+      expect(result.exercises).toEqual([
+        { id: 'video-squat-au-mur', title: 'Squat au mur', videoId: 'mur/1' },
+      ]);
+      expect(mockExerciseRepository.find).not.toHaveBeenCalled();
+    });
+
     it('ne garde que les activités dont l’exercice est retrouvé', async () => {
       const user = new User();
       const known = new Activity();
@@ -548,6 +562,27 @@ describe('HealthService', () => {
       expect(
         result.badges.find((entry) => entry.id === 'explorer')?.progress,
       ).toBe(1);
+    });
+
+    it('compte les exercices vidéo différents, sans doublon entre pauses', async () => {
+      const ids = ['mur/1', 'mur2/1', 'mur/2'];
+      mockActivityRepository.find.mockResolvedValue(
+        ids.map((videoId, index) => ({
+          id: `${index}`,
+          createdAt: new Date(2026, 11, 14, 9 + index),
+          metadata: JSON.stringify({ videoId, lineOrder: 1 }),
+        })),
+      );
+
+      const result = await service.getGoals(
+        { id: UUID_A } as User,
+        new Date(2026, 11, 16, 15),
+      );
+
+      expect(result.week.done).toBe(3);
+      expect(
+        result.badges.find((entry) => entry.id === 'explorer')?.progress,
+      ).toBe(2);
     });
   });
 });

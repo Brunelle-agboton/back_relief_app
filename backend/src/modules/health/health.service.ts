@@ -127,7 +127,19 @@ export class HealthService {
      * client tombait dessus en lisant `exercise.id`.
      */
     const exercises = completed.flatMap((act) => {
-      const { exerciceId } = parseActivityMetadata(act.metadata);
+      const { exerciceId, video } = parseActivityMetadata(act.metadata);
+      if (video) {
+        // Pas d'illustration servie par l'API : l'application retrouve
+        // l'aperçu de la vidéo à partir de `videoId`.
+        return [
+          {
+            id: video.exerciseKey,
+            title: video.title,
+            image: undefined,
+            videoId: video.videoId,
+          },
+        ];
+      }
       const exercise = exerciceId ? exerciseById.get(exerciceId) : undefined;
       if (!exercise) {
         return [];
@@ -332,10 +344,13 @@ export class HealthService {
       order: { createdAt: 'ASC' },
     });
     return computeGoals(
-      pauses.map((activity) => ({
-        at: activity.createdAt,
-        exerciseId: parseActivityMetadata(activity.metadata).exerciceId,
-      })),
+      pauses.map((activity) => {
+        const meta = parseActivityMetadata(activity.metadata);
+        return {
+          at: activity.createdAt,
+          exerciseId: meta.exerciceId ?? meta.video?.exerciseKey,
+        };
+      }),
       now,
     );
   }

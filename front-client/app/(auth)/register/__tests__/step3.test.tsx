@@ -2,7 +2,7 @@ import React from 'react';
 import { render, fireEvent, waitFor } from '@testing-library/react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 
-jest.mock('@react-navigation/native', () => ({
+jest.mock('expo-router/react-navigation', () => ({
   useNavigation: () => ({
     navigate: jest.fn(),
     goBack: jest.fn(),
@@ -62,8 +62,8 @@ describe('RegisterStep3Screen', () => {
     // Removed useNavigation and useRoute calls from here
   });
 
-  it('affiche le logo et les champs', () => {
-    const { getByText, getByRole } = render(<RegisterStep3Screen />);
+  it('affiche le logo et les champs', async () => {
+    const { getByText, getByRole } = await render(<RegisterStep3Screen />);
     expect(getByText(/En moyenne, vous êtes assis/i)).toBeTruthy();
     expect(getByText(/Niveau d'activité physique/i)).toBeTruthy();
     expect(getByText(/Souhaitez-vous activer les rappels/i)).toBeTruthy();
@@ -72,20 +72,20 @@ describe('RegisterStep3Screen', () => {
   it('envoie les données et navigue vers LoginScreen', async () => {
     (api.post as jest.Mock).mockResolvedValue({});
 
-    const { getByTestId, getByLabelText } = render(<RegisterStep3Screen />);
+    const { getByTestId, getByLabelText } = await render(<RegisterStep3Screen />);
     // Sélectionne "10 h" de temps assis
-    fireEvent.press(getByTestId('sit-10'));
+    await fireEvent.press(getByTestId('sit-10'));
     // Le niveau d'activité porte désormais `isExercise` et `numberTraining` :
     // « Léger » vaut une activité régulière à deux séances par semaine.
-    fireEvent.press(getByTestId('activity-leger'));
+    await fireEvent.press(getByTestId('activity-leger'));
     // Sélectionne "Oui" pour rappel de pause
-    fireEvent.press(getByTestId('reset-yes'));
+    await fireEvent.press(getByTestId('reset-yes'));
     // Sélectionne "Non" pour rappel d'hydratation
-    fireEvent.press(getByTestId('drink-no'));
-    fireEvent.press(getByTestId('consent-terms'));
-    fireEvent.press(getByTestId('consent-health'));
+    await fireEvent.press(getByTestId('drink-no'));
+    await fireEvent.press(getByTestId('consent-terms'));
+    await fireEvent.press(getByTestId('consent-health'));
     // Valide
-    fireEvent.press(getByLabelText('Suivant')); // Changed from 'Valider' to 'Suivant'
+    await fireEvent.press(getByLabelText('Suivant')); // Changed from 'Valider' to 'Suivant'
 
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith('/user/register', expect.objectContaining({
@@ -115,52 +115,52 @@ describe('RegisterStep3Screen', () => {
 
   it('affiche une erreur si l\'API échoue', async () => {
     (api.post as jest.Mock).mockRejectedValue(new Error('fail'));
-    const { getByText, findByText, getByTestId } = render(<RegisterStep3Screen />);
-    fireEvent.press(getByTestId('sit-10'));
-    fireEvent.press(getByTestId('activity-leger'));
-    fireEvent.press(getByTestId('reset-yes'));
-    fireEvent.press(getByTestId('drink-no'));
-    fireEvent.press(getByTestId('consent-terms'));
-    fireEvent.press(getByTestId('consent-health'));
-    fireEvent.press(getByText('Suivant')); // Changed from 'Valider' to 'Suivant'
+    const { getByText, findByText, getByTestId } = await render(<RegisterStep3Screen />);
+    await fireEvent.press(getByTestId('sit-10'));
+    await fireEvent.press(getByTestId('activity-leger'));
+    await fireEvent.press(getByTestId('reset-yes'));
+    await fireEvent.press(getByTestId('drink-no'));
+    await fireEvent.press(getByTestId('consent-terms'));
+    await fireEvent.press(getByTestId('consent-health'));
+    await fireEvent.press(getByText('Suivant')); // Changed from 'Valider' to 'Suivant'
 
     expect(await findByText(/Erreur lors de l'inscription/)).toBeTruthy();
   });
 
-  it('refuse une soumission incomplète', () => {
+  it('refuse une soumission incomplète', async () => {
     // Sans garde, l'API recevait `hourSit: 0` et `isExercise: null`, et le
     // récapitulatif n'avait qu'un tiret à afficher.
-    const { getByLabelText, getByTestId } = render(<RegisterStep3Screen />);
+    const { getByLabelText, getByTestId } = await render(<RegisterStep3Screen />);
 
-    fireEvent.press(getByLabelText('Suivant'));
+    await fireEvent.press(getByLabelText('Suivant'));
     expect(api.post).not.toHaveBeenCalled();
 
     // Le temps assis seul ne suffit pas : le niveau d'activité est requis.
-    fireEvent.press(getByTestId('sit-10'));
-    fireEvent.press(getByLabelText('Suivant'));
+    await fireEvent.press(getByTestId('sit-10'));
+    await fireEvent.press(getByLabelText('Suivant'));
     expect(api.post).not.toHaveBeenCalled();
 
-    fireEvent.press(getByTestId('activity-leger'));
+    await fireEvent.press(getByTestId('activity-leger'));
     // CONF-01 : les deux consentements sont encore requis.
-    expect(getByLabelText('Suivant')).toHaveAccessibilityState({ disabled: true });
-    fireEvent.press(getByTestId('consent-terms'));
-    fireEvent.press(getByTestId('consent-health'));
-    expect(getByLabelText('Suivant')).toHaveAccessibilityState({ disabled: false });
+    expect(getByLabelText('Suivant')).toBeDisabled();
+    await fireEvent.press(getByTestId('consent-terms'));
+    await fireEvent.press(getByTestId('consent-health'));
+    expect(getByLabelText('Suivant')).toBeEnabled();
   });
 
   it('applique les rappels par défaut selon le consentement recueilli', async () => {
     // L'inscription ne demande qu'un accord : le reste du réglage prend les
     // valeurs par défaut, pour que les rappels fonctionnent immédiatement.
     (api.post as jest.Mock).mockResolvedValue({});
-    const { getByTestId, getByLabelText } = render(<RegisterStep3Screen />);
+    const { getByTestId, getByLabelText } = await render(<RegisterStep3Screen />);
 
-    fireEvent.press(getByTestId('sit-10'));
-    fireEvent.press(getByTestId('activity-leger'));
-    fireEvent.press(getByTestId('reset-yes'));
-    fireEvent.press(getByTestId('drink-no'));
-    fireEvent.press(getByTestId('consent-terms'));
-    fireEvent.press(getByTestId('consent-health'));
-    fireEvent.press(getByLabelText('Suivant'));
+    await fireEvent.press(getByTestId('sit-10'));
+    await fireEvent.press(getByTestId('activity-leger'));
+    await fireEvent.press(getByTestId('reset-yes'));
+    await fireEvent.press(getByTestId('drink-no'));
+    await fireEvent.press(getByTestId('consent-terms'));
+    await fireEvent.press(getByTestId('consent-health'));
+    await fireEvent.press(getByLabelText('Suivant'));
 
     await waitFor(() => {
       expect(NotificationService.saveSettings).toHaveBeenCalledWith(
@@ -181,13 +181,13 @@ describe('RegisterStep3Screen', () => {
     // notification ne doit pas la faire apparaître comme perdue.
     (api.post as jest.Mock).mockResolvedValue({});
     (NotificationService.saveSettings as jest.Mock).mockRejectedValueOnce(new Error('refusé'));
-    const { getByTestId, getByLabelText } = render(<RegisterStep3Screen />);
+    const { getByTestId, getByLabelText } = await render(<RegisterStep3Screen />);
 
-    fireEvent.press(getByTestId('sit-10'));
-    fireEvent.press(getByTestId('activity-leger'));
-    fireEvent.press(getByTestId('consent-terms'));
-    fireEvent.press(getByTestId('consent-health'));
-    fireEvent.press(getByLabelText('Suivant'));
+    await fireEvent.press(getByTestId('sit-10'));
+    await fireEvent.press(getByTestId('activity-leger'));
+    await fireEvent.press(getByTestId('consent-terms'));
+    await fireEvent.press(getByTestId('consent-health'));
+    await fireEvent.press(getByLabelText('Suivant'));
 
     await waitFor(() => {
       expect(useRouter().push).toHaveBeenCalledWith(
@@ -197,37 +197,37 @@ describe('RegisterStep3Screen', () => {
   });
 
   describe('consentements (CONF-01)', () => {
-    const fillProfile = (getByTestId: (id: string) => any) => {
-      fireEvent.press(getByTestId('sit-10'));
-      fireEvent.press(getByTestId('activity-leger'));
+    const fillProfile = async (getByTestId: (id: string) => any) => {
+      await fireEvent.press(getByTestId('sit-10'));
+      await fireEvent.press(getByTestId('activity-leger'));
     };
 
-    it('présente deux cases distinctes, non pré-cochées', () => {
-      const { getByTestId } = render(<RegisterStep3Screen />);
-      expect(getByTestId('consent-terms')).toHaveAccessibilityState({ checked: false });
-      expect(getByTestId('consent-health')).toHaveAccessibilityState({ checked: false });
+    it('présente deux cases distinctes, non pré-cochées', async () => {
+      const { getByTestId } = await render(<RegisterStep3Screen />);
+      expect(getByTestId('consent-terms')).not.toBeChecked();
+      expect(getByTestId('consent-health')).not.toBeChecked();
     });
 
     it.each([
       ['sans aucune case', []],
       ['avec les seules CGU', ['consent-terms']],
       ['avec le seul consentement santé', ['consent-health']],
-    ])("empêche l'inscription %s", (_label, boxes) => {
-      const { getByTestId, getByLabelText } = render(<RegisterStep3Screen />);
-      fillProfile(getByTestId);
-      (boxes as string[]).forEach((id) => fireEvent.press(getByTestId(id)));
+    ])("empêche l'inscription %s", async (_label, boxes) => {
+      const { getByTestId, getByLabelText } = await render(<RegisterStep3Screen />);
+      await fillProfile(getByTestId);
+      for (const id of boxes as string[]) await fireEvent.press(getByTestId(id));
 
-      expect(getByLabelText('Suivant')).toHaveAccessibilityState({ disabled: true });
-      fireEvent.press(getByLabelText('Suivant'));
+      expect(getByLabelText('Suivant')).toBeDisabled();
+      await fireEvent.press(getByLabelText('Suivant'));
       expect(api.post).not.toHaveBeenCalled();
     });
 
-    it('ouvre les CGU et la politique de confidentialité', () => {
+    it('ouvre les CGU et la politique de confidentialité', async () => {
       const { openBrowserAsync } = require('expo-web-browser');
-      const { getByTestId } = render(<RegisterStep3Screen />);
+      const { getByTestId } = await render(<RegisterStep3Screen />);
 
-      fireEvent.press(getByTestId('link-terms'));
-      fireEvent.press(getByTestId('link-privacy'));
+      await fireEvent.press(getByTestId('link-terms'));
+      await fireEvent.press(getByTestId('link-privacy'));
 
       expect(openBrowserAsync).toHaveBeenCalledWith('https://api.example.test/legal/cgu');
       expect(openBrowserAsync).toHaveBeenCalledWith(

@@ -1,8 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect } from 'expo-router/react-navigation';
 import { Redirect, useRouter } from 'expo-router';
 import React, { useCallback, useRef, useState } from 'react';
 import { Animated, Image, View } from 'react-native';
+
+import { BrandLogo } from '@/components/BrandLogo';
 
 import { HydrationSheet } from '@/components/HydrationSheet';
 import {
@@ -221,11 +223,7 @@ export default function ConnectedHome() {
   return (
     <ScrollScreen>
       <View style={styles.header}>
-        <Image
-          source={require('@/assets/images/back-relief-logo.png')}
-          style={styles.logo}
-          accessibilityLabel="BackRelief"
-        />
+        <BrandLogo variant="wordmark" style={styles.logo} />
         <Streak days={streakDays ?? 0} />
       </View>
 

@@ -177,6 +177,24 @@ describe('SummaryService', () => {
       expect(mockProgramLineRepo.findOne).not.toHaveBeenCalled();
     });
 
+    it("nomme l'exercice d'une pause en vidéo", async () => {
+      const act = Object.assign(new Activity(), {
+        id: UUID_B,
+        metadata: JSON.stringify({ videoId: 'chaise/2', lineOrder: 2 }),
+        createdAt: new Date('2026-05-28T10:00:00.000Z'),
+        type: ActivityType.PAUSE_COMPLETED,
+      });
+      mockHealthRepo.find.mockResolvedValue([]);
+      mockActRepo.find.mockResolvedValue([act]);
+
+      const result = await service.getSummaryForUser(makeUser());
+
+      expect(result.exercises[0]).toMatchObject({
+        name: 'Rotation du buste',
+        duration: '60 s',
+      });
+    });
+
     // MET-11 : une métadonnée corrompue ne doit plus faire tomber la route.
     it('ignore une métadonnée JSON malformée sans lever', async () => {
       const act = Object.assign(new Activity(), {
