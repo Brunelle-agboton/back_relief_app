@@ -36,10 +36,11 @@ jest.mock('@/services/api', () => ({
 }));
 jest.mock('@/utils/storage', () => ({
   saveToken: jest.fn(),
+  saveRefreshToken: jest.fn(),
 }));
 
 import api from '@/services/api';
-import { saveToken } from '@/utils/storage';
+import { saveRefreshToken, saveToken } from '@/utils/storage';
 import { useNavigation } from 'expo-router/react-navigation'; // Import useNavigation for mocking
 import LoginScreen from '../login';
 
@@ -66,9 +67,9 @@ describe('LoginScreen', () => {
   });
 
   it('connecte et navigue vers la page pauseActive', async () => {
-    (api.post as jest.Mock).mockResolvedValue({ data: { access_token: 'token123' } });
+    (api.post as jest.Mock).mockResolvedValue({ data: { access_token: 'token123', refresh_token: 'refresh123' } });
     await render(<LoginScreen />);
-    
+
     await fireEvent.changeText(screen.getByPlaceholderText('Email'), 'john@mail.com');
     await fireEvent.changeText(screen.getByPlaceholderText('Mot de passe'), '123456');
     await fireEvent.press(screen.getByTestId('login-button'));
@@ -76,6 +77,7 @@ describe('LoginScreen', () => {
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith('/user/login', { email: 'john@mail.com', password: '123456' });
       expect(saveToken).toHaveBeenCalledWith('token123');
+      expect(saveRefreshToken).toHaveBeenCalledWith('refresh123');
       expect(mockReplace).toHaveBeenCalledWith('/(tabs)');
     });
   });
