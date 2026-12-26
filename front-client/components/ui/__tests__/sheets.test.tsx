@@ -3,6 +3,7 @@ import React from 'react';
 import { Text as RNText } from 'react-native';
 
 import { HydrationSheet } from '@/components/HydrationSheet';
+import { MAX_DAILY_GLASSES } from '@/constants/dailyCounters';
 import { BottomSheet, Screen, ScrollScreen, Stepper } from '@/components/ui';
 import { defaultAmbiance, getTheme } from '@/theme';
 
@@ -185,14 +186,59 @@ describe('HydrationSheet', () => {
     expect(onSave).toHaveBeenCalledWith(1);
   });
 
-  it('plafonne les puces de raccourci à l’objectif', () => {
-    const { onSave } = setup({ value: 4 });
+  it('laisse dépasser l’objectif', () => {
+    const { onSave } = setup({ value: 5 });
+    expect(screen.getByText('Objectif du jour atteint')).toBeTruthy();
 
-    // « + 500 ml » vaut deux verres : à 4/5 il n'en reste qu'un.
+    fireEvent.press(screen.getByText('+ 500 ml'));
+    fireEvent.press(screen.getByLabelText('Ajouter'));
+    fireEvent.press(screen.getByText('Enregistrer'));
+
+    expect(onSave).toHaveBeenCalledWith(8);
+  });
+
+  it('plafonne les raccourcis au maximum saisissable', () => {
+    const { onSave } = setup({ value: 19 });
+
+    fireEvent.press(screen.getByText('+ 500 ml'));
+    expect(screen.getByText('Maximum de 20 verres atteint')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '+ 500 ml' })).toBeDisabled();
+    fireEvent.press(screen.getByText('Enregistrer'));
+
+    expect(onSave).toHaveBeenCalledWith(20);
+  });
+
+  it('ajoute deux verres avec « + 500 ml »', () => {
+    const { onSave } = setup({ value: 1 });
+
     fireEvent.press(screen.getByText('+ 500 ml'));
     fireEvent.press(screen.getByText('Enregistrer'));
 
-    expect(onSave).toHaveBeenCalledWith(5);
+    expect(onSave).toHaveBeenCalledWith(3);
+  });
+
+  it('grise les raccourcis une fois le maximum du jour atteint', () => {
+    // Le total peut dépasser l'objectif (règle de c6c9035 / 78c2285) ; seules
+    // les puces au maximum quotidien sont désactivées. Ce test vérifiait
+    // auparavant une désactivation dès l'objectif, règle abandonnée.
+    const { onSave } = setup({ value: MAX_DAILY_GLASSES });
+
+    for (const id of ['chip-one-glass', 'chip-half-litre']) {
+      const chip = screen.getByTestId(id);
+      expect(chip.props.accessibilityState.disabled).toBe(true);
+      fireEvent.press(chip);
+    }
+
+    fireEvent.press(screen.getByText('Enregistrer'));
+    expect(onSave).toHaveBeenCalledWith(MAX_DAILY_GLASSES);
+  });
+
+  it('borne « + 500 ml » au maximum du jour', () => {
+    const { onSave } = setup({ value: MAX_DAILY_GLASSES - 1 });
+
+    fireEvent.press(screen.getByTestId('chip-half-litre'));
+    fireEvent.press(screen.getByText('Enregistrer'));
+    expect(onSave).toHaveBeenCalledWith(MAX_DAILY_GLASSES);
   });
 
   it('repart du total serveur à chaque ouverture', () => {

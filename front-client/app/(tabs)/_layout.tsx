@@ -11,12 +11,10 @@ import {
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import FontAwesome from '@expo/vector-icons/FontAwesome';
 import Fontisto from '@expo/vector-icons/Fontisto';
 import AntDesign from '@expo/vector-icons/AntDesign';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useAuth } from '../../context/AuthContext';
-import { isEnabled } from '@/config/featureFlags';
 import { makeStyles, px, useTheme } from '@/theme';
 
 // Liste des tabs avec leurs informations
@@ -43,45 +41,14 @@ export default function TabLayout() {
   return (
     <>
       <Tabs
-            screenOptions={({ route }) => {
-          const name = route.name as string;
-
-          // headerTitle: per tab
-          let headerTitle = '';
-          switch (name) {
-            case 'pauseActive':       headerTitle = 'Exercices';         break;
-            case 'my-space':           headerTitle = 'Mon espace';           break;
-            default:                  headerTitle = '';                 break;
-          }
-
-          /*
-           * headerRight : l'accueil n'a plus de bandeau natif — il porte son
-           * propre en-tête (logo et série). La pastille de profil qui s'y
-           * trouvait est désormais atteinte depuis « Mon espace ».
-           */
-          const headerRight = () => {
-              if (name === 'my-space') {
-                if (!isEnabled('asyncConsultation')) return null;
-                return (
-                  <TouchableOpacity
-                    onPress={() => router.push('/teleconsultation/async-request')}
-                    style={{ marginRight: 16 }}
-                  >
-                    <FontAwesome name="send" size={24} color={theme.colors.accent} />
-                  </TouchableOpacity>
-                );
-              }
-
-              // Default: rien
-              return null;
-            };
+            screenOptions={() => {
           return {
-            headerTitle,
-            headerTitleAlign: 'center',
-            headerRight,
-            headerBackground: () => <View style={styles.headerBg} />,
-            headerTintColor: theme.colors.ink,
-            headerTitleStyle: styles.headerTitle,
+            /*
+             * Aucun onglet n'affiche de bandeau natif : chaque écran porte son
+             * propre titre, comme la maquette. Douleur et Mon espace gardaient
+             * une barre blanche, vide pour Douleur, qui détonnait sur le fond.
+             */
+            headerShown: false,
             // `.pa-tabbar` : barre claire, filet haut, actif en accent
             // contrasté. L'aplat vert et la pastille blanche de l'onglet actif
             // disparaissent au profit de la seule couleur, comme le design.
@@ -131,12 +98,6 @@ export default function TabLayout() {
                   return <Ionicons name={tab.icon} size={24} color={color} />;
                 }
               },
-              // L'accueil, Pause Active et Progression portent leur propre en-tête.
-              ...((tab.name === 'pauseActive' ||
-                tab.name === 'index' ||
-                tab.name === 'statsChart') && {
-                headerShown: false,
-              }),
             }}
           />
         ))}
@@ -211,16 +172,6 @@ const useStyles = makeStyles((theme) => ({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  headerBg: {
-    flex: 1,
-    backgroundColor: theme.colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.line,
-  },
-  headerTitle: {
-    ...theme.typography.h3,
-    color: theme.colors.ink,
   },
   modalOverlay: {
     flex: 1,

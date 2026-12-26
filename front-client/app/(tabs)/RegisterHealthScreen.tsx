@@ -93,6 +93,8 @@ export default function RegisterHealthScreen() {
   const [moment, setMoment] = useState<PainMoment | null>(null);
   const [savingPain, setSavingPain] = useState(false);
   const [error, setError] = useState('');
+  // Échec d'enregistrement, affiché dans la feuille ouverte.
+  const [saveError, setSaveError] = useState('');
 
   const [daily, setDaily] = useState<DailyCounters>(EMPTY_DAILY_COUNTERS);
   const [hydrationOpen, setHydrationOpen] = useState(false);
@@ -150,6 +152,7 @@ export default function RegisterHealthScreen() {
       setLevel(existing?.level ?? 5);
       setDescription(existing?.desc ?? '');
       setMoment(existing?.moment ?? null);
+      setSaveError('');
       setZone(nextZone);
     },
     [painByZone],
@@ -158,6 +161,7 @@ export default function RegisterHealthScreen() {
   const savePain = useCallback(async () => {
     if (!zone) return;
     setSavingPain(true);
+    setSaveError('');
     try {
       /**
        * L'utilisateur n'est plus transmis dans le corps de requête : l'API le
@@ -176,10 +180,9 @@ export default function RegisterHealthScreen() {
         [zone]: { level, desc: description, moment },
       }));
       setZone(null);
-      setError('');
     } catch (err) {
       console.error(err);
-      setError("L'enregistrement de la douleur a échoué.");
+      setSaveError("L'enregistrement de la douleur a échoué.");
     } finally {
       setSavingPain(false);
     }
@@ -187,6 +190,7 @@ export default function RegisterHealthScreen() {
 
   const saveHydration = useCallback(async (glasses: number) => {
     setSavingHydration(true);
+    setSaveError('');
     try {
       const { data } = await api.put('/health/hydration/today', { glasses });
       setDaily((current) => ({
@@ -199,7 +203,7 @@ export default function RegisterHealthScreen() {
       setHydrationOpen(false);
     } catch (err) {
       console.error(err);
-      setError("L'enregistrement de l'hydratation a échoué.");
+      setSaveError("L'enregistrement de l'hydratation a échoué.");
     } finally {
       setSavingHydration(false);
     }
@@ -257,7 +261,7 @@ export default function RegisterHealthScreen() {
           <StatTile
             testID="health-hydration"
             label="Hydratation"
-            value={String(counterDisplay(daily.hydration))}
+            value={String(daily.hydration.done)}
             unit={`/ ${daily.hydration.goal}`}
             icon={<Ionicons name="water-outline" size={px(16)} color={theme.colors.accent} />}
             action={
@@ -265,7 +269,10 @@ export default function RegisterHealthScreen() {
                 accessibilityLabel="Enregistrer un verre"
                 variant="soft"
                 size={26}
-                onPress={() => setHydrationOpen(true)}
+                onPress={() => {
+                  setSaveError('');
+                  setHydrationOpen(true);
+                }}
               >
                 <Ionicons name="add" size={px(13)} color={theme.colors.accent} />
               </IconButton>
@@ -363,13 +370,15 @@ export default function RegisterHealthScreen() {
         onClose={() => setZone(null)}
         onSave={savePain}
         saving={savingPain}
+        error={saveError}
       />
 
       <HydrationSheet
         visible={hydrationOpen}
-        value={counterDisplay(daily.hydration)}
+        value={daily.hydration.done}
         goal={daily.hydration.goal}
         saving={savingHydration}
+        error={saveError}
         onClose={() => setHydrationOpen(false)}
         onSave={saveHydration}
       />

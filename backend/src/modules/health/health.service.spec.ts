@@ -9,6 +9,7 @@ import { Repository } from 'typeorm';
 import { PainInputDto } from './dto/pain-input.dto';
 import {
   DAILY_HYDRATION_GOAL,
+  DAILY_HYDRATION_MAX,
   DAILY_PAUSE_GOAL,
   GLASS_SIZE,
 } from './daily-goals';
@@ -432,14 +433,25 @@ describe('HealthService', () => {
       expect(mockHydrationRecordRepository.delete).not.toHaveBeenCalled();
     });
 
-    it("borne la valeur reçue à l'objectif journalier", async () => {
+    it("accepte un total au-delà de l'objectif", async () => {
+      mockHydrationRecordRepository.find.mockResolvedValue([]);
+
+      const result = await service.setDailyHydration(8, user);
+
+      expect(result).toEqual({ done: 8, goal: DAILY_HYDRATION_GOAL });
+      expect(mockHydrationRecordRepository.save.mock.calls[0][0]).toHaveLength(
+        8,
+      );
+    });
+
+    it('borne la valeur reçue au plafond de saisie', async () => {
       mockHydrationRecordRepository.find.mockResolvedValue([]);
 
       const result = await service.setDailyHydration(42, user);
 
-      expect(result.done).toBe(DAILY_HYDRATION_GOAL);
+      expect(result.done).toBe(DAILY_HYDRATION_MAX);
       expect(mockHydrationRecordRepository.save.mock.calls[0][0]).toHaveLength(
-        DAILY_HYDRATION_GOAL,
+        DAILY_HYDRATION_MAX,
       );
     });
   });
@@ -514,6 +526,28 @@ describe('HealthService', () => {
       expect(year.pain.points).toHaveLength(12);
       expect(year.pain.trend).toBeNull();
       expect(year.week.activeDays).toBe(0);
+    });
+  });
+  describe('getGoals', () => {
+    it("lit les pauses terminées de l'utilisateur et en déduit les objectifs", async () => {
+      const user = { id: UUID_A } as User;
+      mockActivityRepository.find.mockResolvedValue([
+        {
+          id: UUID_B,
+          createdAt: new Date(2026, 11, 14, 9),
+          metadata: JSON.stringify({ exerciceId: UUID_C }),
+        },
+      ]);
+
+      const result = await service.getGoals(user, new Date(2026, 11, 16, 15));
+
+      const where = mockActivityRepository.find.mock.calls[0][0].where;
+      expect(where.user).toEqual({ id: UUID_A });
+      expect(where.type).toBe(ActivityType.PAUSE_COMPLETED);
+      expect(result.week.done).toBe(1);
+      expect(
+        result.badges.find((entry) => entry.id === 'explorer')?.progress,
+      ).toBe(1);
     });
   });
 });

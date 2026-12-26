@@ -12,6 +12,13 @@ export const DAILY_PAUSE_GOAL = 5;
 export const DAILY_HYDRATION_GOAL = 5;
 
 /**
+ * Plus grand total saisissable, soit 5 litres. L'objectif n'est pas une limite :
+ * ce plafond écarte seulement les erreurs de saisie. L'app applique le même
+ * (`MAX_DAILY_GLASSES`).
+ */
+export const DAILY_HYDRATION_MAX = 20;
+
+/**
  * Un « verre » de la maquette vaut 25 cl ; c'est la taille enregistrée par la
  * saisie rapide d'hydratation, à côté des tailles de bouteille (33cl, 50cl…)
  * que propose l'ancien sélecteur.

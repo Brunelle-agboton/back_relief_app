@@ -1,4 +1,12 @@
-export const painLocations =  [
+/**
+ * Zones acceptées à la saisie d'une douleur.
+ *
+ * Elles doivent contenir, au caractère près, chaque nom envoyé par la
+ * silhouette de l'app (`BodyMapBack`, `BodyMapFront`). Vingt noms différaient
+ * par un accent, une majuscule ou un tiret, et leur saisie était refusée. Les
+ * anciennes graphies sont conservées, faute de savoir si elles sont en usage.
+ */
+export const painLocations = [
       "Abdos",
       "Avant-bras",
       "Biceps",
@@ -54,5 +62,26 @@ export const painLocations =  [
       "Quadriceps Droit",
       "Quadriceps-Gauche",
       "Bicesps Femoral Droit",
-      "Bicesps Femoral Gauche"
+      "Bicesps Femoral Gauche",
+      // Graphies envoyées par la silhouette
+      "Deltoïde Droit",
+      "Fessier Gauche",
+      "Grand Dorsal Gauche",
+      "Grand Dorsal Droit",
+      "Grand Rond Droit",
+      "Grand Rond Gauche",
+      "Long Extenseur",
+      "Mollet Droit",
+      "Mollet Gauche",
+      "Pied Droit",
+      "Pied Gauche",
+      "Tibiat Droit-1",
+      "Tibiat Droit",
+      "Tibiat Gauche-1",
+      "Tibiat Gauche",
+      "Deltoïde Droit Lateral",
+      "Deltoïde Gauche Lateral",
+      "Supinateur-Droit",
+      "Quadriceps Gauche",
+      "Triceps Droit",
 ];

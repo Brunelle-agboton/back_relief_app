@@ -6,6 +6,7 @@ import { useWindowInsets } from '@/components/AppFrame';
 import { makeStyles, px, useTheme } from '@/theme';
 
 import { Button, MIN_HIT_TARGET } from './Button';
+import { FormMessage } from './FormMessage';
 import { Text } from './Text';
 
 const useStyles = makeStyles((theme) => ({
@@ -100,6 +101,11 @@ export interface BottomSheetProps {
   onSave?: () => void;
   saveLabel?: string;
   saving?: boolean;
+  /**
+   * Échec de l'enregistrement. Affiché dans la feuille : un message posé sur
+   * l'écran resterait caché derrière elle.
+   */
+  error?: string;
   children?: React.ReactNode;
   testID?: string;
 }
@@ -119,6 +125,7 @@ export function BottomSheet({
   onSave,
   saveLabel = 'Enregistrer',
   saving = false,
+  error,
   children,
   testID,
 }: BottomSheetProps) {
@@ -175,6 +182,8 @@ export function BottomSheet({
           >
             {children}
           </ScrollView>
+
+          <FormMessage message={error} testID="sheet-error" />
 
           {onSave ? (
             <Button

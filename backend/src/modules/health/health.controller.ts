@@ -101,6 +101,13 @@ export class HealthController {
     );
   }
 
+  /** Objectifs de la semaine, badges et points de l'onglet Objectifs. */
+  @Get('goals')
+  async goals(@Req() req: AuthenticatedRequest) {
+    const user = await this.userService.findOne(req.user.userId);
+    return this.healthService.getGoals(user);
+  }
+
   /** Règle le total d'hydratation du jour (compteur absolu de la maquette). */
   @Put('hydration/today')
   async setDailyHydration(

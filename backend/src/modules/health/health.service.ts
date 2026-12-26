@@ -9,6 +9,7 @@ import { Activity, ActivityType } from '../activity/entities/activity.entity';
 import { Exercise } from '../exercise/entities/exercise.entity';
 import { parseActivityMetadata } from '../activity/activity-metadata';
 import { PainMoment, isPainMoment } from './pain-moments';
+import { computeGoals } from './goals';
 import {
   ProgressRange,
   averagePerBucket,
@@ -23,6 +24,7 @@ import {
 } from './progress';
 import {
   DAILY_HYDRATION_GOAL,
+  DAILY_HYDRATION_MAX,
   DAILY_PAUSE_GOAL,
   GLASS_SIZE,
   dayKey,
@@ -212,7 +214,7 @@ export class HealthService {
   async setDailyHydration(glasses: number, user: User) {
     const target = Math.max(
       0,
-      Math.min(Math.trunc(glasses), DAILY_HYDRATION_GOAL),
+      Math.min(Math.trunc(glasses), DAILY_HYDRATION_MAX),
     );
     const { start, end } = dayRange();
 
@@ -318,5 +320,23 @@ export class HealthService {
         goal: DAILY_HYDRATION_GOAL,
       },
     };
+  }
+  /**
+   * Objectifs et badges : déduits de l'historique des pauses terminées,
+   * sans rien stocker (voir `goals.ts`).
+   */
+  async getGoals(user: User, now: Date = new Date()) {
+    const pauses = await this.actRepo.find({
+      where: { user: { id: user.id }, type: ActivityType.PAUSE_COMPLETED },
+      select: { id: true, createdAt: true, metadata: true },
+      order: { createdAt: 'ASC' },
+    });
+    return computeGoals(
+      pauses.map((activity) => ({
+        at: activity.createdAt,
+        exerciseId: parseActivityMetadata(activity.metadata).exerciceId,
+      })),
+      now,
+    );
   }
 }

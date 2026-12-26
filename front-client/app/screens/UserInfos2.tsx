@@ -74,7 +74,14 @@ export default function UserInfos2() {
         return;
       }
       try {
-        const { data } = await api.get(`user/me/${parseInt(userId, 10)}`);
+        /*
+         * Le profil est lu sur `GET /user/me`, qui tire l'utilisateur du
+         * jeton. L'ancien appel passait `parseInt(userId)` dans l'URL : depuis
+         * que les identifiants sont des UUID, cela donnait `user/me/3` ou
+         * `user/me/NaN`, refusé par l'API (400), et l'écran n'affichait que
+         * son message d'erreur.
+         */
+        const { data } = await api.get('/user/me');
         setSexe(data.sexe ?? '');
         setAge(data.age != null ? String(data.age) : '');
         setTaille(data.taille != null ? String(data.taille) : '');
@@ -111,7 +118,8 @@ export default function UserInfos2() {
     } catch (e) {
       console.error(e);
       setError("L'enregistrement a échoué. Réessayez plus tard.");
-    } finally {
+      // Seulement en cas d'échec : au succès l'écran est en cours de retrait,
+      // et le redessiner pendant l'animation fait planter l'app sur Android.
       setSubmitting(false);
     }
   };

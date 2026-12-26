@@ -1,4 +1,7 @@
 import Svg, { Path } from 'react-native-svg';
+import { HitTestSvg } from './HitTestSvg';
+
+import { withPressRetention } from '@/utils/bodyMapPress';
 
 type BodyMapProps = {
     onSelect: (zone: string) => void;
@@ -35,7 +38,7 @@ export default function BodyMapFront({
    */
   const getColor = colorForLevel ?? defaultColorForLevel;
 
- const bodyPartProps: Record<string, { fill: string; onPress: () => void }> = {
+ const bodyPartProps = withPressRetention({
     abdos: {
       fill: pains['Abdos Lateral'] ? getColor(pains['Abdos Lateral'].level) : idleFill,
       onPress: () => onSelect('Abdos Lateral'),
@@ -112,8 +115,8 @@ export default function BodyMapFront({
       onPress: () => onSelect('Tronc'),
     },
     'supinateur-droit': {
-      fill: pains['Supinateur-Droit'] ? getColor(pains['Supinateur-Droit'].level) : idleFillStrong,
-      onPress: () => onSelect('Supinateur-Droit'),
+      fill: pains['Supinateur Droit'] ? getColor(pains['Supinateur Droit'].level) : idleFillStrong,
+      onPress: () => onSelect('Supinateur Droit'),
     },
     'supinateur-gauche': {
       fill: pains['Supinateur Gauche'] ? getColor(pains['Supinateur Gauche'].level) : idleFillStrong,
@@ -124,7 +127,7 @@ export default function BodyMapFront({
       onPress: () => onSelect('Pied Droit Anterieur'),
     },
     'pied-gauche-anterieur': {
-      fill: pains['Pied Gauche Anterieur'] ? getColor(pains['Pied Gauche '].level) : idleFillStrong,
+      fill: pains['Pied Gauche Anterieur'] ? getColor(pains['Pied Gauche Anterieur'].level) : idleFillStrong,
       onPress: () => onSelect('Pied Gauche Anterieur'),
     },
     'quadriceps-droit': {
@@ -160,11 +163,12 @@ export default function BodyMapFront({
       onPress: () => onSelect('Triceps Droit'),
     },
      'tibiat-anterieur-droit': {
-      fill: pains['Tibiat Droit'] ? getColor(pains['Tibiat Anterieur Droit'].level) : idleFill,
+      fill: pains['Tibiat Anterieur Droit'] ? getColor(pains['Tibiat Anterieur Droit'].level) : idleFill,
       onPress: () => onSelect('Tibiat Anterieur Droit'),
     },
-  };
+  });
    return (
+      <HitTestSvg accessibilityLabel="Silhouette : touchez une zone pour noter une douleur" testID="body-map-svg">
       <Svg width="222" height="352" viewBox="0 0 222 352" fill="none">
       <Path 
          id="quadriceps-gauche"
@@ -318,6 +322,7 @@ export default function BodyMapFront({
       stroke="white"
       {...bodyPartProps['triceps-gauche']}/>
       </Svg>
+      </HitTestSvg>
     );
 
 }
