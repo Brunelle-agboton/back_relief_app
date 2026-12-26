@@ -10,6 +10,7 @@ on:
       - deploy_on_play
       - secure_backend_for_prod
       - prepare_backend_deployment
+      - backend_deployment
   pull_request:
     branches: [main]
   # Lancement manuel depuis l'onglet Actions.
@@ -18,14 +19,14 @@ on:
 permissions:
   contents: read
 
-# Un nouveau push annule l'exécution précédente de la même branche.
-concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   build-and-test-backend:
     runs-on: ubuntu-latest
+    # Un nouveau push annule les tests en cours de la même branche. Réglé par
+    # job et non pour tout le workflow : un déploiement n'est jamais interrompu.
+    concurrency:
+      group: build-and-test-backend-${{ github.ref }}
+      cancel-in-progress: true
     timeout-minutes: 15
 
     defaults:
@@ -113,6 +114,11 @@ jobs:
 
   build-frontend:
     runs-on: ubuntu-latest
+    # Un nouveau push annule les tests en cours de la même branche. Réglé par
+    # job et non pour tout le workflow : un déploiement n'est jamais interrompu.
+    concurrency:
+      group: build-frontend-${{ github.ref }}
+      cancel-in-progress: true
     timeout-minutes: 20
 
     defaults:
@@ -138,3 +144,92 @@ jobs:
 
       - name: Run frontend tests
         run: npm test
+
+  # Construit l'image de production et la déploie avec le script réellement
+  # utilisé sur le serveur : première installation, puis mise à jour.
+  production-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: production-image-${{ github.ref }}
+      cancel-in-progress: true
+
+    env:
+      DEPLOY_BRANCH: ci-deploy
+      DEPLOY_PATH: /tmp/server
+      BACKUP_DIR: /tmp/backups
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Prepare a disposable server
+        run: |
+          git checkout -B "$DEPLOY_BRANCH"
+          git clone --branch "$DEPLOY_BRANCH" "file://$GITHUB_WORKSPACE" "$DEPLOY_PATH"
+          cat > "$DEPLOY_PATH/.env.prod" <<'EOF'
+          POSTGRES_USER=ci
+          POSTGRES_PASSWORD=ci_password
+          POSTGRES_DATABASE=back_relief_ci
+          JWT_SECRET=ci_only_not_a_real_secret
+          JWT_REFRESH_SECRET=ci_only_not_a_real_refresh_secret
+          PUBLIC_PRACTITIONER_EMAILS=
+          ONBOARDING_PRACTITIONER_EMAIL=
+          EOF
+
+      - name: First install
+        run: FIRST_INSTALL=1 DEPLOY_SHA="$(git rev-parse HEAD)" bash -s < deploy/deploy.sh
+
+      - name: Update with backup
+        run: |
+          DEPLOY_SHA="$(git rev-parse HEAD)" bash -s < deploy/deploy.sh
+          test -n "$(find "$BACKUP_DIR" -name '*.dump' -size +0)"
+
+      # Base vide et identifiants jetables : ces journaux peuvent être publics.
+      - name: Show deployment logs
+        if: failure()
+        run: tail -n 150 "$BACKUP_DIR"/logs/*.log
+
+  # Inactif tant que la variable de dépôt DEPLOY_ENABLED ne vaut pas `true` :
+  # sans environnement `production` protégé, GitHub en créerait un sans
+  # approbateur. Mise en service : deploy/README.md §8.
+  deploy-backend:
+    needs: [build-and-test-backend, build-frontend, production-image]
+    if: >-
+      github.event_name != 'pull_request' &&
+      github.ref == 'refs/heads/backend_deployment' &&
+      vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # L'approbation manuelle et les secrets sont portés par cet environnement.
+    environment: production
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Deploy over SSH
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_PORT: ${{ vars.SSH_PORT || '22' }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+        run: |
+          for name in SSH_HOST SSH_USER SSH_PRIVATE_KEY SSH_KNOWN_HOSTS DEPLOY_PATH; do
+            [ -n "${!name}" ] || { echo "::error::$name n'est pas défini dans l'environnement production"; exit 1; }
+          done
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          remote="$(printf 'DEPLOY_SHA=%q DEPLOY_PATH=%q bash -s' "$GITHUB_SHA" "$DEPLOY_PATH")"
+          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" \
+            -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o ServerAliveInterval=30 \
+            "$SSH_USER@$SSH_HOST" "$remote" < deploy/deploy.sh
+
+      - name: Remove SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
