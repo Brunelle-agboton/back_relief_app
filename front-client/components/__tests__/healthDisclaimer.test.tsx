@@ -33,14 +33,14 @@ describe('CONF-04 — avertissement santé', () => {
   });
 
   it("s'affiche au premier lancement", async () => {
-    render(<HealthDisclaimerGate />);
+    await render(<HealthDisclaimerGate />);
     expect(await screen.findByText(HEALTH_DISCLAIMER.title)).toBeTruthy();
     expect(screen.getByText(/ne remplace pas l’avis d’un professionnel de santé/)).toBeTruthy();
   });
 
   it('ne réapparaît plus une fois pris en compte', async () => {
-    const { unmount } = render(<HealthDisclaimerGate />);
-    fireEvent.press(await screen.findByText('J’ai compris'));
+    const { unmount } = await render(<HealthDisclaimerGate />);
+    await fireEvent.press(await screen.findByText('J’ai compris'));
 
     await waitFor(() =>
       expect(AsyncStorage.setItem).toHaveBeenCalledWith(
@@ -48,31 +48,31 @@ describe('CONF-04 — avertissement santé', () => {
         expect.any(String),
       ),
     );
-    unmount();
+    await unmount();
 
-    render(<HealthDisclaimerGate />);
+    await render(<HealthDisclaimerGate />);
     await waitFor(() => expect(AsyncStorage.getItem).toHaveBeenCalledTimes(2));
     expect(screen.queryByText(HEALTH_DISCLAIMER.title)).toBeNull();
   });
 
   it("s'affiche si le stockage est illisible", async () => {
     (AsyncStorage.getItem as jest.Mock).mockRejectedValueOnce(new Error('indisponible'));
-    render(<HealthDisclaimerGate />);
+    await render(<HealthDisclaimerGate />);
     expect(await screen.findByText(HEALTH_DISCLAIMER.title)).toBeTruthy();
   });
 
   it("ouvre l'avertissement complet", async () => {
-    render(<HealthDisclaimerGate />);
-    fireEvent.press(await screen.findByTestId('health-disclaimer-more'));
+    await render(<HealthDisclaimerGate />);
+    await fireEvent.press(await screen.findByTestId('health-disclaimer-more'));
     expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith(
       'https://api.example.test/legal/avertissement',
     );
   });
 
-  it('le rappel des écrans d’exercices renvoie à l’avertissement', () => {
-    render(<HealthDisclaimerNote />);
+  it('le rappel des écrans d’exercices renvoie à l’avertissement', async () => {
+    await render(<HealthDisclaimerNote />);
     expect(screen.getByText(HEALTH_DISCLAIMER.reminder)).toBeTruthy();
-    fireEvent.press(screen.getByText('Avertissement santé'));
+    await fireEvent.press(screen.getByText('Avertissement santé'));
     expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith(
       'https://api.example.test/legal/avertissement',
     );

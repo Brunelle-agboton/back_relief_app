@@ -52,7 +52,7 @@ const cardStyles = StyleSheet.create({
     borderRadius: 12,
   },
   overlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: '#000',
     opacity: 0.01,
   },

@@ -31,8 +31,8 @@ function Probe() {
 }
 
 describe('AppFrame', () => {
-  it('annule les marges dans le cadre et conserve celles de la fenêtre pour les modales', () => {
-    const { getByTestId } = render(
+  it('annule les marges dans le cadre et conserve celles de la fenêtre pour les modales', async () => {
+    const { getByTestId } = await render(
       <ThemeProvider>
         <AppFrame>
           <Probe />
@@ -42,8 +42,8 @@ describe('AppFrame', () => {
     expect(getByTestId('probe').props.children).toBe('0/0 24/48');
   });
 
-  it('retombe sur les marges locales hors du cadre', () => {
-    const { getByTestId } = render(<Probe />);
+  it('retombe sur les marges locales hors du cadre', async () => {
+    const { getByTestId } = await render(<Probe />);
     expect(getByTestId('probe').props.children).toBe('24/48 24/48');
   });
 });

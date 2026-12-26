@@ -8,25 +8,23 @@ import { getPauseSession } from '@/utils/pauseSession';
 const mockPost = jest.fn((..._args: unknown[]) => Promise.resolve({ data: {} }));
 const mockReplace = jest.fn();
 const mockBack = jest.fn();
-const mockListeners: ((event: unknown) => void)[] = [];
+type PreventCallback = (options: { repeat: () => void }) => void;
+const mockPrevention: { active: boolean; callback?: PreventCallback } = { active: false };
 let mockBlur: (() => void) | undefined;
 
-jest.mock('expo-router', () => {
-  const navigation = {
-    addListener: (_name: string, listener: (event: unknown) => void) => {
-      mockListeners.push(listener);
-      return () => undefined;
-    },
-    dispatch: jest.fn(),
-  };
-  return {
-    useRouter: () => ({ replace: mockReplace, back: mockBack }),
-    useLocalSearchParams: () => ({ pauseId: 'mur' }),
-    useNavigation: () => navigation,
-  };
-});
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ replace: mockReplace, back: mockBack }),
+  useLocalSearchParams: () => ({ pauseId: 'mur' }),
+  usePreventRemove: (active: boolean, callback: PreventCallback) => {
+    mockPrevention.active = active;
+    mockPrevention.callback = callback;
+    return () => {
+      mockPrevention.active = false;
+    };
+  },
+}));
 
-jest.mock('@react-navigation/native', () => ({
+jest.mock('expo-router/react-navigation', () => ({
   useFocusEffect: (effect: () => () => void) => {
     mockBlur = effect();
   },
@@ -85,12 +83,12 @@ jest.mock('expo-video', () => {
 });
 
 async function open() {
-  render(<PauseVideoScreen />);
+  await render(<PauseVideoScreen />);
   await act(async () => {});
 }
 async function press(testID: string) {
   await act(async () => {
-    fireEvent.press(screen.getByTestId(testID));
+    await fireEvent.press(screen.getByTestId(testID));
   });
 }
 async function emit(player: number, name: string, payload?: unknown) {
@@ -104,7 +102,7 @@ const posts = (type: string) =>
 beforeEach(() => {
   jest.clearAllMocks();
   mockPlayers.length = 0;
-  mockListeners.length = 0;
+  mockPrevention.active = false;
   jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
 });
 
@@ -163,10 +161,9 @@ describe('PauseVideoScreen', () => {
   it('suspend la vidéo pendant la confirmation de sortie, puis la reprend', async () => {
     await open();
     await press('video-play');
-    const event = { preventDefault: jest.fn(), data: { action: { type: 'GO_BACK' } } };
-    act(() => mockListeners.forEach((listener) => listener(event)));
+    expect(mockPrevention.active).toBe(true);
+    await act(() => mockPrevention.callback?.({ repeat: jest.fn() }));
 
-    expect(event.preventDefault).toHaveBeenCalled();
     expect(mockPlayers[0].pause).toHaveBeenCalledTimes(1);
     await press('quit-continue');
     expect(mockPlayers[0].play).toHaveBeenCalledTimes(2);
@@ -175,7 +172,7 @@ describe('PauseVideoScreen', () => {
   it('se met en pause quand on change d’onglet', async () => {
     await open();
     await press('video-play');
-    act(() => mockBlur?.());
+    await act(() => mockBlur?.());
     expect(mockPlayers[0].pause).toHaveBeenCalled();
     expect(screen.getByLabelText('Lancer la vidéo')).toBeTruthy();
   });

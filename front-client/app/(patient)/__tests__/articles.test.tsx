@@ -17,16 +17,16 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   setItem: jest.fn(() => Promise.resolve()),
 }));
 
-jest.unmock('@react-navigation/native');
+jest.unmock('expo-router/react-navigation');
 
 beforeEach(() => jest.clearAllMocks());
 
 describe('catalogue', () => {
-  it('ouvre l’article touché sur sa route, avec son identifiant', () => {
-    render(<ContentCatalog />);
+  it('ouvre l’article touché sur sa route, avec son identifiant', async () => {
+    await render(<ContentCatalog />);
 
     expect(screen.getByText('Hydratation')).toBeTruthy();
-    fireEvent.press(screen.getByTestId('article-110'));
+    await fireEvent.press(screen.getByTestId('article-110'));
 
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/screens/ArticleHydratation',
@@ -36,8 +36,8 @@ describe('catalogue', () => {
 });
 
 describe('ArticleView', () => {
-  it('affiche une affiche avec sa description', () => {
-    render(<ArticleView article={findArticle('5')} />);
+  it('affiche une affiche avec sa description', async () => {
+    await render(<ArticleView article={findArticle('5')} />);
 
     expect(screen.getByText('Pourquoi prendre des pauses actives ?')).toBeTruthy();
     expect(screen.getByTestId('article-poster').props.accessibilityLabel).toMatch(
@@ -45,24 +45,24 @@ describe('ArticleView', () => {
     );
   });
 
-  it('met en forme un article rédigé et ouvre ses sources', () => {
-    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
-    render(<ArticleView article={findArticle('109')} />);
+  it('met en forme un article rédigé et ouvre ses sources', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await render(<ArticleView article={findArticle('109')} />);
 
     expect(screen.getByText('Calcul basé sur le poids corporel')).toBeTruthy();
     expect(screen.getByText(/boire entre 1,3 litre et 2 litres/)).toBeTruthy();
 
-    fireEvent.press(screen.getByText('Cieau'));
+    await fireEvent.press(screen.getByText('Cieau'));
     expect(openURL).toHaveBeenCalledWith(expect.stringContaining('cieau.com'));
   });
 
-  it('affiche les sous-listes de l’article sur les moments où boire', () => {
-    render(<ArticleView article={findArticle('110')} />);
+  it('affiche les sous-listes de l’article sur les moments où boire', async () => {
+    await render(<ArticleView article={findArticle('110')} />);
     expect(screen.getByText(/Boire 200 à 300 ml toutes les 20 minutes/)).toBeTruthy();
   });
 
-  it('signale un article introuvable au lieu de rendre un écran vide', () => {
-    render(<ArticleView article={undefined} />);
+  it('signale un article introuvable au lieu de rendre un écran vide', async () => {
+    await render(<ArticleView article={undefined} />);
     expect(screen.getByText('Cet article est introuvable.')).toBeTruthy();
   });
 });

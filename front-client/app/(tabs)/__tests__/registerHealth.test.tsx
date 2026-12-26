@@ -16,7 +16,7 @@ jest.mock('@/services/api', () => ({
   baseURL: 'http://example.test/',
 }));
 
-jest.mock('@react-navigation/native', () => {
+jest.mock('expo-router/react-navigation', () => {
   const React = require('react');
   return {
     // Un écran testé en isolation n'a pas de navigateur : l'effet de focus
@@ -83,31 +83,31 @@ function pointInsideFirstZone(): { locationX: number; locationY: number } {
 
 describe('RegisterHealthScreen', () => {
   it('ne tombe pas sur un exercice nul renvoyé par une ancienne API', async () => {
-    render(<RegisterHealthScreen />);
+    await render(<RegisterHealthScreen />);
     await waitFor(() => expect(mockGet).toHaveBeenCalledWith('/health/pains-latest'));
     expect(screen.getByText('Votre bilan')).toBeTruthy();
   });
 
   it('ouvre la saisie de douleur quand on touche une zone', async () => {
-    render(<RegisterHealthScreen />);
+    await render(<RegisterHealthScreen />);
     await waitFor(() => expect(mockGet).toHaveBeenCalled());
 
     // La silhouette entière est une zone tactile : la zone touchée est
     // retrouvée d'après le point, les tracés SVG ne recevant pas le toucher
     // sur Android.
     await act(async () => {
-      fireEvent.press(screen.getByTestId('body-map-svg'), { nativeEvent: pointInsideFirstZone() });
+      await fireEvent.press(screen.getByTestId('body-map-svg'), { nativeEvent: pointInsideFirstZone() });
     });
 
     expect(screen.getByText('Quand ?')).toBeTruthy();
   });
 
   it('ne fait rien quand on touche à côté de la silhouette', async () => {
-    render(<RegisterHealthScreen />);
+    await render(<RegisterHealthScreen />);
     await waitFor(() => expect(mockGet).toHaveBeenCalled());
 
     await act(async () => {
-      fireEvent.press(screen.getByTestId('body-map-svg'), {
+      await fireEvent.press(screen.getByTestId('body-map-svg'), {
         nativeEvent: { locationX: 1, locationY: 1 },
       });
     });

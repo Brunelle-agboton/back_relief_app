@@ -28,7 +28,7 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   setItem: jest.fn(() => Promise.resolve()),
 }));
 
-jest.unmock('@react-navigation/native');
+jest.unmock('expo-router/react-navigation');
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -39,14 +39,14 @@ beforeEach(() => {
 
 describe('Mes informations', () => {
   it('lit le profil sur /user/me, sans identifiant dans l’URL', async () => {
-    render(<UserInfos2 />);
+    await render(<UserInfos2 />);
 
     await waitFor(() => expect(mockGet).toHaveBeenCalledWith('/user/me'));
     expect(mockGet.mock.calls[0][0]).not.toMatch(/NaN|user\/me\/\d/);
   });
 
   it('préremplit les champs avec le profil', async () => {
-    render(<UserInfos2 />);
+    await render(<UserInfos2 />);
 
     await waitFor(() => expect(screen.getByDisplayValue('34')).toBeTruthy());
     expect(screen.getByDisplayValue('1.68')).toBeTruthy();
@@ -58,7 +58,7 @@ describe('Mes informations', () => {
     jest.spyOn(console, 'error').mockImplementation(() => undefined);
     mockGet.mockRejectedValue(new Error('réseau'));
 
-    render(<UserInfos2 />);
+    await render(<UserInfos2 />);
 
     await waitFor(() =>
       expect(screen.getByText('Impossible de charger vos informations.')).toBeTruthy(),

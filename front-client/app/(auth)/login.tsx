@@ -1,5 +1,5 @@
 import { Link, useRouter } from 'expo-router';
-import { NavigationProp, useNavigation } from '@react-navigation/native';
+import { NavigationProp, useNavigation } from 'expo-router/react-navigation';
 import React, { useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 
@@ -9,7 +9,7 @@ import { makeStyles, px } from '@/theme';
 import { isEnabled } from '../../config/featureFlags';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
-import { saveToken } from '../../utils/storage';
+import { saveRefreshToken, saveToken } from '../../utils/storage';
 
 type RootStackParamList = {
   'screens/RegisterHealthScreen': undefined;
@@ -68,6 +68,8 @@ export default function LoginScreen() {
       // profil décodé : `authState` n'est pas encore à jour à cet instant.
       const user = login(token);
       await saveToken(token);
+      // Permet de prolonger la session quand le jeton d'accès expire.
+      if (res.data.refresh_token) await saveRefreshToken(res.data.refresh_token);
 
       // L'espace praticien n'est ouvert que si la feature est activée ;
       // sinon un praticien est renvoyé vers l'espace patient.

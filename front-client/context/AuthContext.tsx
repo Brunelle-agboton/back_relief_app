@@ -3,6 +3,7 @@ import * as SecureStore from 'expo-secure-store';
 import { jwtDecode } from 'jwt-decode';
 import { useRouter } from 'expo-router';
 import { setOnUnauthorized } from '../services/api';
+import { removeTokens } from '../utils/storage';
 
 type UserRole = 'user' | 'practitioner';
 
@@ -62,7 +63,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
 
   const logout = () => {
-    SecureStore.deleteItemAsync('auth_token').catch(() => {});
+    removeTokens().catch(() => {});
     setAuthState({ token: null, isAuthenticated: false, user: null });
     router.replace('/(auth)/login');
   };
@@ -82,7 +83,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       } catch {
         // Token absent, corrompu ou expiré : on repart de zéro
-        await SecureStore.deleteItemAsync('auth_token').catch(() => {});
+        await removeTokens().catch(() => {});
       } finally {
         setIsLoading(false);
       }

@@ -11,7 +11,7 @@ jest.mock('@/services/api', () => ({
   baseURL: 'http://example.test/',
 }));
 
-jest.mock('@react-navigation/native', () => {
+jest.mock('expo-router/react-navigation', () => {
   const React = require('react');
   return {
     useFocusEffect: (effect: () => void) => React.useEffect(effect, [effect]),
@@ -61,7 +61,7 @@ beforeEach(() => {
 
 describe('ProgressionScreen', () => {
   it('affiche l’assiduité, les pauses du mois et les tendances', async () => {
-    render(<ProgressionScreen />);
+    await render(<ProgressionScreen />);
 
     await waitFor(() => expect(screen.getByText('18')).toBeTruthy());
     expect(mockGet).toHaveBeenCalledWith('/health/progress', { params: { range: 'week' } });
@@ -73,11 +73,11 @@ describe('ProgressionScreen', () => {
   });
 
   it('recharge la courbe de douleur sur la période choisie', async () => {
-    render(<ProgressionScreen />);
+    await render(<ProgressionScreen />);
     await waitFor(() => expect(mockGet).toHaveBeenCalledTimes(1));
 
     await act(async () => {
-      fireEvent.press(screen.getByText('Mois'));
+      await fireEvent.press(screen.getByText('Mois'));
     });
 
     expect(mockGet).toHaveBeenLastCalledWith('/health/progress', {
@@ -88,10 +88,10 @@ describe('ProgressionScreen', () => {
   it('marque Récompenses « à faire »', async () => {
     // Objectifs était aussi marqué « à faire » : il est désormais rempli
     // (voir goals.test.tsx).
-    render(<ProgressionScreen />);
+    await render(<ProgressionScreen />);
     await waitFor(() => expect(mockGet).toHaveBeenCalled());
 
-    fireEvent.press(screen.getByText('Récompenses'));
+    await fireEvent.press(screen.getByText('Récompenses'));
     expect(screen.getByTestId('todo-rewards')).toBeTruthy();
     expect(screen.getByText('À faire')).toBeTruthy();
   });
@@ -101,7 +101,7 @@ describe('ProgressionScreen', () => {
       data: { ...payload(), pain: { range: 'week', points: [{ label: 'L', value: null }], trend: null } },
     });
 
-    render(<ProgressionScreen />);
+    await render(<ProgressionScreen />);
 
     await waitFor(() =>
       expect(screen.getByText('Aucune douleur notée sur cette période.')).toBeTruthy(),

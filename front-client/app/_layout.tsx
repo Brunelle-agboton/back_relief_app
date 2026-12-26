@@ -1,7 +1,7 @@
 import { initSentry, Sentry } from '../utils/sentry';
 import { HealthDisclaimerGate } from '@/components/HealthDisclaimerGate';
 import { notificationTarget } from '@/utils/notificationTarget';
-import { ThemeProvider as NavigationThemeProvider } from '@react-navigation/native';
+import { ThemeProvider as NavigationThemeProvider } from 'expo-router/react-navigation';
 
 initSentry();
 import {

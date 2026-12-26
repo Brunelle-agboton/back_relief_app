@@ -13,7 +13,7 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, replace: mockReplace, back: jest.fn() }),
 }));
 
-jest.mock('@react-navigation/native', () => {
+jest.mock('expo-router/react-navigation', () => {
   const React = require('react');
   return {
     useFocusEffect: (effect: () => void) => React.useEffect(effect, [effect]),
@@ -59,7 +59,7 @@ beforeEach(() => {
 
 describe('PauseTimeScreen', () => {
   it('propose un programme prêt à lancer, avec ses exercices', async () => {
-    render(<PauseTimeScreen />);
+    await render(<PauseTimeScreen />);
 
     await waitFor(() => expect(screen.getByText('Soulagement du bas du dos')).toBeTruthy());
     expect(screen.getByText('C’est l’heure de votre pause active !')).toBeTruthy();
@@ -68,10 +68,10 @@ describe('PauseTimeScreen', () => {
   });
 
   it('lance la pause avec les exercices du programme', async () => {
-    render(<PauseTimeScreen />);
+    await render(<PauseTimeScreen />);
     await waitFor(() => expect(screen.getByTestId('suggested-program')).toBeTruthy());
 
-    fireEvent.press(screen.getByTestId('pause-start'));
+    await fireEvent.press(screen.getByTestId('pause-start'));
 
     expect(getProgramLines()).toHaveLength(2);
     expect(mockPush).toHaveBeenCalledWith({
@@ -81,33 +81,33 @@ describe('PauseTimeScreen', () => {
   });
 
   it('reporte le rappel de la durée choisie, bornée de 5 à 60 minutes', async () => {
-    render(<PauseTimeScreen />);
+    await render(<PauseTimeScreen />);
     await waitFor(() => expect(screen.getByTestId('suggested-program')).toBeTruthy());
 
     expect(screen.getByTestId('snooze-value').props.children).toBe('15 min');
-    fireEvent.press(screen.getByLabelText('Reporter plus longtemps'));
+    await fireEvent.press(screen.getByLabelText('Reporter plus longtemps'));
     expect(screen.getByTestId('snooze-value').props.children).toBe('20 min');
-    for (let i = 0; i < 10; i += 1) fireEvent.press(screen.getByLabelText('Reporter moins longtemps'));
+    for (let i = 0; i < 10; i += 1) await fireEvent.press(screen.getByLabelText('Reporter moins longtemps'));
     expect(screen.getByTestId('snooze-value').props.children).toBe('5 min');
 
     await act(async () => {
-      fireEvent.press(screen.getByTestId('pause-snooze'));
+      await fireEvent.press(screen.getByTestId('pause-snooze'));
     });
     expect(mockSnooze).toHaveBeenCalledWith(5);
     expect(mockReplace).toHaveBeenCalledWith('/(tabs)');
   });
 
   it('renvoie au catalogue pour choisir un autre programme', async () => {
-    render(<PauseTimeScreen />);
+    await render(<PauseTimeScreen />);
     await waitFor(() => expect(screen.getByTestId('suggested-program')).toBeTruthy());
 
-    fireEvent.press(screen.getByTestId('pause-other'));
+    await fireEvent.press(screen.getByTestId('pause-other'));
     expect(mockReplace).toHaveBeenCalledWith('/(tabs)/pauseActive');
   });
 
   it('désactive le lancement quand aucun programme n’est disponible', async () => {
     mockGet.mockResolvedValue({ data: [] });
-    render(<PauseTimeScreen />);
+    await render(<PauseTimeScreen />);
 
     await waitFor(() =>
       expect(screen.getByText('Aucun programme n’est disponible pour le moment.')).toBeTruthy(),
