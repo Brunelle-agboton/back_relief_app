@@ -10,6 +10,16 @@ const useStyles = makeStyles((theme) => ({
     width: '100%',
     borderRadius: theme.radius.lg,
     backgroundColor: theme.colors.surface,
+    overflow: 'hidden',
+  },
+  /**
+   * Le cadre porte les proportions, l'image le remplit. Posées sur l'image,
+   * elles étaient ignorées : React Native donne à une image embarquée la
+   * hauteur de son fichier, et l'affiche se perdait dans un cadre trop haut.
+   */
+  image: {
+    width: '100%',
+    height: '100%',
   },
   heading: {
     marginTop: theme.spacing.xs,
@@ -152,23 +162,27 @@ export function ArticleView({ article }: { article: Article | undefined }) {
       <Text variant="h1">{article.title}</Text>
 
       {article.poster ? (
-        <Image
-          source={article.poster.source}
-          style={[styles.media, { aspectRatio: article.poster.aspectRatio }]}
-          resizeMode="contain"
-          accessible
-          accessibilityLabel={article.poster.alt}
-          testID="article-poster"
-        />
+        <View style={[styles.media, { aspectRatio: article.poster.aspectRatio }]}>
+          <Image
+            source={article.poster.source}
+            style={styles.image}
+            resizeMode="contain"
+            accessible
+            accessibilityLabel={article.poster.alt}
+            testID="article-poster"
+          />
+        </View>
       ) : null}
 
       {article.hero ? (
-        <Image
-          source={article.hero.source}
-          style={[styles.media, { aspectRatio: article.hero.aspectRatio }]}
-          resizeMode="contain"
-          accessible={false}
-        />
+        <View style={[styles.media, { aspectRatio: article.hero.aspectRatio }]}>
+          <Image
+            source={article.hero.source}
+            style={styles.image}
+            resizeMode="contain"
+            accessible={false}
+          />
+        </View>
       ) : null}
 
       {(article.blocks ?? []).map((block, index) => (

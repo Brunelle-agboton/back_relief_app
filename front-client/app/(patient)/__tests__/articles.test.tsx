@@ -45,6 +45,13 @@ describe('ArticleView', () => {
     );
   });
 
+  it('ne laisse pas l’affiche prendre la hauteur de son fichier', async () => {
+    await render(<ArticleView article={findArticle('0')} />);
+
+    // Sans hauteur explicite, le cadre mesurait 1168 points et semblait vide.
+    expect(screen.getByTestId('article-poster')).toHaveStyle({ width: '100%', height: '100%' });
+  });
+
   it('met en forme un article rédigé et ouvre ses sources', async () => {
     const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     await render(<ArticleView article={findArticle('109')} />);
