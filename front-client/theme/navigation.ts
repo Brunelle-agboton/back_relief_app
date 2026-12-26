@@ -1,5 +1,5 @@
-import { DarkTheme, DefaultTheme } from '@react-navigation/native';
-import type { Theme as NavigationTheme } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme } from 'expo-router/react-navigation';
+import type { Theme as NavigationTheme } from 'expo-router/react-navigation';
 
 import type { Theme } from './types';
 

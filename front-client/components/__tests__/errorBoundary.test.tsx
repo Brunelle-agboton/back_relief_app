@@ -15,7 +15,7 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   setItem: jest.fn(() => Promise.resolve()),
 }));
 
-jest.unmock('@react-navigation/native');
+jest.unmock('expo-router/react-navigation');
 
 let mockShouldThrow = true;
 
@@ -32,8 +32,8 @@ describe('ErrorBoundary', () => {
     jest.spyOn(console, 'error').mockImplementation(() => undefined);
   });
 
-  it("affiche l'écran de repli et signale l'erreur", () => {
-    render(
+  it("affiche l'écran de repli et signale l'erreur", async () => {
+    await render(
       <ErrorBoundary>
         <Fragile />
       </ErrorBoundary>,
@@ -43,15 +43,15 @@ describe('ErrorBoundary', () => {
     expect(mockCapture).toHaveBeenCalledWith(expect.any(Error), expect.any(Object));
   });
 
-  it('rend le contenu quand on réessaie après correction', () => {
-    render(
+  it('rend le contenu quand on réessaie après correction', async () => {
+    await render(
       <ErrorBoundary>
         <Fragile />
       </ErrorBoundary>,
     );
 
     mockShouldThrow = false;
-    fireEvent.press(screen.getByTestId('error-retry'));
+    await fireEvent.press(screen.getByTestId('error-retry'));
     expect(screen.getByText('contenu rétabli')).toBeTruthy();
   });
 });

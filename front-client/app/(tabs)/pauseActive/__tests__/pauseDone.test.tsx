@@ -25,7 +25,7 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   setItem: jest.fn(() => Promise.resolve()),
 }));
 
-jest.unmock('@react-navigation/native');
+jest.unmock('expo-router/react-navigation');
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -38,7 +38,7 @@ describe('PauseDoneScreen', () => {
     recordCompletedExercise({ id: 'a', title: 'Étirement cervical', seconds: 30 });
     recordCompletedExercise({ id: 'b', title: 'Rotation du tronc', seconds: 45 });
 
-    render(<PauseDoneScreen />);
+    await render(<PauseDoneScreen />);
 
     expect(screen.getByText('Bravo !')).toBeTruthy();
     expect(screen.getByTestId('done-duration').props.children).toBe('1:15');
@@ -51,19 +51,19 @@ describe('PauseDoneScreen', () => {
     );
   });
 
-  it('reste lisible quand aucun exercice n’a été validé', () => {
-    render(<PauseDoneScreen />);
+  it('reste lisible quand aucun exercice n’a été validé', async () => {
+    await render(<PauseDoneScreen />);
 
     expect(screen.getByTestId('done-duration').props.children).toBe('0:00');
     expect(screen.queryByText('Exercices effectués')).toBeNull();
   });
 
-  it("n'affiche ni points ni partage, faute de les gérer", () => {
+  it("n'affiche ni points ni partage, faute de les gérer", async () => {
     // Plutôt qu'un substitut inventé, l'écran ne montre que ce qu'il sait.
     startPauseSession();
     recordCompletedExercise({ id: 'a', title: 'Étirement cervical', seconds: 30 });
 
-    render(<PauseDoneScreen />);
+    await render(<PauseDoneScreen />);
 
     expect(screen.queryByText(/points?/i)).toBeNull();
     expect(screen.queryByText(/partager/i)).toBeNull();

@@ -14,7 +14,7 @@ import {
 import { PainSheet } from '@/components/PainSheet';
 import { defaultAmbiance, getTheme } from '@/theme';
 
-jest.unmock('@react-navigation/native');
+jest.unmock('expo-router/react-navigation');
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
   multiGet: jest.fn(() => Promise.resolve([])),
@@ -38,8 +38,8 @@ function flatten(style: unknown): Record<string, unknown> {
 }
 
 describe('Tag', () => {
-  it('affiche la durée sur la surface du thème', () => {
-    render(<Tag label="45 s" testID="tag" />);
+  it('affiche la durée sur la surface du thème', async () => {
+    await render(<Tag label="45 s" testID="tag" />);
     expect(screen.getByText('45 s')).toBeTruthy();
     expect(flatten(screen.getByTestId('tag').props.style).backgroundColor).toBe(
       theme.colors.surface,
@@ -48,9 +48,9 @@ describe('Tag', () => {
 });
 
 describe('Heart', () => {
-  it('nomme ce qu’il met en favori', () => {
+  it('nomme ce qu’il met en favori', async () => {
     const onPress = jest.fn();
-    const { rerender } = render(
+    const { rerender } = await render(
       <Heart active={false} onPress={onPress} label="Rotation du tronc" testID="heart" />,
     );
 
@@ -60,10 +60,10 @@ describe('Heart', () => {
     expect(heart.props.accessibilityLabel).toBe('Ajouter Rotation du tronc aux favoris');
     expect(heart.props.accessibilityState.selected).toBe(false);
 
-    fireEvent.press(heart);
+    await fireEvent.press(heart);
     expect(onPress).toHaveBeenCalled();
 
-    rerender(
+    await rerender(
       <Heart active onPress={onPress} label="Rotation du tronc" testID="heart" />,
     );
     expect(screen.getByTestId('heart').props.accessibilityLabel).toBe(
@@ -73,42 +73,42 @@ describe('Heart', () => {
 });
 
 describe('Ring', () => {
-  it('expose l’avancement et borne les valeurs hors échelle', () => {
-    const { rerender } = render(<Ring value={0.25} accessibilityLabel="Minuteur" />);
+  it('expose l’avancement et borne les valeurs hors échelle', async () => {
+    const { rerender } = await render(<Ring value={0.25} accessibilityLabel="Minuteur" />);
     expect(screen.getByLabelText('Minuteur').props.accessibilityValue).toEqual({
       min: 0,
       max: 100,
       now: 25,
     });
 
-    rerender(<Ring value={4} accessibilityLabel="Minuteur" />);
+    await rerender(<Ring value={4} accessibilityLabel="Minuteur" />);
     expect(screen.getByLabelText('Minuteur').props.accessibilityValue.now).toBe(100);
 
-    rerender(<Ring value={Number.NaN} accessibilityLabel="Minuteur" />);
+    await rerender(<Ring value={Number.NaN} accessibilityLabel="Minuteur" />);
     expect(screen.getByLabelText('Minuteur').props.accessibilityValue.now).toBe(0);
   });
 });
 
 describe('ExStep', () => {
-  it('annonce le rang, le titre et l’état', () => {
-    render(<ExStep index={2} title="Rotation du tronc" duration="45 s" done testID="step" />);
+  it('annonce le rang, le titre et l’état', async () => {
+    await render(<ExStep index={2} title="Rotation du tronc" duration="45 s" done testID="step" />);
 
     expect(screen.getByTestId('step').props.accessibilityLabel).toBe(
       'Exercice 2, Rotation du tronc, 45 s, terminé',
     );
   });
 
-  it('montre le numéro tant que l’exercice n’est pas fait', () => {
-    render(<ExStep index={3} title="Assis-Debout" />);
+  it('montre le numéro tant que l’exercice n’est pas fait', async () => {
+    await render(<ExStep index={3} title="Assis-Debout" />);
     expect(screen.getByText('3')).toBeTruthy();
   });
 });
 
 describe('MediaFrame', () => {
-  it('pose l’aplat teinté même sans illustration', () => {
+  it('pose l’aplat teinté même sans illustration', async () => {
     // C'est le substitut de la maquette : l'écran reste juste sans vidéo
     // ni image.
-    render(<MediaFrame height={86} tint="t3" testID="media" />);
+    await render(<MediaFrame height={86} tint="t3" testID="media" />);
     expect(flatten(screen.getByTestId('media').props.style).backgroundColor).toBe(
       theme.colors.tints.t3,
     );
@@ -116,10 +116,10 @@ describe('MediaFrame', () => {
 });
 
 describe('ExTile', () => {
-  it('lance l’exercice sans que le cœur ne déclenche la vignette', () => {
+  it('lance l’exercice sans que le cœur ne déclenche la vignette', async () => {
     const onPress = jest.fn();
     const onToggleFavorite = jest.fn();
-    render(
+    await render(
       <ExTile
         title="Assis-Debout"
         duration="45 s"
@@ -131,23 +131,23 @@ describe('ExTile', () => {
       />,
     );
 
-    fireEvent.press(screen.getByLabelText('Ajouter Assis-Debout aux favoris'));
+    await fireEvent.press(screen.getByLabelText('Ajouter Assis-Debout aux favoris'));
     expect(onToggleFavorite).toHaveBeenCalledTimes(1);
     expect(onPress).not.toHaveBeenCalled();
 
-    fireEvent.press(screen.getByTestId('tile'));
+    await fireEvent.press(screen.getByTestId('tile'));
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  it('n’affiche pas de cœur sans gestionnaire de favori', () => {
-    render(<ExTile title="Assis-Debout" testID="tile" />);
+  it('n’affiche pas de cœur sans gestionnaire de favori', async () => {
+    await render(<ExTile title="Assis-Debout" testID="tile" />);
     expect(screen.queryByLabelText(/favoris/)).toBeNull();
   });
 });
 
 describe('ProgramTile', () => {
-  it('annonce le titre et le sous-titre', () => {
-    render(
+  it('annonce le titre et le sous-titre', async () => {
+    await render(
       <ProgramTile
         title="Soulagement du bas du dos"
         meta="5 exercices · 8 min"
@@ -163,23 +163,23 @@ describe('ProgramTile', () => {
 });
 
 describe('SearchField', () => {
-  it('n’affiche la croix d’effacement que lorsqu’il y a du texte', () => {
+  it('n’affiche la croix d’effacement que lorsqu’il y a du texte', async () => {
     const onChangeText = jest.fn();
-    const { rerender } = render(
+    const { rerender } = await render(
       <SearchField value="" onChangeText={onChangeText} testID="search" />,
     );
     expect(screen.queryByLabelText('Effacer la recherche')).toBeNull();
 
-    rerender(<SearchField value="yoga" onChangeText={onChangeText} testID="search" />);
-    fireEvent.press(screen.getByLabelText('Effacer la recherche'));
+    await rerender(<SearchField value="yoga" onChangeText={onChangeText} testID="search" />);
+    await fireEvent.press(screen.getByLabelText('Effacer la recherche'));
     expect(onChangeText).toHaveBeenCalledWith('');
   });
 });
 
 describe('PainSheet', () => {
-  const setup = (props: Partial<React.ComponentProps<typeof PainSheet>> = {}) => {
+  const setup = async (props: Partial<React.ComponentProps<typeof PainSheet>> = {}) => {
     const onSave = jest.fn();
-    render(
+    await render(
       <PainSheet
         visible
         zone="Lombaires"
@@ -197,36 +197,36 @@ describe('PainSheet', () => {
     return { onSave };
   };
 
-  it('conserve la note et le champ de description', () => {
+  it('conserve la note et le champ de description', async () => {
     // Contrainte métier : la silhouette nommée et la description restent.
-    setup();
+    await setup();
 
     expect(screen.getByText('Lombaires')).toBeTruthy();
     expect(screen.getByText('7')).toBeTruthy();
     expect(screen.getByDisplayValue('Tire au réveil')).toBeTruthy();
   });
 
-  it('colore la note selon le palier du thème', () => {
-    setup({ level: 2 });
+  it('colore la note selon le palier du thème', async () => {
+    await setup({ level: 2 });
     expect(flatten(screen.getByTestId('pain-level').props.style).color).toBe(
       theme.colors.goodDeep,
     );
   });
 
-  it('propose les trois moments sans en présélectionner', () => {
+  it('propose les trois moments sans en présélectionner', async () => {
     // Un relevé antérieur au champ ne porte pas de moment : le présélectionner
     // inventerait une donnée de santé.
     const onChangeMoment = jest.fn();
-    setup({ onChangeMoment });
+    await setup({ onChangeMoment });
 
     expect(screen.getByText('Quand ?')).toBeTruthy();
-    fireEvent.press(screen.getByText('Après'));
+    await fireEvent.press(screen.getByText('Après'));
     expect(onChangeMoment).toHaveBeenCalledWith('apres');
   });
 
-  it('enregistre depuis la feuille', () => {
-    const { onSave } = setup();
-    fireEvent.press(screen.getByText('Enregistrer'));
+  it('enregistre depuis la feuille', async () => {
+    const { onSave } = await setup();
+    await fireEvent.press(screen.getByText('Enregistrer'));
     expect(onSave).toHaveBeenCalled();
   });
 });

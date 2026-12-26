@@ -1,5 +1,5 @@
-import { useNavigation, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { usePreventRemove, useRouter } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 
 interface PauseExitOptions {
   /** Vrai dès qu'un exercice a été lancé : quitter demande alors confirmation. */
@@ -21,9 +21,10 @@ export interface PauseExit {
 }
 
 /**
- * Confirmation avant de quitter une pause commencée. L'événement
- * `beforeRemove` couvre le bouton « Retour » de l'écran, mais aussi le
- * retour Android et le geste de retour d'iOS. La lecture est suspendue le
+ * Confirmation avant de quitter une pause commencée.
+ * `usePreventRemove` couvre le bouton « Retour » de l'écran, mais aussi le
+ * retour Android et le geste de retour d'iOS. (Il remplace l'événement
+ * `beforeRemove`, qu'expo-router n'émet plus depuis le SDK 58.) La lecture est suspendue le
  * temps de la question, puis reprend si l'on continue.
  */
 export function usePauseExit({
@@ -32,30 +33,22 @@ export function usePauseExit({
   setRunning,
   onQuit,
 }: PauseExitOptions): PauseExit {
-  const navigation = useNavigation();
   const router = useRouter();
   const [visible, setVisible] = useState(false);
-  const leavingRef = useRef(false);
-  const pendingRef = useRef<unknown>(null);
+  const [leaving, setLeaving] = useState(false);
+  const repeatRef = useRef<(() => void) | null>(null);
   const resumeRef = useRef(false);
 
-  // Lu par l'écouteur de navigation, abonné une seule fois.
-  const latest = useRef({ inProgress, running, setRunning, onQuit });
-  latest.current = { inProgress, running, setRunning, onQuit };
+  const latest = useRef({ setRunning, onQuit });
+  latest.current = { setRunning, onQuit };
 
-  useEffect(
-    () =>
-      navigation.addListener('beforeRemove', (event) => {
-        if (leavingRef.current || !latest.current.inProgress) return;
-        event.preventDefault();
-        pendingRef.current = event.data.action;
-        // Un second retour pendant la question ne doit pas oublier la reprise.
-        resumeRef.current = resumeRef.current || latest.current.running;
-        latest.current.setRunning(false);
-        setVisible(true);
-      }),
-    [navigation],
-  );
+  const disablePrevention = usePreventRemove(inProgress && !leaving, ({ repeat }) => {
+    repeatRef.current = repeat;
+    // Un second retour pendant la question ne doit pas oublier la reprise.
+    resumeRef.current = resumeRef.current || running;
+    setRunning(false);
+    setVisible(true);
+  });
 
   const resume = useCallback(() => {
     setVisible(false);
@@ -63,18 +56,20 @@ export function usePauseExit({
     resumeRef.current = false;
   }, []);
 
+  // `disablePrevention` agit tout de suite : une navigation lancée dans la
+  // foulée passe, sans attendre le rendu qui suit `setLeaving`.
+  const allowLeave = useCallback(() => {
+    setLeaving(true);
+    disablePrevention();
+  }, [disablePrevention]);
+
   const quit = useCallback(() => {
-    leavingRef.current = true;
+    allowLeave();
     setVisible(false);
     latest.current.onQuit?.();
-    const action = pendingRef.current;
-    if (action) navigation.dispatch(action as Parameters<typeof navigation.dispatch>[0]);
+    if (repeatRef.current) repeatRef.current();
     else router.back();
-  }, [navigation, router]);
-
-  const allowLeave = useCallback(() => {
-    leavingRef.current = true;
-  }, []);
+  }, [allowLeave, router]);
 
   return { visible, resume, quit, allowLeave };
 }

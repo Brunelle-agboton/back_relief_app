@@ -6,7 +6,7 @@ jest.mock('expo-router', () => ({
   useRouter: jest.fn(),
 }));
 
-jest.mock('@react-navigation/native', () => ({
+jest.mock('expo-router/react-navigation', () => ({
   useNavigation: jest.fn(() => ({
     navigate: jest.fn(),
   })),
@@ -22,30 +22,30 @@ describe('step1', () => {
     (require('expo-router').useRouter as jest.Mock).mockReturnValue({ push: mockPush });
   });
 
-  it('affiche le titre et le logo', () => {
-    render(<RegisterStep1Screen />);
+  it('affiche le titre et le logo', async () => {
+    await render(<RegisterStep1Screen />);
     expect(screen.getByText('Créer un compte')).toBeTruthy();
     // Vérifie que l'image du logo est présente
     expect(screen.getByTestId('logo-image')).toBeTruthy();
   });
 
-  it('affiche une erreur si champs vides', () => {
-     render(<RegisterStep1Screen />);
+  it('affiche une erreur si champs vides', async () => {
+     await render(<RegisterStep1Screen />);
     const button = screen.getByText('Suivant');
 
-    fireEvent.press(button);
+    await fireEvent.press(button);
     expect(screen.getByText('Tous les champs sont obligatoires.')).toBeTruthy();
      expect(mockPush).not.toHaveBeenCalled();
   });
 
- it('navigue vers la page suivante si tous les champs sont remplis', () => {
-    render(<RegisterStep1Screen />);
+ it('navigue vers la page suivante si tous les champs sont remplis', async () => {
+    await render(<RegisterStep1Screen />);
 
-    fireEvent.changeText(screen.getByPlaceholderText("Nom d'utilisateur"), 'Brunelle');
-    fireEvent.changeText(screen.getByPlaceholderText('Email'), 'test@example.com');
-    fireEvent.changeText(screen.getByPlaceholderText('Mot de passe'), '123456');
+    await fireEvent.changeText(screen.getByPlaceholderText("Nom d'utilisateur"), 'Brunelle');
+    await fireEvent.changeText(screen.getByPlaceholderText('Email'), 'test@example.com');
+    await fireEvent.changeText(screen.getByPlaceholderText('Mot de passe'), '123456');
 
-    fireEvent.press(screen.getByText('Suivant'));
+    await fireEvent.press(screen.getByText('Suivant'));
 
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/register/step2',

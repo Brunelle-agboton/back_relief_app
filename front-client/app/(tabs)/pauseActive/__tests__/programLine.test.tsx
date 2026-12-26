@@ -9,35 +9,35 @@ const mockPost = jest.fn((..._args: unknown[]) => Promise.resolve({ data: {} }))
 const mockReplace = jest.fn();
 
 const mockBack = jest.fn();
-const mockDispatch = jest.fn();
-// Écouteurs `beforeRemove` enregistrés par l'écran, déclenchés à la main.
-const mockListeners: ((event: unknown) => void)[] = [];
+const mockRepeat = jest.fn();
+
+type PreventCallback = (options: { repeat: () => void }) => void;
+/** Dernier appel de `usePreventRemove` par l'écran. */
+const mockPrevention: { active: boolean; callback?: PreventCallback } = { active: false };
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ replace: mockReplace, push: jest.fn(), back: mockBack }),
   useLocalSearchParams: () => ({ currentStep: '0' }),
-  useNavigation: () => ({
-    addListener: (_name: string, listener: (event: unknown) => void) => {
-      mockListeners.push(listener);
-      return () => {
-        const index = mockListeners.indexOf(listener);
-        if (index >= 0) mockListeners.splice(index, 1);
-      };
-    },
-    dispatch: mockDispatch,
-  }),
+  usePreventRemove: (active: boolean, callback: PreventCallback) => {
+    mockPrevention.active = active;
+    mockPrevention.callback = callback;
+    return () => {
+      mockPrevention.active = false;
+    };
+  },
 }));
 
-/** Simule une sortie de l'écran (bouton retour, geste, retour Android). */
-function leaveScreen() {
-  const event = {
-    preventDefault: jest.fn(),
-    data: { action: { type: 'GO_BACK' } },
-  };
-  act(() => {
-    mockListeners.forEach((listener) => listener(event));
-  });
-  return event;
+/**
+ * Simule une sortie de l'écran (bouton retour, geste, retour Android) et dit
+ * si elle a été retenue. Le vrai routeur est exercé dans
+ * `hooks/__tests__/usePauseExit.test.tsx`.
+ */
+async function leaveScreen(): Promise<boolean> {
+  const prevented = mockPrevention.active;
+  if (prevented) {
+    await act(() => mockPrevention.callback?.({ repeat: mockRepeat }));
+  }
+  return prevented;
 }
 
 jest.mock('@/services/api', () => ({
@@ -52,7 +52,7 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   multiGet: jest.fn(() => Promise.resolve([])),
 }));
 
-jest.unmock('@react-navigation/native');
+jest.unmock('expo-router/react-navigation');
 
 const LINES = [
   { order: 1, duration: 3, exercise: { id: 'a', title: 'Étirement cervical', image: '', category: 'assis' } },
@@ -77,7 +77,7 @@ async function runTimer(seconds: number) {
 beforeEach(() => {
   jest.useFakeTimers();
   jest.clearAllMocks();
-  mockListeners.length = 0;
+  mockPrevention.active = false;
   setProgramLines(LINES as never);
 });
 
@@ -87,7 +87,7 @@ afterEach(() => {
 
 describe('ProgramLineScreen', () => {
   it("n'offre pas de sortie tant qu'aucun exercice n'est réalisé", async () => {
-    render(<ProgramLineScreen />);
+    await render(<ProgramLineScreen />);
     await act(async () => {});
 
     expect(screen.queryByTestId('timer-end')).toBeNull();
@@ -95,10 +95,10 @@ describe('ProgramLineScreen', () => {
   });
 
   it('affiche « Pause terminée » dès que le premier exercice est réalisé', async () => {
-    render(<ProgramLineScreen />);
+    await render(<ProgramLineScreen />);
     await act(async () => {});
 
-    fireEvent.press(screen.getByTestId('timer-play'));
+    await fireEvent.press(screen.getByTestId('timer-play'));
     await runTimer(3);
 
     // L'exercice est enregistré au moment où le décompte atteint zéro, sans
@@ -107,86 +107,86 @@ describe('ProgramLineScreen', () => {
     expect(screen.getByText('Pause terminée')).toBeTruthy();
     expect(getPauseSession().map((entry) => entry.title)).toEqual(['Étirement cervical']);
 
-    fireEvent.press(screen.getByTestId('timer-end'));
+    await fireEvent.press(screen.getByTestId('timer-end'));
     expect(mockReplace).toHaveBeenCalledWith('/(tabs)/pauseActive/PauseDoneScreen');
   });
 
   it('enchaîne les exercices avec les flèches', async () => {
-    render(<ProgramLineScreen />);
+    await render(<ProgramLineScreen />);
     await act(async () => {});
 
     expect(screen.getByText('Étirement cervical')).toBeTruthy();
-    fireEvent.press(screen.getByLabelText('Exercice suivant'));
+    await fireEvent.press(screen.getByLabelText('Exercice suivant'));
     expect(screen.getByText('Rotation du tronc')).toBeTruthy();
-    fireEvent.press(screen.getByLabelText('Exercice précédent'));
+    await fireEvent.press(screen.getByLabelText('Exercice précédent'));
     expect(screen.getByText('Étirement cervical')).toBeTruthy();
   });
 
   it("n'enregistre pas deux fois un exercice refait", async () => {
-    render(<ProgramLineScreen />);
+    await render(<ProgramLineScreen />);
     await act(async () => {});
 
-    fireEvent.press(screen.getByTestId('timer-play'));
+    await fireEvent.press(screen.getByTestId('timer-play'));
     await runTimer(3);
-    fireEvent.press(screen.getByLabelText('Exercice suivant'));
-    fireEvent.press(screen.getByLabelText('Exercice précédent'));
-    fireEvent.press(screen.getByTestId('timer-play'));
+    await fireEvent.press(screen.getByLabelText('Exercice suivant'));
+    await fireEvent.press(screen.getByLabelText('Exercice précédent'));
+    await fireEvent.press(screen.getByTestId('timer-play'));
     await runTimer(3);
 
     expect(completedPosts()).toHaveLength(1);
   });
   describe('confirmation de sortie', () => {
     it('laisse partir sans question tant que rien n’a commencé', async () => {
-      render(<ProgramLineScreen />);
+      await render(<ProgramLineScreen />);
       await act(async () => {});
 
-      const event = leaveScreen();
-      expect(event.preventDefault).not.toHaveBeenCalled();
+      const prevented = await leaveScreen();
+      expect(prevented).toBe(false);
       expect(screen.queryByText('Quitter la pause ?')).toBeNull();
     });
 
     it('demande confirmation une fois la pause lancée, et la reprend si l’on continue', async () => {
-      render(<ProgramLineScreen />);
+      await render(<ProgramLineScreen />);
       await act(async () => {});
 
-      fireEvent.press(screen.getByTestId('timer-play'));
+      await fireEvent.press(screen.getByTestId('timer-play'));
       await runTimer(1);
-      const event = leaveScreen();
+      const prevented = await leaveScreen();
 
-      expect(event.preventDefault).toHaveBeenCalled();
+      expect(prevented).toBe(true);
       expect(screen.getByText('Quitter la pause ?')).toBeTruthy();
       // Le minuteur est suspendu pendant la question.
       const frozen = screen.getByTestId('timer-clock').props.children;
       await runTimer(1);
       expect(screen.getByTestId('timer-clock').props.children).toBe(frozen);
 
-      fireEvent.press(screen.getByTestId('quit-continue'));
+      await fireEvent.press(screen.getByTestId('quit-continue'));
       await runTimer(1);
       expect(screen.getByTestId('timer-clock').props.children).not.toBe(frozen);
-      expect(mockDispatch).not.toHaveBeenCalled();
+      expect(mockRepeat).not.toHaveBeenCalled();
     });
 
     it('quitte vraiment sur « Quitter quand même »', async () => {
-      render(<ProgramLineScreen />);
+      await render(<ProgramLineScreen />);
       await act(async () => {});
 
-      fireEvent.press(screen.getByTestId('timer-play'));
-      leaveScreen();
-      fireEvent.press(screen.getByTestId('quit-confirm'));
+      await fireEvent.press(screen.getByTestId('timer-play'));
+      await leaveScreen();
+      await fireEvent.press(screen.getByTestId('quit-confirm'));
 
-      expect(mockDispatch).toHaveBeenCalledWith({ type: 'GO_BACK' });
+      expect(mockRepeat).toHaveBeenCalledTimes(1);
     });
 
     it('ne demande rien en allant au bilan de fin de séance', async () => {
-      render(<ProgramLineScreen />);
+      await render(<ProgramLineScreen />);
       await act(async () => {});
 
-      fireEvent.press(screen.getByTestId('timer-play'));
+      await fireEvent.press(screen.getByTestId('timer-play'));
       await runTimer(3);
-      fireEvent.press(screen.getByTestId('timer-end'));
-      const event = leaveScreen();
+      await fireEvent.press(screen.getByTestId('timer-end'));
+      const prevented = await leaveScreen();
 
-      expect(event.preventDefault).not.toHaveBeenCalled();
+      expect(prevented).toBe(false);
     });
   });
 });

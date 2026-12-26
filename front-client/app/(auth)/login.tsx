@@ -1,5 +1,5 @@
 import { Link, useRouter } from 'expo-router';
-import { NavigationProp, useNavigation } from '@react-navigation/native';
+import { NavigationProp, useNavigation } from 'expo-router/react-navigation';
 import React, { useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 

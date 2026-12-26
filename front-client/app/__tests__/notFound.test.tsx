@@ -15,14 +15,14 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   setItem: jest.fn(() => Promise.resolve()),
 }));
 
-jest.unmock('@react-navigation/native');
+jest.unmock('expo-router/react-navigation');
 
 describe('NotFoundScreen', () => {
-  it('explique la situation en français et ramène à l’accueil', () => {
-    render(<NotFoundScreen />);
+  it('explique la situation en français et ramène à l’accueil', async () => {
+    await render(<NotFoundScreen />);
 
     expect(screen.getByText('Page introuvable')).toBeTruthy();
-    fireEvent.press(screen.getByTestId('not-found-home'));
+    await fireEvent.press(screen.getByTestId('not-found-home'));
     expect(mockReplace).toHaveBeenCalledWith('/');
   });
 });

@@ -36,9 +36,9 @@ describe('CONF-02 — suppression de compte', () => {
     jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   });
 
-  it('demande une confirmation avant toute suppression', () => {
-    render(<DeleteAccountScreen />);
-    fireEvent.press(screen.getByTestId('delete-account'));
+  it('demande une confirmation avant toute suppression', async () => {
+    await render(<DeleteAccountScreen />);
+    await fireEvent.press(screen.getByTestId('delete-account'));
 
     expect(Alert.alert).toHaveBeenCalledTimes(1);
     expect(api.delete).not.toHaveBeenCalled();
@@ -46,9 +46,9 @@ describe('CONF-02 — suppression de compte', () => {
 
   it('supprime le compte puis déconnecte immédiatement', async () => {
     (api.delete as jest.Mock).mockResolvedValue({ status: 204 });
-    render(<DeleteAccountScreen />);
+    await render(<DeleteAccountScreen />);
 
-    fireEvent.press(screen.getByTestId('delete-account'));
+    await fireEvent.press(screen.getByTestId('delete-account'));
     await confirmDeletion();
 
     expect(api.delete).toHaveBeenCalledWith('/user/me');
@@ -57,18 +57,18 @@ describe('CONF-02 — suppression de compte', () => {
 
   it("reste connecté et affiche une erreur si l'API échoue", async () => {
     (api.delete as jest.Mock).mockRejectedValue(new Error('network'));
-    render(<DeleteAccountScreen />);
+    await render(<DeleteAccountScreen />);
 
-    fireEvent.press(screen.getByTestId('delete-account'));
+    await fireEvent.press(screen.getByTestId('delete-account'));
     await confirmDeletion();
 
     await waitFor(() => expect(screen.getByTestId('delete-account-error')).toBeTruthy());
     expect(mockLogout).not.toHaveBeenCalled();
   });
 
-  it('est atteignable depuis les réglages', () => {
-    render(<UserProfileScreen />);
-    fireEvent.press(screen.getByTestId('row-delete-account'));
+  it('est atteignable depuis les réglages', async () => {
+    await render(<UserProfileScreen />);
+    await fireEvent.press(screen.getByTestId('row-delete-account'));
     expect(mockPush).toHaveBeenCalledWith('/screens/DeleteAccountScreen');
   });
 });
@@ -80,14 +80,14 @@ describe('CONF-03 / CONF-04 — pages légales depuis les réglages', () => {
     ['row-privacy', 'https://api.example.test/legal/confidentialite'],
     ['row-terms', 'https://api.example.test/legal/cgu'],
     ['row-disclaimer', 'https://api.example.test/legal/avertissement'],
-  ])('%s ouvre la page publique %s', (testID, url) => {
-    render(<UserProfileScreen />);
-    fireEvent.press(screen.getByTestId(testID));
+  ])('%s ouvre la page publique %s', async (testID, url) => {
+    await render(<UserProfileScreen />);
+    await fireEvent.press(screen.getByTestId(testID));
     expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith(url);
   });
 
-  it("n'affiche plus aucune mention « Bientôt »", () => {
-    render(<UserProfileScreen />);
+  it("n'affiche plus aucune mention « Bientôt »", async () => {
+    await render(<UserProfileScreen />);
     expect(screen.queryByText('Bientôt')).toBeNull();
   });
 });

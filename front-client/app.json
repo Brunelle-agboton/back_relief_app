@@ -10,7 +10,6 @@
      "assetBundlePatterns": [
       "assets/**"
     ],
-    "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "back.relief.app",
@@ -19,7 +18,7 @@
       }
     },
     "android": {
-      "edgeToEdgeEnabled": true,
+      "predictiveBackGestureEnabled": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/logo.jpg",
         "backgroundColor": "#ffffff"
@@ -77,12 +76,11 @@
           "supportsPictureInPicture": false
         }
       ],
-      "./plugins/withLegacyBackHandling",
       [
         "expo-build-properties",
         {
           "android": {
-            "compileSdkVersion": 36,
+            "compileSdkVersion": 37,
             "targetSdkVersion": 36,
             "minSdkVersion": 24
           }

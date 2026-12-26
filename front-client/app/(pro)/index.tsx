@@ -1,7 +1,7 @@
 import React, { useMemo, useState, useEffect, useCallback, useRef  } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator, FlatList, RefreshControl, Alert, TouchableOpacity,  Animated 
 } from 'react-native';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from 'expo-router/react-navigation';
 import { useRouter } from 'expo-router';
 import { usePractitioner } from '@/context/PractitionerContext';
 import { useAuth } from '@/context/AuthContext';
@@ -78,7 +78,7 @@ export default function ProDashboard() {
               Animated.timing(value, { toValue: 1, duration: 300, useNativeDriver: true }),
               Animated.timing(value, { toValue: 0, duration: 380, useNativeDriver: true }),
             ]),
-            { resetBeforeIteration: true }  // important pour relancer proprement
+            { iterations: -1, resetBeforeIteration: true }  // important pour relancer proprement
           )
         );
         Animated.parallel(loops).start();

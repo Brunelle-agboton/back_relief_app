@@ -22,7 +22,7 @@ const TAB_ITEMS = [
   { name: 'index', title: 'Accueil', icon: 'house.fill', path: '/(tabs)/index' },
   { name: 'pauseActive', title: 'Paus\'active', icon: 'person-walking', path: '/(tabs)/pauseActive' },
   { name: 'RegisterHealthScreen', title: 'Douleur', icon: 'plus-a', path: '/(tabs)/RegisterHealthScreen' },
-  { name: 'statsChart', title: 'Progression', icon: 'linechart', path: '/(tabs)/statsChart'  },
+  { name: 'statsChart', title: 'Progression', icon: 'line-chart', path: '/(tabs)/statsChart'  },
   { name: 'my-space', title: 'Mon espace', icon: 'folder-sharp',  path: '/(tabs)/contenu' },
 ];
 
@@ -85,14 +85,16 @@ export default function TabLayout() {
             name={tab.name}
             options={{
               title: tab.title,
-              tabBarIcon: ({ color }) => {
+              tabBarIcon: ({ color: tint }) => {
+                // Les icônes attendent une chaîne ; nos teintes de barre en sont.
+                const color = tint as string;
                 if (tab.icon === 'house.fill') {
                   return <IconSymbol size={28} name={tab.icon} color={color} />;
                 }  else if (tab.icon === 'person-walking') {
                   return <FontAwesome6 name={tab.icon} size={24} color={color} />;
                 } else if (tab.icon === 'plus-a') {
                   return <Fontisto name={tab.icon} size={30} color={color} />;
-                }else if (tab.icon === 'linechart') {
+                }else if (tab.icon === 'line-chart') {
                   return <AntDesign name={tab.icon} size={24} color={color} />;
                 } else if (tab.icon === 'folder-sharp') {
                   return <Ionicons name={tab.icon} size={24} color={color} />;

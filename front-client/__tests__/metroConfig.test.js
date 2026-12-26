@@ -1,3 +1,9 @@
+/**
+ * Metro tourne sous Node : les dépendances doivent se résoudre avec les
+ * conditions d'export de Node, pas celles de React Native.
+ *
+ * @jest-environment node
+ */
 const { getSentryExpoConfig } = require('@sentry/react-native/metro');
 
 const config = require('../metro.config.js');

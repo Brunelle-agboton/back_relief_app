@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import React from 'react';
+import { processColor } from 'react-native';
 
 import BodyMapBack from '@/components/BodyMapBack';
 import BodyMapFront from '@/components/BodyMapFront';
@@ -16,7 +17,7 @@ type Node = { props: Record<string, any> };
 
 /** Tracés natifs des zones, dans l'ordre où ils sont dessinés. */
 function nativeZones(): Node[] {
-  return screen.UNSAFE_root.findAll(
+  return screen.container.queryAll(
     (node: any) => typeof node.type === 'string' && node.type === 'RNSVGPath',
   );
 }
@@ -49,10 +50,10 @@ function visiblePoint(index: number, all: string[]): { locationX: number; locati
  * (`HitTestSvg`) qui retrouve la zone d'après le point touché ; c'est ce
  * mécanisme que le test emprunte.
  */
-function pressEachZone(BodyMap: (typeof MAPS)[number][1], props: Record<string, unknown> = {}) {
+async function pressEachZone(BodyMap: (typeof MAPS)[number][1], props: Record<string, unknown> = {}) {
   const selected: (string | undefined)[] = [];
   let last: string | undefined;
-  const { unmount } = render(
+  const { unmount } = await render(
     <BodyMap
       onSelect={(zone: string) => {
         last = zone;
@@ -62,55 +63,56 @@ function pressEachZone(BodyMap: (typeof MAPS)[number][1], props: Record<string, 
   );
   const paths = nativeZones().map((node) => node.props.d as string);
   const surface = screen.getByTestId('body-map-svg');
-  paths.forEach((_, index) => {
+  for (let index = 0; index < paths.length; index += 1) {
     last = undefined;
-    fireEvent.press(surface, { nativeEvent: visiblePoint(index, paths) });
+    await fireEvent.press(surface, { nativeEvent: visiblePoint(index, paths) });
     selected.push(last);
-  });
-  unmount();
+  }
+  await unmount();
   return { paths, selected };
 }
 
 describe.each(MAPS)('silhouette de %s', (_name, BodyMap) => {
-  it('ouvre la zone touchée, pour chacune des zones', () => {
+  it('ouvre la zone touchée, pour chacune des zones', async () => {
     // Le test d'origine simulait l'appui sur chaque tracé, doigt légèrement
     // déplacé compris. Le toucher passe désormais par une seule zone
     // `Pressable`, qui tolère ce léger déplacement nativement.
-    const { paths, selected } = pressEachZone(BodyMap);
+    const { paths, selected } = await pressEachZone(BodyMap);
     expect(paths.length).toBeGreaterThan(20);
     selected.forEach((zone, index) => {
       expect({ index, zone: typeof zone }).toEqual({ index, zone: 'string' });
     });
   });
 
-  it('colore chaque zone notée sans tomber', () => {
-    const names = zoneNames(BodyMap);
+  it('colore chaque zone notée sans tomber', async () => {
+    const names = await zoneNames(BodyMap);
     for (const name of names) {
-      const { unmount } = render(
+      const { unmount } = await render(
         <BodyMap onSelect={jest.fn()} pains={{ [name]: { level: 7 } }} colorForLevel={() => '#ff0000'} />,
       );
-      const painted = screen.UNSAFE_root.findAll(
-        (node: any) => typeof node.props.d === 'string' && node.props.fill === '#ff0000',
+      const painted = screen.container.queryAll(
+        (node: any) =>
+          node.type === 'RNSVGPath' && node.props.fill?.payload === processColor('#ff0000'),
       );
       expect({ name, painted: painted.length > 0 }).toEqual({ name, painted: true });
-      unmount();
+      await unmount();
     }
   });
 
-  it('n’envoie que des zones acceptées par l’API et dotées d’un aperçu', () => {
+  it('n’envoie que des zones acceptées par l’API et dotées d’un aperçu', async () => {
     const read = (path: string) => readFileSync(join(__dirname, '../..', path), 'utf8');
     const quoted = (source: string) => [...source.matchAll(/["']([^"'\n]+)["']/g)].map((m) => m[1]);
     const api = quoted(read('../backend/src/utils/painLocations.ts').split('painLocations = [')[1]);
     const previews = quoted(read('utils/musclesData.ts').split('MuscleSVGs')[1].split('};')[0]);
 
-    const names = zoneNames(BodyMap);
+    const names = await zoneNames(BodyMap);
     expect(names.filter((name) => !api.includes(name))).toEqual([]);
     expect(names.filter((name) => !previews.includes(name))).toEqual([]);
   });
 });
 
-function zoneNames(BodyMap: (typeof MAPS)[number][1]): string[] {
-  const names = pressEachZone(BodyMap).selected.filter((zone): zone is string => Boolean(zone));
+async function zoneNames(BodyMap: (typeof MAPS)[number][1]): Promise<string[]> {
+  const names = (await pressEachZone(BodyMap)).selected.filter((zone): zone is string => Boolean(zone));
   // Garde-fou : une liste vide ferait passer les vérifications à vide.
   expect(names.length).toBeGreaterThan(20);
   return [...new Set(names)];
