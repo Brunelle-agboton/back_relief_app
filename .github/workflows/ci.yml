@@ -2,109 +2,139 @@ name: CI Pipeline
 
 on:
   push:
-    branches: [ test_and_ci, fixing_backend, backend_tests, deploy, deploy_on_play, secure_backend_for_prod ]
+    branches:
+      - test_and_ci
+      - fixing_backend
+      - backend_tests
+      - deploy
+      - deploy_on_play
+      - secure_backend_for_prod
+      - prepare_backend_deployment
   pull_request:
-    branches: [ main ]
+    branches: [main]
+  # Lancement manuel depuis l'onglet Actions.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Un nouveau push annule l'exécution précédente de la même branche.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-and-test-backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
+    defaults:
+      run:
+        working-directory: ./backend
+
+    # Valeurs jetables : la base vit le temps du job et n'est jamais exposée.
+    # Aucun secret du dépôt n'est requis, la CI ne dépend donc d'aucun réglage.
     env:
-      MODE: DEV 
+      MODE: DEV
+      PORT: 3000
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ci
+      POSTGRES_PASSWORD: ci_password
+      POSTGRES_DATABASE: back_relief_ci
+      POSTGRES_SSL_MODE: disable
+      # MODE=DEV : JWT_REFRESH_SECRET retombe sur JWT_SECRET (obligatoire en prod uniquement).
+      JWT_SECRET: ci_only_not_a_real_secret
+      # La CI n'a pas besoin du praticien de démonstration.
+      SEED_ON_BOOT: "false"
+      # DEP-01 : la CI joue les migrations plutôt que de compter sur
+      # `synchronize`, de sorte qu'une migration cassée soit détectée ici.
+      DB_SYNCHRONIZE: "false"
 
     services:
       postgres:
-        image: postgres
+        # Même version qu'en production (docker-compose.prod.yml).
+        image: postgres:16.10-bookworm
         env:
-          POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
-          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
-          POSTGRES_DB: ${{ secrets.POSTGRES_DATABASE }}
-          PGDATA: customDataFolder
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci_password
+          POSTGRES_DB: back_relief_ci
         ports:
           - 5432:5432
         options: >-
-          --health-cmd="pg_isready" --health-interval=10s --health-timeout=5s --health-retries=5
+          --health-cmd="pg_isready -U ci -d back_relief_ci"
+          --health-interval=10s --health-timeout=5s --health-retries=5
 
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v3
+      - name: Checkout code
+        uses: actions/checkout@v5
 
-    - name: Set up Node.js
-      uses: actions/setup-node@v3
-      with:
-        node-version: 20
+      # Même version majeure que l'image de production (backend/Dockerfile).
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
 
-    - name: Install backend dependencies
-      working-directory: ./backend
-      run: npm install
+      - name: Install backend dependencies
+        run: npm ci
 
-    - name: Build backend
-      working-directory: ./backend
-      run: npm run build
+      - name: Build backend
+        run: npm run build
 
-    - name: Create .env file
-      run: |
-        echo "MODE=DEV" >> backend/.env
-        echo "POSTGRES_HOST=localhost" >> backend/.env
-        echo "POSTGRES_PORT=5432" >> backend/.env
-        echo "POSTGRES_USER=${{ secrets.POSTGRES_USER }}" >> backend/.env
-        echo "POSTGRES_PASSWORD=${{ secrets.POSTGRES_PASSWORD }}" >> backend/.env
-        echo "POSTGRES_DATABASE=${{ secrets.POSTGRES_DATABASE }}" >> backend/.env
-        echo "JWT_SECRET=${{ secrets.JWT_SECRET }}" >> backend/.env
-        # MODE=DEV : JWT_REFRESH_SECRET retombe sur JWT_SECRET (obligatoire en prod uniquement).
-        # Seed désactivé : la CI n'a pas besoin du praticien de démonstration.
-        echo "SEED_ON_BOOT=false" >> backend/.env
-        echo "POSTGRES_SSL_MODE=disable" >> backend/.env
-        # DEP-01 : la CI joue les migrations plutôt que de compter sur
-        # `synchronize`, de sorte qu'une migration cassée soit détectée ici.
-        echo "DB_SYNCHRONIZE=false" >> backend/.env
+      - name: Run backend unit tests
+        run: npm run test
 
-    - name: Run database migrations
-      working-directory: ./backend
-      run: npm run migration:run
+      - name: Run database migrations
+        run: npm run migration:run
 
-    - name: Run backend unit tests
-      working-directory: ./backend
-      run: npm run test
+      # CONF-02 : seul un test contre une vraie base éprouve les règles
+      # ON DELETE dont dépend la suppression de compte.
+      - name: Run backend integration tests
+        run: npm run test:integration
 
-    # CONF-02 : seul un test contre une vraie base éprouve les règles
-    # ON DELETE dont dépend la suppression de compte.
-    - name: Run backend integration tests
-      working-directory: ./backend
-      run: npm run test:integration
+      - name: Run backend E2E tests
+        run: npm run test:e2e
 
-    - name: Healthcheck backend
-      working-directory: ./backend
-      run: |
-        node dist/main.js &
-        until curl --silent --fail http://localhost:3000/health; do sleep 2; done
-        echo "Backend is up"
-
-    - name: Run backend E2E tests
-      working-directory: ./backend
-      run: npm run test:e2e
+      - name: Healthcheck backend
+        run: |
+          node dist/main.js > api.log 2>&1 &
+          for _ in $(seq 1 30); do
+            if curl --silent --fail "http://localhost:$PORT/health"; then
+              echo " — Backend is up"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::Le backend ne répond pas sur /health après 60 s"
+          cat api.log
+          exit 1
 
   build-frontend:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        working-directory: ./front-client
 
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v3
+      - name: Checkout code
+        uses: actions/checkout@v5
 
-    - name: Set up Node.js
-      uses: actions/setup-node@v3
-      with:
-        node-version: 22
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: front-client/package-lock.json
 
-    - name: Install frontend dependencies
-      working-directory: ./front-client
-      run: npm ci
+      - name: Install frontend dependencies
+        run: npm ci
 
-    - name: Lint frontend code
-      working-directory: ./front-client
-      run: npx eslint "**/*.{js,jsx,ts,tsx}" --ignore-pattern index.js
+      - name: Lint frontend code
+        run: npm run lint
 
-    - name: Run frontend tests
-      working-directory: ./front-client
-      run: npm test
+      - name: Run frontend tests
+        run: npm test
