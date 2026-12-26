@@ -1,8 +1,9 @@
 import { Link, useRouter } from 'expo-router';
 import { NavigationProp, useNavigation } from 'expo-router/react-navigation';
 import React, { useState } from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
+import { BrandLogo } from '@/components/BrandLogo';
 import { Button, FormMessage, ScrollScreen, Text, TextField } from '@/components/ui';
 import { makeStyles, px } from '@/theme';
 
@@ -96,7 +97,7 @@ export default function LoginScreen() {
   return (
     <ScrollScreen centered>
       <View style={styles.logoBadge}>
-        <Image source={require('@/assets/images/icon.png')} style={styles.logo} />
+        <BrandLogo variant="icon" style={styles.logo} />
       </View>
 
       <View>

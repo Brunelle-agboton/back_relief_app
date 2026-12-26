@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
+import { BrandLogo } from '@/components/BrandLogo';
 import { Button, ScrollScreen, Text } from '@/components/ui';
 import { makeStyles, px } from '@/theme';
 
@@ -48,7 +49,7 @@ export default function Home() {
   return (
     <ScrollScreen centered>
       <View style={styles.badge}>
-        <Image source={require('@/assets/images/icon.png')} style={styles.logo} />
+        <BrandLogo variant="icon" style={styles.logo} />
       </View>
 
       <View style={styles.intro}>

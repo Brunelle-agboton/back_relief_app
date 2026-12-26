@@ -5,12 +5,11 @@ import { View } from 'react-native';
 import { makeStyles, useTheme } from '@/theme';
 
 const useStyles = makeStyles((theme) => ({
-  // Bandeau de la pile : surface du thème et liseré bas, comme `.pa-tabbar`.
+  // Bandeau de la pile : fond des pages, sans liseré — il se fond dans
+  // l'écran, comme les bandeaux du compte et des articles.
   headerBg: {
     flex: 1,
-    backgroundColor: theme.colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.line,
+    backgroundColor: theme.colors.bg,
   },
 }));
 
