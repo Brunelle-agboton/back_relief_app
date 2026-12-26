@@ -1,5 +1,6 @@
 import React from 'react';
 import { render, fireEvent, waitFor, screen } from '@testing-library/react-native';
+import { AxiosError, type AxiosResponse } from 'axios';
 
 
 // Mock des modules de navigation
@@ -107,16 +108,40 @@ describe('LoginScreen', () => {
     expect(mockReplace).not.toHaveBeenCalledWith('/(pro)');
   });
 
-  it('affiche une erreur si le login échoue', async () => {
-    (api.post as jest.Mock).mockRejectedValue(new Error('fail'));
-    await render(<LoginScreen />);
+  describe('en cas d’échec', () => {
+    /** Erreur telle qu'axios la lève, avec ou sans réponse du serveur. */
+    const axiosError = (status?: number, userMessage?: string) =>
+      Object.assign(
+        new AxiosError(
+          'fail',
+          undefined,
+          undefined,
+          undefined,
+          status ? ({ status } as AxiosResponse) : undefined,
+        ),
+        { userMessage },
+      );
 
-    await fireEvent.changeText(screen.getByPlaceholderText('Email'), 'john@mail.com');
-    await fireEvent.changeText(screen.getByPlaceholderText('Mot de passe'), 'badpass');
-    await fireEvent.press(screen.getByTestId('login-button')); // Use getByTestId
-    // On attend que le message d'erreur apparaisse
-    const errorMessage = await screen.findByText('Identifiants invalides');
-    expect(errorMessage).toBeTruthy();
-    expect(screen.getByTestId('login-button').props.accessibilityState.busy).toBe(false);
+    it.each([
+      ['identifiants refusés', axiosError(401), 'Email ou mot de passe incorrect.'],
+      [
+        'réseau coupé : message préparé par le client API',
+        axiosError(undefined, 'Connexion impossible. Vérifiez votre connexion internet.'),
+        'Connexion impossible. Vérifiez votre connexion internet.',
+      ],
+      ['erreur imprévue', new Error('fail'), 'Connexion impossible. Réessayez.'],
+    ])('%s', async (_cas, error, message) => {
+      (api.post as jest.Mock).mockRejectedValue(error);
+      await render(<LoginScreen />);
+
+      await fireEvent.changeText(screen.getByPlaceholderText('Email'), 'john@mail.com');
+      await fireEvent.changeText(screen.getByPlaceholderText('Mot de passe'), 'badpass');
+      await fireEvent.press(screen.getByTestId('login-button'));
+
+      expect(await screen.findByText(message)).toBeTruthy();
+      expect(mockReplace).not.toHaveBeenCalled();
+      // Le bouton redevient utilisable pour réessayer.
+      expect(screen.getByTestId('login-button').props.accessibilityState.busy).toBe(false);
+    });
   });
 });
