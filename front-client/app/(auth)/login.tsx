@@ -7,9 +7,12 @@ import { Button, FormMessage, ScrollScreen, Text, TextField } from '@/components
 import { makeStyles, px } from '@/theme';
 
 import { isEnabled } from '../../config/featureFlags';
+import { isAxiosError } from 'axios';
+
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 import { saveRefreshToken, saveToken } from '../../utils/storage';
+import { getErrorMessage } from '../../utils/errorMessage';
 
 type RootStackParamList = {
   'screens/RegisterHealthScreen': undefined;
@@ -79,8 +82,11 @@ export default function LoginScreen() {
         router.replace('/(tabs)');
       }
     } catch (e) {
-      console.log(e);
-      setError('Identifiants invalides');
+      if (isAxiosError(e) && e.response?.status === 401) {
+        setError('Email ou mot de passe incorrect.');
+      } else {
+        setError(getErrorMessage(e, 'Connexion impossible. Réessayez.'));
+      }
       // Seulement en cas d'échec : au succès l'écran est en cours de retrait,
       // et le redessiner pendant l'animation fait planter l'app sur Android.
       setSubmitting(false);

@@ -3,8 +3,11 @@ import { View, Pressable, Dimensions, TouchableOpacity, Text, StyleSheet, Scroll
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { CalendarList } from "react-native-calendars";
 import { formatDate } from '@/utils/availabilities';
+import { isAxiosError } from 'axios';
+
 import api from '@/services/api';
 import BackButton from '@/components/BackButton';
+import { getErrorMessage } from '@/utils/errorMessage';
 
 // Helper to group availabilities by date
 const groupAvailabilitiesByDate = (availabilities: any[]) => {
@@ -58,8 +61,8 @@ export default function RegisterProStepMeet() {
       try {
         const response = await api.get(`/practitioner-profile/by-email/ftantely@gmail.com`);
         setAvailabilities(response.data.availabilities);
-      } catch (e: any) {
-        setError(e.message || 'Failed to fetch availabilities.');
+      } catch (e) {
+        setError(getErrorMessage(e, 'Impossible de charger les créneaux. Réessayez plus tard.'));
       } finally {
         setIsLoading(false);
       }
@@ -101,11 +104,12 @@ export default function RegisterProStepMeet() {
     try {
       await api.post('/auth/register-practitioner', payload);
       router.replace('/(auth)/login');
-    } catch (e: any) {
-      console.error("Caught Error:", JSON.stringify(e.response?.data, null, 2));
-      const message = e.response?.data?.message || e.message;
-      const errorMessage = Array.isArray(message) ? message.join(', ') : message;
-      setError('Erreur lors de l\'inscription: ' + errorMessage);
+    } catch (e) {
+      if (isAxiosError(e) && e.response?.status === 400) {
+        setError('Vérifiez les informations saisies et réessayez.');
+      } else {
+        setError(getErrorMessage(e, "Erreur lors de l'inscription. Réessayez."));
+      }
     }
   };
 
