@@ -51,6 +51,13 @@ export function findVideoPause(id: string | undefined): VideoPause | undefined {
   return VIDEO_PAUSES.find((pause) => pause.id === id);
 }
 
+/** Aperçu d'un exercice vidéo désigné par son identifiant (« mur/1 »). */
+export function videoPosterUrl(exerciseId: string | undefined): string | undefined {
+  return VIDEO_PAUSES.flatMap((pause) => pause.exercises).find(
+    (exercise) => exercise.id === exerciseId,
+  )?.posterUrl;
+}
+
 /** « 3 exercices · 3 min · Mur ». */
 export function videoPauseMeta(pause: VideoPause): string {
   const seconds = pause.exercises.reduce((sum, exercise) => sum + exercise.seconds, 0);

@@ -1,5 +1,5 @@
 import { videoMediaUrl } from '@/config/videos';
-import { VIDEO_PAUSES, findVideoPause, videoPauseMeta } from '@/utils/videoPauses';
+import { VIDEO_PAUSES, findVideoPause, videoPauseMeta, videoPosterUrl } from '@/utils/videoPauses';
 
 describe('catalogue des pauses en vidéo', () => {
   it('contient 13 pauses de 3 exercices, aux identifiants uniques', () => {
@@ -14,6 +14,12 @@ describe('catalogue des pauses en vidéo', () => {
     expect(findVideoPause('bureau')?.category).toBe('debout');
     expect(findVideoPause('mix1')?.category).toBeUndefined();
     expect(findVideoPause('inconnue')).toBeUndefined();
+  });
+
+  it('retrouve l’aperçu d’un exercice', () => {
+    expect(videoPosterUrl('mur/2')).toMatch(/Recharge-au-mur\/2-Pompes-au-mur\.jpg$/);
+    expect(videoPosterUrl('mur/9')).toBeUndefined();
+    expect(videoPosterUrl(undefined)).toBeUndefined();
   });
 
   it('résume une pause', () => {

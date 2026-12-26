@@ -1,3 +1,5 @@
+import { VIDEO_EXERCISES, VideoExercise } from './video-exercises';
+
 /**
  * MET-11 : lecture défensive de `Activity.metadata`.
  *
@@ -9,6 +11,8 @@
 export interface ActivityMetadata {
   exerciceId?: string;
   lineOrder?: number;
+  /** Exercice d'une pause en vidéo, absent de la base (`metadata.videoId`). */
+  video?: VideoExercise;
 }
 
 const UUID_PATTERN =
@@ -32,7 +36,7 @@ export function parseActivityMetadata(
     return {};
   }
 
-  const { exerciceId, lineOrder } = parsed as Record<string, unknown>;
+  const { exerciceId, lineOrder, videoId } = parsed as Record<string, unknown>;
 
   /**
    * Depuis le passage des clés primaires en `uuid`, `exerciceId` alimente
@@ -48,5 +52,7 @@ export function parseActivityMetadata(
         ? exerciceId
         : undefined,
     lineOrder: typeof lineOrder === 'number' ? lineOrder : undefined,
+    video:
+      typeof videoId === 'string' ? VIDEO_EXERCISES.get(videoId) : undefined,
   };
 }
