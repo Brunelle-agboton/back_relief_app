@@ -1,12 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { QuitPauseDialog } from '@/components/QuitPauseDialog';
 import {
   Button,
   Chip,
-  Dialog,
   Dots,
   Heart,
   MediaFrame,
@@ -14,6 +14,7 @@ import {
   ScrollScreen,
   Text,
 } from '@/components/ui';
+import { usePauseExit } from '@/hooks/usePauseExit';
 import api, { baseURL } from '@/services/api';
 import { makeStyles, px, useTheme } from '@/theme';
 import { FAV_EXERCISES_KEY, loadFavorites, toggleFavorite } from '@/utils/favorites';
@@ -22,7 +23,6 @@ import { clearProgramLines, getProgramLines } from '@/utils/ProgramStore';
 import {
   formatClock,
   getPauseSession,
-  quitMessage,
   recordCompletedExercise,
   startPauseSession,
 } from '@/utils/pauseSession';
@@ -147,14 +147,6 @@ export default function ProgramLineScreen() {
   /** Vrai dès qu'un exercice a été lancé : quitter demande alors confirmation. */
   const [sessionStarted, setSessionStarted] = useState(false);
 
-  const navigation = useNavigation();
-  const [quitVisible, setQuitVisible] = useState(false);
-  /** Sortie autorisée : fin de séance, ou « Quitter quand même » confirmé. */
-  const leavingRef = useRef(false);
-  const pendingLeaveRef = useRef<unknown>(null);
-  const resumeAfterDialogRef = useRef(false);
-  const inProgressRef = useRef(false);
-
   // Chaque exercice repart de sa propre durée, minuteur à l'arrêt.
   useEffect(() => {
     const next = line?.duration ?? 60;
@@ -236,42 +228,13 @@ export default function ProgramLineScreen() {
     setRunning((current) => !current);
   }, [finished, logActivity]);
 
-  inProgressRef.current = sessionStarted || completedCount > 0;
-  // Lu par l'écouteur de navigation, abonné une seule fois.
-  const runningRef = useRef(running);
-  runningRef.current = running;
-
-  /**
-   * Confirmation avant de quitter une pause commencée. L'événement
-   * `beforeRemove` couvre le bouton « Retour » de l'écran, mais aussi le
-   * retour Android et le geste de retour d'iOS. Le minuteur est suspendu le
-   * temps de la question, puis reprend si l'on continue.
-   */
-  useEffect(() => {
-    const unsubscribe = navigation.addListener('beforeRemove', (event) => {
-      if (leavingRef.current || !inProgressRef.current) return;
-      event.preventDefault();
-      pendingLeaveRef.current = event.data.action;
-      resumeAfterDialogRef.current = runningRef.current;
-      setRunning(false);
-      setQuitVisible(true);
-    });
-    return unsubscribe;
-  }, [navigation]);
-
-  const continuePause = useCallback(() => {
-    setQuitVisible(false);
-    if (resumeAfterDialogRef.current) setRunning(true);
-  }, []);
-
-  const quitPause = useCallback(() => {
-    leavingRef.current = true;
-    setQuitVisible(false);
-    clearProgramLines();
-    const action = pendingLeaveRef.current;
-    if (action) navigation.dispatch(action as Parameters<typeof navigation.dispatch>[0]);
-    else router.back();
-  }, [navigation, router]);
+  const exit = usePauseExit({
+    inProgress: sessionStarted || completedCount > 0,
+    running,
+    setRunning,
+    onQuit: clearProgramLines,
+  });
+  const { allowLeave } = exit;
 
   const goToStep = useCallback(
     (next: number) => {
@@ -283,10 +246,10 @@ export default function ProgramLineScreen() {
 
   const endSession = useCallback(() => {
     // Fin de séance voulue : la confirmation de sortie ne doit pas s'ouvrir.
-    leavingRef.current = true;
+    allowLeave();
     clearProgramLines();
     router.replace('/(tabs)/pauseActive/PauseDoneScreen');
-  }, [router]);
+  }, [allowLeave, router]);
 
   /**
    * Un exercice est réalisé quand son décompte arrive à zéro : il est alors
@@ -493,33 +456,11 @@ export default function ProgramLineScreen() {
         </View>
       ) : null}
 
-      <Dialog
-        visible={quitVisible}
-        title="Quitter la pause ?"
-        message={quitMessage(completedCount, programLines.length, sessionStarted && !finished)}
-        icon={<Ionicons name="warning-outline" size={px(22)} color={theme.colors.danger} />}
-        iconTint="t4"
-        onDismiss={continuePause}
-        actions={
-          <>
-            <Button
-              title="Continuer la pause"
-              variant="primary"
-              block
-              onPress={continuePause}
-              testID="quit-continue"
-            />
-            <Button
-              title="Quitter quand même"
-              variant="ghost"
-              tone="danger"
-              block
-              onPress={quitPause}
-              testID="quit-confirm"
-            />
-          </>
-        }
-        testID="quit-dialog"
+      <QuitPauseDialog
+        exit={exit}
+        done={completedCount}
+        total={programLines.length}
+        currentUnfinished={sessionStarted && !finished}
       />
     </ScrollScreen>
   );

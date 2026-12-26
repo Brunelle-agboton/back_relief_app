@@ -70,6 +70,13 @@
         }
       ],
       "expo-secure-store",
+      [
+        "expo-video",
+        {
+          "supportsBackgroundPlayback": false,
+          "supportsPictureInPicture": false
+        }
+      ],
       "./plugins/withLegacyBackHandling",
       [
         "expo-build-properties",

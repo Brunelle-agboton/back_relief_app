@@ -30,6 +30,7 @@ import {
   tintForIndex,
 } from '@/utils/pauseActive';
 import { setProgramLines } from '@/utils/ProgramStore';
+import { VIDEO_PAUSES, videoPauseMeta, type VideoPause } from '@/utils/videoPauses';
 
 export const options = {
   headerShown: false,
@@ -155,6 +156,27 @@ export default function PauseActiveScreen() {
     return list.filter((program) => matchesQuery(query, program.title, program.description));
   }, [programsByCat, category, query]);
 
+  // Pauses en vidéo : catalogue embarqué, disponible même sans l'API.
+  const videoPauses = useMemo(
+    () =>
+      VIDEO_PAUSES.filter(
+        (pause) =>
+          (category === 'all' || pause.category === category) &&
+          matchesQuery(
+            query,
+            pause.title,
+            pause.theme,
+            ...pause.exercises.map((exercise) => exercise.title),
+          ),
+      ),
+    [category, query],
+  );
+
+  const favoriteVideoPauses = useMemo(
+    () => VIDEO_PAUSES.filter((pause) => favPrograms.includes(pause.favoriteId)),
+    [favPrograms],
+  );
+
   const favoriteExercises = useMemo(
     () =>
       (linesByCat.all ?? []).filter((line) =>
@@ -245,6 +267,29 @@ export default function PauseActiveScreen() {
     </View>
   );
 
+  const renderVideoPauses = (list: VideoPause[], keyPrefix: string) => (
+    <View style={styles.grid}>
+      {list.map((pause, index) => (
+        <View key={`${keyPrefix}-${pause.id}`} style={styles.gridCell}>
+          <ProgramTile
+            title={pause.title}
+            meta={videoPauseMeta(pause)}
+            tint={tintForIndex(index)}
+            favorite={favPrograms.includes(pause.favoriteId)}
+            onToggleFavorite={() => toggleProgram(pause.favoriteId)}
+            onPress={() =>
+              router.push({
+                pathname: '/(tabs)/pauseActive/PauseVideoScreen',
+                params: { pauseId: pause.id },
+              })
+            }
+            testID={`${keyPrefix}-${pause.id}`}
+          />
+        </View>
+      ))}
+    </View>
+  );
+
   return (
     <ScrollScreen>
       <Text variant="h1">Pause Active</Text>
@@ -277,6 +322,15 @@ export default function PauseActiveScreen() {
         </>
       ) : null}
 
+      {videoPauses.length > 0 ? (
+        <>
+          <View style={styles.sectionHeader}>
+            <Text variant="h2">Pauses en vidéo</Text>
+          </View>
+          {renderVideoPauses(videoPauses, 'video')}
+        </>
+      ) : null}
+
       <View style={styles.sectionHeader}>
         <Text variant="h2">Programmes</Text>
       </View>
@@ -288,12 +342,15 @@ export default function PauseActiveScreen() {
         </Text>
       )}
 
-      {favoritePrograms.length > 0 ? (
+      {favoritePrograms.length + favoriteVideoPauses.length > 0 ? (
         <>
           <View style={styles.sectionHeader}>
             <Text variant="h2">Mes programmes favoris</Text>
           </View>
-          {renderPrograms(favoritePrograms, 'fav-prog')}
+          {favoriteVideoPauses.length > 0
+            ? renderVideoPauses(favoriteVideoPauses, 'fav-video')
+            : null}
+          {favoritePrograms.length > 0 ? renderPrograms(favoritePrograms, 'fav-prog') : null}
         </>
       ) : null}
 

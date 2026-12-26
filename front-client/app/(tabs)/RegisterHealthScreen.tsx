@@ -31,12 +31,15 @@ import api, { baseURL } from '@/services/api';
 import { makeStyles, px, useTheme } from '@/theme';
 import { painTone } from '@/utils/painScale';
 import { tintForIndex } from '@/utils/pauseActive';
+import { videoPosterUrl } from '@/utils/videoPauses';
 import { MuscleSVGs } from '@/utils/musclesData';
 
 type CompletedExercise = {
   id: number | string;
   title: string;
-  image: string;
+  image?: string;
+  /** Exercice d'une pause en vidéo : son aperçu vient du stockage des vidéos. */
+  videoId?: string;
 };
 
 type PainByZone = Record<
@@ -335,24 +338,21 @@ export default function RegisterHealthScreen() {
         <>
           <Text variant="h2">Exercices réalisés</Text>
           <View style={styles.exercises}>
-            {uniqueExercises.map((exercise, index) => (
-              <View key={String(exercise.id)} style={styles.gridCell}>
-                <ExTile
-                  title={exercise.title}
-                  tint={tintForIndex(index)}
-                  source={
-                    exercise.image
-                      ? {
-                          uri: `${baseURL}images/pausesActives/${encodeURIComponent(
-                            exercise.image,
-                          )}`,
-                        }
-                      : undefined
-                  }
-                  testID={`done-${exercise.id}`}
-                />
-              </View>
-            ))}
+            {uniqueExercises.map((exercise, index) => {
+              const uri = exercise.image
+                ? `${baseURL}images/pausesActives/${encodeURIComponent(exercise.image)}`
+                : videoPosterUrl(exercise.videoId);
+              return (
+                <View key={String(exercise.id)} style={styles.gridCell}>
+                  <ExTile
+                    title={exercise.title}
+                    tint={tintForIndex(index)}
+                    source={uri ? { uri } : undefined}
+                    testID={`done-${exercise.id}`}
+                  />
+                </View>
+              );
+            })}
           </View>
         </>
       ) : null}
