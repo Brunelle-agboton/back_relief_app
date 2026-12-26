@@ -152,13 +152,14 @@ export default function LoginScreen() {
           </Text>
         </Pressable>
 
-        <Text variant="caption">ou</Text>
+      {/* <Text variant="caption">ou</Text>
 
         <Pressable onPress={() => navigation.navigate('register-pro/step1-infos')}>
           <Text variant="bodyStrong" color="accentDeep">
             Créer un compte professionnel
           </Text>
         </Pressable>
+        */}
       </View>
     </ScrollScreen>
   );
