@@ -46,6 +46,12 @@ describe('CONF-01 / CONF-02 — consentement et suppression de compte (base rée
       })
       .expect(201);
 
+    // La confirmation de l'adresse est éprouvée par account-email.int-spec.ts.
+    await db.query(
+      `UPDATE "user" SET "emailVerifiedAt" = now() WHERE email = $1`,
+      [email],
+    );
+
     const login = await request(app.getHttpServer())
       .post('/user/login')
       .send({ email, password: 'password123' })

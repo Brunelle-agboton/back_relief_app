@@ -120,8 +120,9 @@ export default function RegisterStep3Screen() {
       }
 
       router.push({
-        pathname: '/register/done',
+        pathname: '/verify-email',
         params: {
+          fromRegister: 'true',
           email: toText(email),
           age: toText(age),
           poids: toText(poids),

@@ -28,6 +28,10 @@ export class User {
   @Column({ unique: true })
   email: string;
 
+  /** Date de confirmation de l'adresse ; `null` interdit la connexion. */
+  @Column({ type: 'timestamptz', nullable: true })
+  emailVerifiedAt: Date | null;
+
   /**
    * SEC-01 : double protection du hash.
    *  - `select: false` : la colonne n'est jamais chargée par un find() ordinaire,

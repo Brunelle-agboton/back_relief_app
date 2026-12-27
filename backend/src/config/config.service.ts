@@ -2,6 +2,16 @@ import { TypeOrmModuleOptions } from '@nestjs/typeorm';
 
 require('dotenv').config();
 
+interface SmtpOptions {
+  host: string;
+  port: number;
+  secure: boolean;
+  requireTLS: boolean;
+  auth?: { user: string; pass: string };
+  connectionTimeout: number;
+  socketTimeout: number;
+}
+
 /**
  * Point d'entrée unique de la configuration (hors JWT : voir
  * modules/auth/jwt.constants.ts, volontairement sans dépendance à ce service
@@ -114,6 +124,41 @@ class ConfigService {
 
   public getThrottleLimit(): number {
     return Number(this.getValue('THROTTLE_LIMIT', false)) || 120;
+  }
+
+  /* --------------------------------------------------------------- E-mail */
+
+  /**
+   * Serveur SMTP des e-mails transactionnels. `null` en développement s'il
+   * n'est pas configuré (les messages vont alors dans les journaux) ; en
+   * production son absence fait échouer le démarrage, car sans e-mail aucun
+   * nouveau compte ne pourrait se connecter.
+   */
+  public getMailConfig(): { from: string; smtp: SmtpOptions } | null {
+    const required = this.isProduction();
+    const host = this.getValue('SMTP_HOST', required);
+    if (!host) {
+      return null;
+    }
+
+    const port = Number(this.getValue('SMTP_PORT', false)) || 587;
+    const user = this.getValue('SMTP_USER', required);
+    return {
+      from: this.getValue('MAIL_FROM'),
+      smtp: {
+        host,
+        port,
+        // 465 : TLS dès la connexion ; sinon STARTTLS, exigé en production
+        // pour que les identifiants ne partent jamais en clair.
+        secure: port === 465,
+        requireTLS: required && port !== 465,
+        auth: user
+          ? { user, pass: this.getValue('SMTP_PASSWORD', required) }
+          : undefined,
+        connectionTimeout: 10_000,
+        socketTimeout: 20_000,
+      },
+    };
   }
 
   /* ------------------------------------------------------------- Database */

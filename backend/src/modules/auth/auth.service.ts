@@ -1,10 +1,12 @@
 import {
+  ForbiddenException,
   Injectable,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
+import { AccountEmailService } from './account-email.service';
 import { UserService } from '../user/user.service';
 import { PractitionerProfileService } from '../practitioner_profile/practitioner_profile.service';
 import { AppointmentService } from '../appointment/appointment.service';
@@ -24,6 +26,9 @@ import {
   TokenType,
 } from './jwt.constants';
 
+/** Code d'erreur lu par l'application pour ouvrir l'écran de confirmation. */
+export const EMAIL_NOT_VERIFIED = 'EMAIL_NOT_VERIFIED';
+
 export interface TokenPair {
   access_token: string;
   refresh_token: string;
@@ -37,6 +42,7 @@ export class AuthService {
     private jwtService: JwtService,
     private practitionerProfileService: PractitionerProfileService,
     private appointmentService: AppointmentService,
+    private accountEmailService: AccountEmailService,
   ) {}
 
   async validateUser(
@@ -52,8 +58,20 @@ export class AuthService {
     return null;
   }
 
-  /** SEC-08 : émission d'un couple access + refresh, tous deux versionnés. */
+  /**
+   * SEC-08 : émission d'un couple access + refresh, tous deux versionnés.
+   *
+   * Appelée après vérification du mot de passe : signaler une adresse non
+   * confirmée ne révèle donc rien à un tiers. Le client se fie à `code`.
+   */
   async login(user: Omit<User, 'password'>): Promise<TokenPair> {
+    if (!user.emailVerifiedAt) {
+      throw new ForbiddenException({
+        statusCode: 403,
+        code: EMAIL_NOT_VERIFIED,
+        message: 'Adresse e-mail non confirmée',
+      });
+    }
     return this.issueTokens(
       user.id,
       user.email,
@@ -145,6 +163,7 @@ export class AuthService {
       createUserDto,
       UserRole.PRACTITIONER,
     );
+    void this.accountEmailService.sendVerification(user);
 
     const createProfileDto: CreatePractitionerProfileDto = {
       userId: user.id,

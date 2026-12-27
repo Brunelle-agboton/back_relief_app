@@ -10,6 +10,7 @@ import { AppController } from '../src/app.controller';
 import { AppService } from '../src/app.service';
 import { UserController } from '../src/modules/user/user.controller';
 import { UserService } from '../src/modules/user/user.service';
+import { AccountEmailService } from '../src/modules/auth/account-email.service';
 import { AuthService } from '../src/modules/auth/auth.service';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
@@ -86,6 +87,10 @@ describe('E2E — flux HTTP critiques', () => {
         JwtStrategy,
         { provide: UserService, useValue: mockUserService },
         { provide: AuthService, useValue: mockAuthService },
+        {
+          provide: AccountEmailService,
+          useValue: { sendVerification: jest.fn() },
+        },
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         { provide: APP_INTERCEPTOR, useClass: ClassSerializerInterceptor },
       ],

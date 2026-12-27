@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { UserController } from './user.controller';
 import { UserService } from './user.service';
+import { AccountEmailService } from '../auth/account-email.service';
 import { AuthService } from '../auth/auth.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -35,6 +36,8 @@ describe('UserController', () => {
     login: jest.fn(),
   };
 
+  const mockAccountEmailService = { sendVerification: jest.fn() };
+
   beforeEach(async () => {
     jest.clearAllMocks();
     const module: TestingModule = await Test.createTestingModule({
@@ -42,6 +45,7 @@ describe('UserController', () => {
       providers: [
         { provide: UserService, useValue: mockUserService },
         { provide: AuthService, useValue: mockAuthService },
+        { provide: AccountEmailService, useValue: mockAccountEmailService },
       ],
     })
       .overrideGuard(JwtAuthGuard)
@@ -80,6 +84,9 @@ describe('UserController', () => {
       const result = await controller.register(dto);
       // SEC-03 : le rôle est imposé par la route, pas lu depuis le DTO.
       expect(userService.create).toHaveBeenCalledWith(dto, UserRole.USER);
+      expect(mockAccountEmailService.sendVerification).toHaveBeenCalledWith(
+        user,
+      );
       expect(result).toBe(user);
     });
   });

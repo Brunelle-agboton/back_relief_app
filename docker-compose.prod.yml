@@ -120,6 +120,12 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       PUBLIC_PRACTITIONER_EMAILS: ${PUBLIC_PRACTITIONER_EMAILS}
       ONBOARDING_PRACTITIONER_EMAIL: ${ONBOARDING_PRACTITIONER_EMAIL}
+      # Sans ces variables, l'API refuse de démarrer (PRODUCTION.md §8).
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER}
+      SMTP_PASSWORD: ${SMTP_PASSWORD}
+      MAIL_FROM: ${MAIL_FROM}
     depends_on:
       db:
         condition: service_healthy

@@ -112,7 +112,7 @@ server {
     # Routes d'authentification : quota resserré (voir limit_req_zone ci-dessus).
     # `burst=10 nodelay` laisse passer une petite rafale — un client mobile qui
     # rejoue une requête — sans ouvrir la porte au bourrage de mots de passe.
-    location ~ ^/(user/login|user/register|auth/login|auth/refresh|auth/register-practitioner)$ {
+    location ~ ^/(user/login|user/register|auth/login|auth/refresh|auth/register-practitioner|auth/verify-email|auth/resend-verification|auth/forgot-password|auth/reset-password)$ {
         limit_req zone=auth burst=10 nodelay;
         proxy_pass http://api;
         include /etc/nginx/proxy_common.conf;

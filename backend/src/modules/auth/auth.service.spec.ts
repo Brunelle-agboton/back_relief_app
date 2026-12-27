@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuthService } from './auth.service';
+import { AccountEmailService } from './account-email.service';
 import { UserService } from '../user/user.service';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
@@ -48,6 +49,8 @@ describe('AuthService', () => {
     create: jest.fn(),
   };
 
+  const mockAccountEmailService = { sendVerification: jest.fn() };
+
   beforeAll(() => {
     process.env.MODE = 'DEV';
     process.env.JWT_SECRET = 'test-secret';
@@ -74,6 +77,7 @@ describe('AuthService', () => {
           provide: AppointmentService,
           useValue: mockAppointmentService,
         },
+        { provide: AccountEmailService, useValue: mockAccountEmailService },
       ],
     }).compile();
 
@@ -197,6 +201,9 @@ describe('AuthService', () => {
         },
         UserRole.PRACTITIONER,
       );
+      expect(mockAccountEmailService.sendVerification).toHaveBeenCalledWith(
+        createdUser,
+      );
       expect(mockPractitionerProfileService.create).toHaveBeenCalledWith(
         expect.objectContaining({ userId: createdUser.id }),
       );
@@ -238,12 +245,28 @@ describe('AuthService', () => {
   });
 
   describe('login', () => {
+    it("refuse un compte dont l'adresse n'est pas confirmée, sans émettre de jeton", async () => {
+      const user = {
+        id: UUID_A,
+        email: 'test@example.com',
+        role: UserRole.USER,
+        emailVerifiedAt: null,
+      } as unknown as Omit<User, 'password'>;
+
+      await expect(service.login(user)).rejects.toMatchObject({
+        status: 403,
+        response: { code: 'EMAIL_NOT_VERIFIED' },
+      });
+      expect(jwtService.sign).not.toHaveBeenCalled();
+    });
+
     it('émet un couple access + refresh porteur du rôle et de la version', async () => {
       const user = {
         email: 'test@example.com',
         id: UUID_A,
         role: UserRole.USER,
         tokenVersion: 3,
+        emailVerifiedAt: new Date(),
       } as unknown as Omit<User, 'password'>;
       mockJwtService.sign
         .mockReturnValueOnce('access')

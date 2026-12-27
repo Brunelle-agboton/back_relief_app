@@ -108,6 +108,30 @@ describe('LoginScreen', () => {
     expect(mockReplace).not.toHaveBeenCalledWith('/(pro)');
   });
 
+  it("ouvre la confirmation de l'adresse si elle n'a pas été faite", async () => {
+    const refused = new AxiosError('fail', undefined, undefined, undefined, {
+      status: 403,
+      data: { code: 'EMAIL_NOT_VERIFIED' },
+    } as AxiosResponse);
+    (api.post as jest.Mock).mockRejectedValueOnce(refused).mockResolvedValueOnce({});
+    await render(<LoginScreen />);
+
+    await fireEvent.changeText(screen.getByPlaceholderText('Email'), 'john@mail.com');
+    await fireEvent.changeText(screen.getByPlaceholderText('Mot de passe'), '123456');
+    await fireEvent.press(screen.getByTestId('login-button'));
+
+    await waitFor(() =>
+      expect(mockPush).toHaveBeenCalledWith({
+        pathname: '/verify-email',
+        params: { email: 'john@mail.com' },
+      }),
+    );
+    expect(api.post).toHaveBeenLastCalledWith('/auth/resend-verification', {
+      email: 'john@mail.com',
+    });
+    expect(saveToken).not.toHaveBeenCalled();
+  });
+
   describe('en cas d’échec', () => {
     /** Erreur telle qu'axios la lève, avec ou sans réponse du serveur. */
     const axiosError = (status?: number, userMessage?: string) =>

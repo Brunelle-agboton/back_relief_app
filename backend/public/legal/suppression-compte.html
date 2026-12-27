@@ -92,6 +92,10 @@
         show('Adresse e-mail ou mot de passe incorrect.', 'error');
         return;
       }
+      if (login.status === 403) {
+        show('Confirmez d’abord votre adresse e-mail : connectez-vous dans l’application pour recevoir un code.', 'error');
+        return;
+      }
       if (login.status === 429) {
         show('Trop de tentatives. Réessayez dans une minute.', 'error');
         return;

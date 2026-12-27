@@ -16,6 +16,7 @@ import {
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { ApiBearerAuth } from '@nestjs/swagger';
+import { AccountEmailService } from '../auth/account-email.service';
 import { AuthService } from '../auth/auth.service';
 import { UserService } from './user.service';
 import { CreateUserDto } from './dto/create-user.dto';
@@ -35,6 +36,7 @@ export class UserController {
   constructor(
     private readonly userService: UserService,
     private authService: AuthService,
+    private accountEmailService: AccountEmailService,
   ) {}
 
   /* --------------------------------------------------------------- Public */
@@ -44,7 +46,9 @@ export class UserController {
   async register(@Body() dto: CreateUserDto) {
     // SEC-03 : rôle imposé côté serveur. SEC-01 : le hash est retiré de la
     // réponse par @Exclude() + ClassSerializerInterceptor global.
-    return this.userService.create(dto, UserRole.USER);
+    const user = await this.userService.create(dto, UserRole.USER);
+    void this.accountEmailService.sendVerification(user);
+    return user;
   }
 
   @Throttle({ default: { ttl: 60000, limit: 5 } })

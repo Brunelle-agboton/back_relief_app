@@ -85,6 +85,11 @@ export default function LoginScreen() {
     } catch (e) {
       if (isAxiosError(e) && e.response?.status === 401) {
         setError('Email ou mot de passe incorrect.');
+      } else if (isAxiosError(e) && e.response?.data?.code === 'EMAIL_NOT_VERIFIED') {
+        // Le code de l'inscription a pu expirer : on en demande un autre. En cas
+        // d'échec, l'écran suivant permet de le redemander.
+        api.post('/auth/resend-verification', { email }).catch(() => {});
+        router.push({ pathname: '/verify-email', params: { email: email.trim() } });
       } else {
         setError(getErrorMessage(e, 'Connexion impossible. Réessayez.'));
       }

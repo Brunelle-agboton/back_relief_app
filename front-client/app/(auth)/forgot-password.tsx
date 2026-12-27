@@ -1,34 +1,34 @@
+import { isAxiosError } from 'axios';
+import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { View } from 'react-native';
 
 import { Button, FormMessage, ScrollScreen, Text, TextField } from '@/components/ui';
+import api from '@/services/api';
+import { getErrorMessage } from '@/utils/errorMessage';
 
 export default function ForgotPasswordScreen() {
+  const router = useRouter();
   const [email, setEmail] = useState('');
-  const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const handleForgotPassword = async () => {
+    const address = email.trim();
     setSubmitting(true);
-    setMessage('');
     setError('');
     try {
-      const response = await fetch('https://example.com/api/forgot-password', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ email }),
-      });
-      if (response.ok) {
-        setMessage('Un email de réinitialisation a été envoyé.');
-      } else {
-        setError("Erreur lors de l'envoi de l'email.");
-      }
+      // L'API répond à l'identique que le compte existe ou non.
+      await api.post('/auth/forgot-password', { email: address });
+      router.push({ pathname: '/reset-password', params: { email: address } });
     } catch (e) {
-      console.error(e);
-      setError('Erreur réseau. Veuillez réessayer plus tard.');
+      if (isAxiosError(e) && e.response?.status === 400) {
+        setError('Adresse e-mail invalide.');
+      } else if (isAxiosError(e) && e.response?.status === 429) {
+        setError('Trop de demandes. Réessayez dans une minute.');
+      } else {
+        setError(getErrorMessage(e, "Erreur lors de l'envoi de l'e-mail. Réessayez."));
+      }
     } finally {
       setSubmitting(false);
     }
@@ -39,7 +39,7 @@ export default function ForgotPasswordScreen() {
       <View>
         <Text variant="h1">Mot de passe oublié</Text>
         <Text variant="sub">
-          Renseignez votre adresse e-mail : nous vous enverrons un lien de réinitialisation.
+          Renseignez votre adresse e-mail : nous vous enverrons un code de réinitialisation.
         </Text>
       </View>
 
@@ -54,13 +54,13 @@ export default function ForgotPasswordScreen() {
       />
 
       <FormMessage message={error} testID="forgot-password-error" />
-      <FormMessage message={message} tone="success" testID="forgot-password-success" />
 
       <Button
-        accessibilityLabel="Réinitialiser le mot de passe"
-        title="Réinitialiser le mot de passe"
+        accessibilityLabel="Recevoir un code"
+        title="Recevoir un code"
         size="lg"
         block
+        disabled={!email.trim()}
         loading={submitting}
         onPress={handleForgotPassword}
       />

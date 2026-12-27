@@ -104,11 +104,9 @@ describe('RegisterStep3Screen', () => {
         acceptTerms: true,
         consentHealthData: true,
       }));
-      // Le parcours ne mène plus directement à la connexion : il se termine sur
-      // l'écran de confirmation (étape 6/6 du design), d'où l'utilisateur
-      // rejoint ensuite la connexion.
+      // L'adresse doit être confirmée avant l'écran de fin d'inscription.
       expect(useRouter().push).toHaveBeenCalledWith(
-        expect.objectContaining({ pathname: '/register/done' }),
+        expect.objectContaining({ pathname: '/verify-email' }),
       );
     });
   });
@@ -191,7 +189,7 @@ describe('RegisterStep3Screen', () => {
 
     await waitFor(() => {
       expect(useRouter().push).toHaveBeenCalledWith(
-        expect.objectContaining({ pathname: '/register/done' }),
+        expect.objectContaining({ pathname: '/verify-email' }),
       );
     });
   });

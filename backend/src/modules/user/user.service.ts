@@ -6,7 +6,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 import { User } from './entities/user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
@@ -161,6 +161,25 @@ export class UserService {
     user.password = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
     // Un changement de mot de passe invalide les sessions ouvertes ailleurs.
     user.tokenVersion = (user.tokenVersion ?? 0) + 1;
+    await this.usersRepository.save(user);
+  }
+
+  async markEmailVerified(id: string): Promise<void> {
+    await this.usersRepository.update(
+      { id, emailVerifiedAt: IsNull() },
+      { emailVerifiedAt: new Date() },
+    );
+  }
+
+  /**
+   * Nouveau mot de passe après vérification d'un code reçu par e-mail. Les
+   * sessions ouvertes sont révoquées, et l'adresse est de fait confirmée.
+   */
+  async resetPassword(id: string, newPassword: string): Promise<void> {
+    const user = await this.findOne(id);
+    user.password = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
+    user.tokenVersion = (user.tokenVersion ?? 0) + 1;
+    user.emailVerifiedAt ??= new Date();
     await this.usersRepository.save(user);
   }
 

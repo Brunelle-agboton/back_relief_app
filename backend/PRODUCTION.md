@@ -190,6 +190,7 @@ sessions ouvertes.
 - [ ] `TRUST_PROXY_HOPS=1` (sans quoi tous les utilisateurs partagent un quota)
 - [ ] `ONBOARDING_PRACTITIONER_EMAIL` renseignée
 - [ ] `healthCheckPath` positionné sur `/health`
+- [ ] `SMTP_*` et `MAIL_FROM` renseignées, réception d'un code vérifiée (§8)
 - [ ] Aucune variable `SEED_PRACTITIONER_*` définie en production
 
 ---
@@ -209,3 +210,38 @@ sessions ouvertes.
   ici.
 - **Journalisation et supervision** : aucune journalisation d'accès aux données
   de santé n'est en place ; l'article 32 du RGPD la rend souhaitable.
+
+---
+
+## 8. E-mails transactionnels
+
+L'API envoie des codes à 6 chiffres, valables 15 minutes, pour confirmer
+l'adresse à l'inscription et réinitialiser un mot de passe oublié.
+
+| Variable | Rôle |
+|---|---|
+| `SMTP_HOST` / `SMTP_PORT` | serveur d'envoi ; `587` (STARTTLS, défaut) ou `465` (TLS) |
+| `SMTP_USER` / `SMTP_PASSWORD` | identifiants SMTP |
+| `MAIL_FROM` | expéditeur, par exemple `Back Relief <no-reply@votre-domaine>` |
+
+Toutes sont **obligatoires en production** (sauf `SMTP_PORT`) : le démarrage
+échoue sinon. En développement, sans `SMTP_HOST`, le code s'affiche dans les
+journaux de l'API. Le domaine de `MAIL_FROM` doit publier les enregistrements
+SPF et DKIM du fournisseur, sans quoi les messages finissent en indésirables.
+
+| Route | Corps | Réponse |
+|---|---|---|
+| `POST /auth/verify-email` | `email`, `code` | `200`, ou `400` si le code est faux ou expiré |
+| `POST /auth/resend-verification` | `email` | toujours `200` |
+| `POST /auth/forgot-password` | `email` | toujours `200` |
+| `POST /auth/reset-password` | `email`, `code`, `newPassword` | `200` (sessions révoquées), ou `400` |
+
+Limites par compte : 5 essais par code, 60 s entre deux envois, 10 envois par
+24 h. Au-delà, l'envoi est ignoré sans que la réponse le signale ; une ligne
+« Limite d'envoi atteinte » ou « Envoi impossible » apparaît dans les journaux.
+
+**Connexion** : un compte dont l'adresse n'est pas confirmée reçoit `403` avec
+`code: "EMAIL_NOT_VERIFIED"`. Les comptes antérieurs à la migration
+`AddEmailCodes` sont considérés comme confirmés. Une version de l'application
+antérieure à ces écrans ne permet pas de saisir le code : publier la nouvelle
+version avant, ou en même temps que, cette API.

@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuthController } from './auth.controller';
+import { AccountEmailService } from './account-email.service';
 import { AuthService } from './auth.service';
 import { LoginUserDto } from '../user/dto/login-user.dto';
 import { UnauthorizedException } from '@nestjs/common';
@@ -37,6 +38,7 @@ describe('AuthController', () => {
           provide: AuthService,
           useValue: mockAuthService,
         },
+        { provide: AccountEmailService, useValue: {} },
       ],
     })
       .overrideGuard(JwtAuthGuard)

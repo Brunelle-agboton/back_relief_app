@@ -38,8 +38,8 @@ export async function seedDemoPractitioner(dataSource: DataSource) {
   const passwordHash = await bcrypt.hash(password, 10);
 
   const [user] = await dataSource.query(
-    `INSERT INTO "user" ("userName", "email", "password", "role")
-     VALUES ($1, $2, $3, $4)
+    `INSERT INTO "user" ("userName", "email", "password", "role", "emailVerifiedAt")
+     VALUES ($1, $2, $3, $4, now())
      RETURNING id;`,
     [userName, email.toLowerCase(), passwordHash, UserRole.PRACTITIONER],
   );

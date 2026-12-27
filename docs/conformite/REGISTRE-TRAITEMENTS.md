@@ -21,7 +21,7 @@
 |---|---|
 | Finalité | Création, authentification et sécurité des comptes |
 | Personnes concernées | Utilisateurs de l'application |
-| Données | Nom d'utilisateur, adresse e-mail, mot de passe haché (bcrypt), rôle, version de jeton |
+| Données | Nom d'utilisateur, adresse e-mail, mot de passe haché (bcrypt), rôle, version de jeton, date de confirmation de l'adresse, empreinte des codes envoyés par e-mail |
 | Base légale | Exécution du contrat (CGU) |
 | Destinataires | Équipe technique habilitée |
 | Conservation | Durée de vie du compte ; suppression immédiate à la suppression du compte |
@@ -84,6 +84,7 @@
 | Sous-traitant | Service | Localisation des données | Contrat (DPA) |
 |---|---|---|---|
 | OVHcloud | Hébergement de l'API et de la base | Beauharnois, Québec | `[À ARCHIVER : DPA signé, date]` |
+| `[À COMPLÉTER : fournisseur SMTP]` | Envoi des codes par e-mail (reçoit l'adresse e-mail) | `[À COMPLÉTER]` | `[À ARCHIVER : DPA signé, date]` |
 | Sentry (Functional Software, Inc.) | Supervision des erreurs | `[À COMPLÉTER]` | `[À ARCHIVER : DPA signé, date]` |
 
 Les DPA signés sont archivés `[À COMPLÉTER : emplacement — hors de ce dépôt s'ils contiennent
